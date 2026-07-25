@@ -1,0 +1,36 @@
+{
+  "title": "Home",
+  "greeting": "Hi, {{name}}",
+  "greetingGuest": "Hi there",
+  "notifications": "Notifications",
+  "saldoKas": "RT Cash Balance",
+  "hunian": "Households",
+  "warga": "Residents",
+  "period": {
+    "prev": "Previous month",
+    "next": "Next month"
+  },
+  "chart": {
+    "title": "Monthly Cash Flow",
+    "subtitle": "Income and expenses per week",
+    "iuran": "Dues Income",
+    "operasional": "Operational Income",
+    "pengeluaran": "Expenses"
+  },
+  "totals": {
+    "iuran": "Total Dues",
+    "operasional": "Total Operational",
+    "pengeluaran": "Total Expenses"
+  },
+  "pengumuman": {
+    "title": "Announcements",
+    "seeAll": "See all",
+    "empty": "No announcements yet."
+  },
+  "category": {
+    "kegiatan": "Event",
+    "keuangan": "Finance",
+    "keamanan": "Security",
+    "umum": "General"
+  }
+}

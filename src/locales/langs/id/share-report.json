@@ -1,0 +1,175 @@
+{
+  "navigation": {
+    "label": "Navigasi utama",
+    "home": "Beranda",
+    "financialReport": "Keuangan",
+    "duesReport": "Iuran",
+    "contactRt": "Halo RT"
+  },
+  "home": {
+    "title": "Beranda",
+    "heading": "Informasi keuangan warga",
+    "description": "Lihat ringkasan laporan keuangan dan tunggakan iuran yang dibagikan oleh pengurus RT.",
+    "financialDescription": "Pantau penerimaan, pengeluaran, dan saldo kas RT berdasarkan periode laporan.",
+    "duesDescription": "Lihat daftar serta rincian iuran warga yang masih belum lunas.",
+    "openReport": "Buka laporan"
+  },
+  "beranda": {
+    "title": "Beranda",
+    "saldoKas": "Saldo Kas RT",
+    "hunian": "Hunian",
+    "warga": "Warga",
+    "period": {
+      "prev": "Bulan sebelumnya",
+      "next": "Bulan berikutnya"
+    },
+    "chart": {
+      "title": "Arus Kas Bulanan",
+      "subtitle": "Pemasukan dan pengeluaran per pekan",
+      "iuran": "Pemasukan Iuran",
+      "operasional": "Pemasukan Operasional",
+      "pengeluaran": "Pengeluaran",
+      "showBar": "Tampilkan grafik batang",
+      "showLine": "Tampilkan grafik garis"
+    },
+    "totals": {
+      "iuran": "Total Pemasukan Iuran",
+      "operasional": "Total Pemasukan Operasional",
+      "pengeluaran": "Total Pengeluaran"
+    },
+    "pengumuman": {
+      "title": "Pengumuman Warga",
+      "seeAll": "Lihat semua"
+    },
+    "category": {
+      "kegiatan": "Kegiatan",
+      "keuangan": "Keuangan",
+      "keamanan": "Keamanan",
+      "umum": "Umum"
+    }
+  },
+  "shell": {
+    "print": "Cetak / PDF",
+    "share": "Bagikan",
+    "sharedVia": "Laporan ini dibagikan oleh pengurus RT melalui aplikasi RT Online.",
+    "accessedAt": "Diakses {{date}}",
+    "invalidLink": "Tautan tidak valid",
+    "invalidLinkDetail": "Tautan laporan ini tidak lengkap atau sudah tidak berlaku. Silakan minta tautan terbaru ke pengurus RT.",
+    "loadFailed": "Gagal memuat laporan",
+    "retry": "Coba lagi"
+  },
+  "keuangan": {
+    "title": "Laporan Keuangan",
+    "periodPrev": "Bulan sebelumnya",
+    "periodNext": "Bulan berikutnya",
+    "ringkasan": {
+      "naik": "Bulan ini kas RT bertambah",
+      "turun": "Bulan ini kas RT berkurang",
+      "masuk": "Pemasukan",
+      "keluar": "Pengeluaran",
+      "saldoAkhir": "Sisa saldo kas",
+      "lihatDetail": "Lihat detail {{label}}"
+    },
+    "digest": {
+      "saldoHero": "Sisa saldo kas RT",
+      "dariMana": "Dari mana pemasukan",
+      "untukApa": "Untuk apa pengeluaran",
+      "lainnya": "Lainnya",
+      "persenTotal": "{{persen}}% dari total"
+    },
+    "cols": {
+      "keterangan": "Keterangan",
+      "jumlah": "Jumlah"
+    },
+    "sections": {
+      "aktivitasOperasional": "Aktivitas Operasional",
+      "penerimaan": "Pemasukan",
+      "totalPenerimaan": "Total Pemasukan",
+      "pengeluaran": "Pengeluaran",
+      "totalPengeluaran": "Total Pengeluaran",
+      "mutasi": "Total Kenaikan Arus Kas"
+    },
+    "saldoKas": {
+      "title": "Saldo Kas",
+      "penyimpanan": "Penyimpanan",
+      "awal": "Saldo Kas Awal",
+      "awalShort": "Awal (Rp)",
+      "akhir": "Saldo Kas Akhir",
+      "akhirShort": "Akhir (Rp)",
+      "mutasi": "Mutasi (Rp)",
+      "total": "Total"
+    }
+  },
+  "tunggakan": {
+    "title": "Laporan Tunggakan Iuran",
+    "summary": {
+      "total": "Total Tunggakan RT",
+      "wargaCount": "{{count}} warga belum lunas",
+      "menunggak": "Warga menunggak",
+      "lunas": "Sudah Lunas",
+      "monthly": "Iuran bulanan",
+      "incidental": "Iuran insidentil"
+    },
+    "chart": {
+      "title": "Tunggakan per Blok",
+      "selectBlok": "Lihat blok {{code}}, {{amount}}"
+    },
+    "filters": {
+      "search": "Cari nama atau nomor rumah",
+      "searchWarga": "Cari Nama Warga",
+      "all": "Semua"
+    },
+    "tabs": {
+      "wargaCount": "{{count}} Warga"
+    },
+    "cols": {
+      "warga": "Warga",
+      "monthly": "Iuran Bulanan",
+      "incidental": "Iuran Insidentil",
+      "total": "Total"
+    },
+    "footer": {
+      "total": "Total Tunggakan"
+    },
+    "detail": {
+      "title": "Detail Tunggakan Iuran",
+      "wargaLabel": "Nama",
+      "nominal": "Jumlah",
+      "subtotal": "Subtotal",
+      "paidTitle": "Iuran Lunas",
+      "paidNote": "Warga ini tidak memiliki tunggakan iuran."
+    },
+    "list": {
+      "wargaCount": "{{count}} warga",
+      "lastPayment": "Terakhir bayar {{month}}",
+      "noPayment": "Belum ada catatan pembayaran",
+      "monthsBehind": "{{count}} bulan",
+      "monthly": "Bulanan",
+      "incidental": "Insidentil",
+      "paid": "Lunas",
+      "emptySearchTitle": "Tidak ditemukan",
+      "emptySearchDetail": "Tidak ada warga yang cocok dengan \"{{query}}\".",
+      "allPaidTitle": "Semua iuran lunas",
+      "allPaidDetail": "Tidak ada tunggakan iuran yang tercatat saat ini."
+    }
+  },
+  "warga": {
+    "title": "Data Warga",
+    "allTab": "Semua",
+    "count": "{{count}} warga",
+    "empty": "Belum ada data warga"
+  },
+  "gate": {
+    "title": "Masuk untuk melihat laporan",
+    "subtitle": "Demi keamanan data warga, masukkan kata sandi yang dibagikan pengurus RT.",
+    "passwordLabel": "Kata sandi",
+    "passwordPlaceholder": "Masukkan kata sandi",
+    "submit": "Masuk",
+    "showPassword": "Tampilkan kata sandi",
+    "hidePassword": "Sembunyikan kata sandi",
+    "illustrationAlt": "Ilustrasi"
+  },
+  "errors": {
+    "loadData": "Gagal memuat data laporan. Periksa koneksi internet Anda, lalu coba lagi."
+  }
+}

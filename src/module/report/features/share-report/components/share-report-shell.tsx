@@ -1,0 +1,298 @@
+import type { ReactNode } from 'react';
+import type { ShareReportIconName } from './share-report-icon';
+
+import dayjs from 'dayjs';
+
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import Stack from '@mui/material/Stack';
+import Button from '@mui/material/Button';
+import Divider from '@mui/material/Divider';
+import Container from '@mui/material/Container';
+import Typography from '@mui/material/Typography';
+import GlobalStyles from '@mui/material/GlobalStyles';
+
+import { useTranslate } from 'src/locales';
+import { CONFIG } from 'src/shared/config';
+
+import { ShareBottomNav } from './share-bottom-nav';
+import { ShareReportIcon } from './share-report-icon';
+import { ShareReportFirstLoad, ShareReportMotionItem } from './share-report-motion';
+
+// ----------------------------------------------------------------------
+// Satu ritme untuk semua halaman share: jarak antar kartu konten dan besar
+// tumpang-tindih kartu pertama ke banner. Dipakai di ketiga view + skeleton-nya
+// supaya tidak ada dua halaman yang punya jarak berbeda.
+export const SHARE_CARD_SPACING = 3;
+export const SHARE_HERO_OVERLAP_MT = { xs: -7, sm: -8, md: -10 } as const;
+
+// ----------------------------------------------------------------------
+// Frame shared by every public share report: page header (report title,
+// RT identity, optional period control), print action, and footer.
+// No auth, no app nav — warga open these from a WhatsApp link.
+
+type ShareReportShellProps = {
+  title: string;
+  rtName?: string | null;
+  /** Month switcher or period label, rendered under the title. */
+  headerExtra?: ReactNode;
+  /** Full-bleed banner that replaces the default blue header (used by Beranda). */
+  hero?: ReactNode;
+  /** True once the initial request has settled; later refetches stay instant. */
+  contentReady?: boolean;
+  children: ReactNode;
+};
+
+export function ShareReportShell({
+  title,
+  rtName,
+  headerExtra,
+  hero,
+  contentReady = true,
+  children,
+}: ShareReportShellProps) {
+  const { t } = useTranslate('share-report');
+
+  return (
+    <Box
+      component="main"
+      data-share-report-root
+      sx={{
+        minHeight: '100vh',
+        pb: { xs: 'calc(104px + env(safe-area-inset-bottom))', sm: 12 },
+        bgcolor: 'background.neutral',
+        printColorAdjust: 'exact',
+        '@media print': { pb: 0 },
+      }}
+    >
+      <GlobalStyles
+        styles={{
+          '@media (prefers-reduced-motion: reduce)': {
+            '[data-share-report-root] *, [data-share-report-root] *::before, [data-share-report-root] *::after':
+              {
+                animationDuration: '0.01ms !important',
+                animationIterationCount: '1 !important',
+                transitionDuration: '0.01ms !important',
+                scrollBehavior: 'auto !important',
+              },
+          },
+          // Full-bleed print: zero page margin also makes Chrome drop its own
+          // header/footer (date, title, URL, page number). Content keeps its
+          // Container padding, so only the blue header bleeds to the edge.
+          '@media print': {
+            '@page': { margin: 0 },
+            '[data-share-report-motion="item"]': {
+              opacity: '1 !important',
+              transform: 'none !important',
+            },
+          },
+        }}
+      />
+      <ShareReportFirstLoad>
+        <ShareReportMotionItem header>
+          {hero ?? (
+            <Box
+              component="header"
+              sx={{
+                position: 'relative',
+                overflow: 'hidden',
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+                '&::before': {
+                  // Illustration lives on the right of the asset; mirror it so the
+                  // village sits behind the logo on the left, fading toward the title.
+                  content: '""',
+                  position: 'absolute',
+                  inset: 0,
+                  right: { xs: '15%', sm: '35%', md: '45%' },
+                  // Sink the village below the header edge so the houses read as a
+                  // backdrop and the logo stays the focal point.
+                  bottom: { xs: -36, sm: -48, md: -64 },
+                  backgroundImage: `url(${CONFIG.assetsDir}/assets/background/header-background.png)`,
+                  backgroundRepeat: 'no-repeat',
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'right bottom',
+                  transform: 'scaleX(-1)',
+                  maskImage: 'linear-gradient(to right, transparent, #000 35%)',
+                  WebkitMaskImage: 'linear-gradient(to right, transparent, #000 35%)',
+                  pointerEvents: 'none',
+                },
+              }}
+            >
+              <Container
+                maxWidth="lg"
+                sx={{
+                  position: 'relative',
+                  pt: { xs: 2, sm: 2.5 },
+                  pb: { xs: 5.5, sm: 5.5, md: 6.5 },
+                }}
+              >
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  sx={{
+                    gap: 2,
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <Box
+                    component="img"
+                    alt="RT Online"
+                    src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
+                    sx={{
+                      flexShrink: 0,
+                      width: { xs: 180, sm: 220, md: 280 },
+                      filter: 'brightness(0) invert(1)',
+                    }}
+                  />
+
+                  <Stack
+                    spacing={0.5}
+                    sx={{
+                      minWidth: 0,
+                      alignItems: { xs: 'center', sm: 'flex-end' },
+                      textAlign: { xs: 'center', sm: 'right' },
+                    }}
+                  >
+                    <Typography
+                      component="h1"
+                      sx={{ typography: { xs: 'h5', sm: 'h4', md: 'h3' } }}
+                    >
+                      {title}
+                    </Typography>
+
+                    {rtName ? (
+                      <Typography
+                        component="p"
+                        sx={{
+                          typography: { xs: 'subtitle1', sm: 'h6', md: 'h5' },
+                          opacity: 0.85,
+                        }}
+                      >
+                        {rtName}
+                      </Typography>
+                    ) : null}
+
+                    <Button
+                      size="small"
+                      color="inherit"
+                      variant="outlined"
+                      onClick={() => window.print()}
+                      startIcon={<ShareReportIcon name="printer-minimalistic" />}
+                      sx={{ mt: 0.5, borderRadius: 99, px: 1.5, displayPrint: 'none' }}
+                    >
+                      {t('shell.print')}
+                    </Button>
+                  </Stack>
+                </Stack>
+
+                {headerExtra ? (
+                  <Box
+                    sx={{
+                      mt: 2,
+                      display: 'flex',
+                      justifyContent: { xs: 'center', sm: 'flex-start' },
+                    }}
+                  >
+                    {headerExtra}
+                  </Box>
+                ) : null}
+              </Container>
+
+              <Box
+                component="svg"
+                viewBox="0 0 1440 110"
+                preserveAspectRatio="none"
+                sx={{
+                  left: 0,
+                  bottom: -1,
+                  width: '100%',
+                  display: 'block',
+                  position: 'absolute',
+                  pointerEvents: 'none',
+                  color: 'background.neutral',
+                  height: { xs: 24, sm: 32, md: 40 },
+                }}
+              >
+                <path
+                  fill="currentColor"
+                  d="M0,64 C240,96 520,20 840,36 C1080,48 1260,84 1440,28 L1440,110 L0,110 Z"
+                />
+              </Box>
+            </Box>
+          )}
+        </ShareReportMotionItem>
+      </ShareReportFirstLoad>
+
+      <Container maxWidth="lg" sx={{ py: { xs: 3, sm: 5 } }}>
+        <ShareReportFirstLoad ready={contentReady}>{children}</ShareReportFirstLoad>
+
+        <Stack component="footer" spacing={1} sx={{ mt: 6, alignItems: 'center' }}>
+          <Divider flexItem />
+          <Box
+            component="img"
+            alt="RT Online"
+            src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
+            sx={{ height: 28 }}
+          />
+          <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
+            {t('shell.sharedVia')}
+          </Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
+            {t('shell.accessedAt', { date: dayjs().format('D MMMM YYYY') })}
+          </Typography>
+        </Stack>
+      </Container>
+
+      <ShareBottomNav />
+    </Box>
+  );
+}
+
+// ----------------------------------------------------------------------
+
+type ShareReportMessageProps = {
+  icon?: ShareReportIconName;
+  color?: 'error' | 'info' | 'success';
+  title: string;
+  detail?: string | null;
+  onRetry?: () => void;
+  /** Rendered inside an existing Card (kartu dalam kartu dilarang) — pakai Box polos. */
+  bare?: boolean;
+};
+
+export function ShareReportMessage({
+  icon = 'danger',
+  color = 'error',
+  title,
+  detail,
+  onRetry,
+  bare = false,
+}: ShareReportMessageProps) {
+  const { t } = useTranslate('share-report');
+
+  return (
+    <Box component={bare ? 'div' : Card} sx={{ p: 5, textAlign: 'center' }}>
+      <ShareReportIcon name={icon} width={44} sx={{ color: `${color}.main`, mb: 2 }} />
+      <Typography variant="subtitle1" sx={{ mb: 0.5 }}>
+        {title}
+      </Typography>
+      {detail ? (
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          {detail}
+        </Typography>
+      ) : null}
+      {onRetry ? (
+        <Button
+          color="inherit"
+          variant="outlined"
+          onClick={onRetry}
+          startIcon={<ShareReportIcon name="restart" />}
+          sx={{ mt: 3 }}
+        >
+          {t('shell.retry')}
+        </Button>
+      ) : null}
+    </Box>
+  );
+}

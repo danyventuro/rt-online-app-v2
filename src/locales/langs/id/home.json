@@ -1,0 +1,36 @@
+{
+  "title": "Beranda",
+  "greeting": "Halo, {{name}}",
+  "greetingGuest": "Halo, Warga",
+  "notifications": "Notifikasi",
+  "saldoKas": "Saldo Kas RT",
+  "hunian": "Hunian",
+  "warga": "Warga",
+  "period": {
+    "prev": "Bulan sebelumnya",
+    "next": "Bulan berikutnya"
+  },
+  "chart": {
+    "title": "Arus Kas Bulanan",
+    "subtitle": "Pemasukan dan pengeluaran per pekan",
+    "iuran": "Pemasukan Iuran",
+    "operasional": "Pemasukan Operasional",
+    "pengeluaran": "Pengeluaran"
+  },
+  "totals": {
+    "iuran": "Total Pemasukan Iuran",
+    "operasional": "Total Pemasukan Operasional",
+    "pengeluaran": "Total Pengeluaran"
+  },
+  "pengumuman": {
+    "title": "Pengumuman Warga",
+    "seeAll": "Lihat semua",
+    "empty": "Belum ada pengumuman."
+  },
+  "category": {
+    "kegiatan": "Kegiatan",
+    "keuangan": "Keuangan",
+    "keamanan": "Keamanan",
+    "umum": "Umum"
+  }
+}

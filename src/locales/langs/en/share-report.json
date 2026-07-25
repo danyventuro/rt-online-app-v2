@@ -1,0 +1,178 @@
+{
+  "navigation": {
+    "label": "Main navigation",
+    "home": "Home",
+    "financialReport": "Finance",
+    "duesReport": "Outstanding Dues",
+    "contactRt": "Halo RT"
+  },
+  "home": {
+    "title": "Home",
+    "heading": "Resident financial information",
+    "description": "View the financial and outstanding dues reports shared by the RT committee.",
+    "financialDescription": "Track RT receipts, expenditures, and cash balance by reporting period.",
+    "duesDescription": "View residents and dues that are still outstanding.",
+    "openReport": "Open report"
+  },
+  "beranda": {
+    "title": "Home",
+    "saldoKas": "RT Cash Balance",
+    "hunian": "Households",
+    "warga": "Residents",
+    "period": {
+      "prev": "Previous month",
+      "next": "Next month"
+    },
+    "chart": {
+      "title": "Monthly Cash Flow",
+      "subtitle": "Income and expenses per week",
+      "iuran": "Dues Income",
+      "operasional": "Operational Income",
+      "pengeluaran": "Expenses",
+      "showBar": "Show bar chart",
+      "showLine": "Show line chart"
+    },
+    "totals": {
+      "iuran": "Total Dues Income",
+      "operasional": "Total Operational Income",
+      "pengeluaran": "Total Expenses"
+    },
+    "pengumuman": {
+      "title": "Announcements",
+      "seeAll": "See all"
+    },
+    "category": {
+      "kegiatan": "Event",
+      "keuangan": "Finance",
+      "keamanan": "Security",
+      "umum": "General"
+    }
+  },
+  "shell": {
+    "print": "Print / PDF",
+    "share": "Share",
+    "sharedVia": "This report is shared by the RT committee via the RT Online app.",
+    "accessedAt": "Accessed {{date}}",
+    "invalidLink": "Invalid link",
+    "invalidLinkDetail": "This report link is incomplete or no longer valid. Please request a new link from the RT committee.",
+    "loadFailed": "Failed to load report",
+    "retry": "Try again"
+  },
+  "keuangan": {
+    "title": "Financial Report",
+    "periodPrev": "Previous month",
+    "periodNext": "Next month",
+    "ringkasan": {
+      "naik": "The RT cash grew this month",
+      "turun": "The RT cash shrank this month",
+      "masuk": "Income",
+      "keluar": "Expenses",
+      "saldoAkhir": "Remaining balance",
+      "lihatDetail": "View {{label}} details"
+    },
+    "digest": {
+      "saldoHero": "RT remaining cash balance",
+      "dariMana": "Where money came from",
+      "untukApa": "Where money went",
+      "lainnya": "Others",
+      "persenTotal": "{{persen}}% of total"
+    },
+    "cols": {
+      "keterangan": "Description",
+      "jumlah": "Amount"
+    },
+    "sections": {
+      "aktivitasOperasional": "Operating Activities",
+      "penerimaan": "Income",
+      "totalPenerimaan": "Total Income",
+      "pengeluaran": "Expenses",
+      "totalPengeluaran": "Total Expenses",
+      "mutasi": "Net Change"
+    },
+    "saldoKas": {
+      "title": "Cash Balance",
+      "penyimpanan": "Account",
+      "awal": "Opening Balance",
+      "awalShort": "Opening (Rp)",
+      "akhir": "Closing Balance",
+      "akhirShort": "Closing (Rp)",
+      "mutasi": "Change (Rp)",
+      "total": "Total"
+    }
+  },
+  "tunggakan": {
+    "title": "Outstanding Dues Report",
+    "summary": {
+      "total": "Total RT Arrears",
+      "wargaCount_one": "{{count}} resident with outstanding dues",
+      "wargaCount_other": "{{count}} residents with outstanding dues",
+      "menunggak": "Residents overdue",
+      "lunas": "Paid Up",
+      "monthly": "Monthly dues",
+      "incidental": "Incidental dues"
+    },
+    "chart": {
+      "title": "Arrears by Block",
+      "selectBlok": "View block {{code}}, {{amount}}"
+    },
+    "filters": {
+      "search": "Search name or house number",
+      "searchWarga": "Search resident name",
+      "all": "All"
+    },
+    "tabs": {
+      "wargaCount": "{{count}} Residents"
+    },
+    "cols": {
+      "warga": "Resident",
+      "monthly": "Monthly Dues",
+      "incidental": "Incidental Dues",
+      "total": "Total"
+    },
+    "footer": {
+      "total": "Total Outstanding"
+    },
+    "detail": {
+      "title": "Outstanding Dues Detail",
+      "wargaLabel": "Name",
+      "nominal": "Amount",
+      "subtotal": "Subtotal",
+      "paidTitle": "All dues paid",
+      "paidNote": "This resident has no outstanding dues."
+    },
+    "list": {
+      "wargaCount_one": "{{count}} resident",
+      "wargaCount_other": "{{count}} residents",
+      "lastPayment": "Last paid {{month}}",
+      "noPayment": "No payment recorded",
+      "monthsBehind_one": "{{count}} month",
+      "monthsBehind_other": "{{count}} months",
+      "monthly": "Monthly",
+      "incidental": "Incidental",
+      "paid": "Paid",
+      "emptySearchTitle": "No results",
+      "emptySearchDetail": "No residents match \"{{query}}\".",
+      "allPaidTitle": "All dues paid",
+      "allPaidDetail": "There are no outstanding dues on record."
+    }
+  },
+  "warga": {
+    "title": "Residents",
+    "allTab": "All",
+    "count": "{{count}} residents",
+    "empty": "No resident data yet"
+  },
+  "gate": {
+    "title": "Sign in to view the report",
+    "subtitle": "To protect residents' data, enter the password shared by the RT board.",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter password",
+    "submit": "Enter",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "illustrationAlt": "Illustration"
+  },
+  "errors": {
+    "loadData": "Failed to load report data. Check your internet connection and try again."
+  }
+}

@@ -1,0 +1,93 @@
+// View-model types for the public share reports (laporan keuangan & tunggakan iuran).
+// These are FE-owned shapes; the API layer maps whatever the BE returns into them.
+
+export type ShareRt = {
+  /** e.g. "RT 004/08 - BERTAKWA" */
+  name: string;
+  logoUrl: string | null;
+  /** e.g. "Perumahan Bumi Bertakwa" */
+  housingName?: string | null;
+  /** e.g. "RT 004/08" */
+  address?: string | null;
+};
+
+// ----------------------------------------------------------------------
+// Laporan Keuangan
+
+export type KeuanganLine = {
+  label: string;
+  amount: number;
+  /** Nested breakdown, e.g. "Iuran Warga" split per blok. */
+  children: KeuanganLine[];
+};
+
+export type KeuanganSection = {
+  lines: KeuanganLine[];
+  total: number;
+};
+
+export type LaporanKeuanganData = {
+  rt: ShareRt | null;
+  /** Opening balance per storage (Kas, bank, QRIS, ...). */
+  saldoAwal: KeuanganSection;
+  /** Money in, by category. */
+  penerimaan: KeuanganSection;
+  /** Money out, by category. */
+  pengeluaran: KeuanganSection;
+  /** Closing balance per storage. */
+  saldoAkhir: KeuanganSection;
+};
+
+export type LaporanKeuanganParams = {
+  token: string;
+  /** YYYY-MM */
+  startMonth: string;
+};
+
+// ----------------------------------------------------------------------
+// Laporan Tunggakan Iuran
+
+export type TunggakanDetail = {
+  /** e.g. 2026 — null when the BE only sends a label. */
+  year: number | null;
+  label: string | null;
+  amount: number;
+};
+
+export type TunggakanWarga = {
+  id: string;
+  name: string;
+  /** House code, e.g. "BER-A-113". */
+  houseCode: string | null;
+  photoUrl: string | null;
+  /** YYYY-MM of the last payment, when parseable. */
+  lastPaymentMonth: string | null;
+  /** Raw BE label for display fallback, e.g. "Des 2025". */
+  lastPaymentLabel: string | null;
+  monthlyAmount: number;
+  monthlyDetails: TunggakanDetail[];
+  incidentalAmount: number;
+  incidentalDetails: TunggakanDetail[];
+  totalAmount: number;
+};
+
+export type TunggakanBlok = {
+  /** e.g. "BER-A" */
+  code: string;
+  wargaCount: number;
+  totalAmount: number;
+  monthlyAmount: number;
+  incidentalAmount: number;
+  items: TunggakanWarga[];
+};
+
+export type LaporanTunggakanData = {
+  rt: ShareRt | null;
+  /** Report period (YYYY-MM) when the BE provides it. */
+  period: string | null;
+  bloks: TunggakanBlok[];
+};
+
+export type LaporanTunggakanParams = {
+  token: string;
+};
