@@ -352,11 +352,6 @@ export function ShareHomeView() {
                 />
 
                 <Stack spacing={0.25} sx={{ minWidth: 0, flexGrow: 1 }}>
-                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    {t('beranda.peraturan.berlaku', {
-                      date: dayjs(p.date).format('DD MMM YYYY'),
-                    })}
-                  </Typography>
                   <Typography variant="subtitle2" noWrap>
                     {p.title}
                   </Typography>
