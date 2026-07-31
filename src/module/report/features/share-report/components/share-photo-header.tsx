@@ -10,6 +10,8 @@ import Typography from '@mui/material/Typography';
 
 import { CONFIG } from 'src/shared/config';
 
+import { downloadAsPdf } from '../utils';
+import { berandaSummary } from '../data/beranda';
 import { ShareReportIcon } from './share-report-icon';
 
 // ----------------------------------------------------------------------
@@ -19,9 +21,17 @@ type SharePhotoHeaderProps = {
   subtitle?: ReactNode;
   action?: ReactNode;
   controls?: ReactNode;
+  /** Foto latar — default foto perumahan; halaman detail peraturan memakai fotonya sendiri. */
+  image?: string;
 };
 
-export function SharePhotoHeader({ title, subtitle, action, controls }: SharePhotoHeaderProps) {
+export function SharePhotoHeader({
+  title,
+  subtitle,
+  action,
+  controls,
+  image = `${CONFIG.assetsDir}/assets/background/perumahan.jpg`,
+}: SharePhotoHeaderProps) {
   return (
     <Box
       component="header"
@@ -37,7 +47,7 @@ export function SharePhotoHeader({ title, subtitle, action, controls }: SharePho
         sx={{
           position: 'absolute',
           inset: 0,
-          backgroundImage: `url(${CONFIG.assetsDir}/assets/background/perumahan.jpg)`,
+          backgroundImage: `url(${image})`,
           backgroundSize: 'cover',
           backgroundPosition: { xs: '54% center', sm: 'center' },
         }}
@@ -54,7 +64,7 @@ export function SharePhotoHeader({ title, subtitle, action, controls }: SharePho
 
       <Container
         maxWidth="lg"
-        sx={{ position: 'relative', pt: { xs: 2.5, sm: 3 }, pb: { xs: 11, sm: 13, md: 15 } }}
+        sx={{ position: 'relative', pt: { xs: 2.5, sm: 3 }, pb: { xs: 19, sm: 21, md: 23 } }}
       >
         <Stack
           direction="row"
@@ -91,17 +101,28 @@ export function SharePhotoHeader({ title, subtitle, action, controls }: SharePho
 
 // ----------------------------------------------------------------------
 
-export function formatShareRtIdentity(rt: ShareRt | null | undefined): string | null {
-  if (!rt) return null;
-  if (rt.address && rt.housingName) return `${rt.address} - ${rt.housingName}`;
-  return rt.name;
+// Semua halaman share menampilkan identitas RT yang sama — warga tidak perlu
+// baca judul berbeda tiap pindah tab. rt dari BE menang; beranda & gate (belum
+// punya data) jatuh ke data lokal.
+export function shareRtHeading(rt?: ShareRt | null) {
+  return {
+    title: rt?.housingName || berandaSummary.perumahan,
+    subtitle: (
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 0.5, opacity: 0.9 }}>
+        <ShareReportIcon name="map-point" width={18} sx={{ flexShrink: 0 }} />
+        <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
+          {rt?.address || berandaSummary.alamat}
+        </Typography>
+      </Stack>
+    ),
+  };
 }
 
-export function SharePhotoPrintAction({ label }: { label: string }) {
+export function SharePhotoDownloadAction({ label, filename }: { label: string; filename: string }) {
   return (
     <Stack direction="row" sx={{ alignItems: 'center' }}>
       <IconButton
-        onClick={() => window.print()}
+        onClick={() => downloadAsPdf(filename)}
         aria-label={label}
         sx={{
           color: 'common.white',
@@ -111,14 +132,14 @@ export function SharePhotoPrintAction({ label }: { label: string }) {
           '@media print': { display: 'none' },
         }}
       >
-        <ShareReportIcon name="printer-minimalistic" />
+        <ShareReportIcon name="download" />
       </IconButton>
       <Button
         size="small"
         color="inherit"
         variant="outlined"
-        onClick={() => window.print()}
-        startIcon={<ShareReportIcon name="printer-minimalistic" />}
+        onClick={() => downloadAsPdf(filename)}
+        startIcon={<ShareReportIcon name="download" />}
         sx={{
           borderRadius: 99,
           px: 1.5,

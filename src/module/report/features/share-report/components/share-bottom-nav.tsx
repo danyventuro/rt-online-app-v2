@@ -12,7 +12,7 @@ import { usePathname, useSearchParams } from 'src/routes/hooks';
 
 import { useTranslate } from 'src/locales';
 
-import { berandaSummary } from '../data/beranda';
+import { waPakRtUrl } from '../data/beranda';
 import { ShareReportIcon } from './share-report-icon';
 
 // ----------------------------------------------------------------------
@@ -21,6 +21,8 @@ type NavigationItem = {
   label: string;
   path: string;
   icon: ShareReportIconName;
+  /** Prefix rute lain yang dimiliki item ini — halaman yang dibuka dari sini, tapi tidak punya tab sendiri. */
+  match?: string[];
   /** External target (WhatsApp) — rendered as a plain anchor, never "active". */
   external?: boolean;
 };
@@ -38,6 +40,9 @@ export function ShareBottomNav() {
       label: t('navigation.home'),
       path: paths.share.root,
       icon: 'home-2',
+      // Data Warga & detail peraturan cuma dijangkau dari Beranda — tanpa ini,
+      // di halaman itu tidak ada satu pun tab yang aktif dan warga kehilangan jejak.
+      match: [paths.share.warga, paths.share.peraturan],
     },
     {
       label: t('navigation.financialReport'),
@@ -51,7 +56,7 @@ export function ShareBottomNav() {
     },
     {
       label: t('navigation.contactRt'),
-      path: `https://wa.me/${berandaSummary.waPakRt}`,
+      path: waPakRtUrl,
       icon: 'chat-round-dots',
       external: true,
     },
@@ -81,7 +86,10 @@ export function ShareBottomNav() {
       })}
     >
       {items.map((item) => {
-        const active = !item.external && pathname === item.path;
+        const active =
+          !item.external &&
+          (pathname === item.path ||
+            !!item.match?.some((base) => pathname === base || pathname.startsWith(`${base}/`)));
 
         return (
           <Link

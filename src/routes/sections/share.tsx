@@ -4,8 +4,10 @@ import i18next from 'i18next';
 import { Outlet } from 'react-router';
 import { lazy, Suspense, useState, useEffect } from 'react';
 
-import { isShareUnlocked } from 'src/module/report/features/share-report/constant';
-import { ShareGate } from 'src/module/report/features/share-report/components/share-gate';
+import { paths } from 'src/routes/paths';
+
+import { CONFIG } from 'src/shared/config';
+import { ShareAuthGate } from 'src/module/report/features/share-report/components/share-gate';
 import {
   ShareReportRouteSkeleton,
   type ShareReportSkeletonVariant,
@@ -14,8 +16,9 @@ import {
 import { usePathname } from '../hooks';
 
 // ----------------------------------------------------------------------
-// Public share reports — opened by warga from a shared link (no auth).
-// Access is authorized by the `token` query param, validated by the BE.
+// Share reports — opened by warga from a shared link. Routes are public
+// (no redirect), but the data needs a signed-in session; the report `token`
+// query param is still what scopes the data on the BE.
 
 const ShareLaporanKeuanganPage = lazy(
   () => import('src/module/report/features/share-report/pages/laporan-keuangan')
@@ -24,6 +27,9 @@ const ShareLaporanTunggakanPage = lazy(
   () => import('src/module/report/features/share-report/pages/laporan-tunggakan-iuran')
 );
 const ShareWargaPage = lazy(() => import('src/module/report/features/share-report/pages/warga'));
+const SharePeraturanPage = lazy(
+  () => import('src/module/report/features/share-report/pages/peraturan')
+);
 const ShareHomePage = lazy(() => import('src/module/report/features/share-report/pages'));
 
 // ----------------------------------------------------------------------
@@ -34,11 +40,16 @@ function SuspenseOutlet() {
     ? 'financial'
     : pathname.endsWith('/laporan-tunggakan-iuran')
       ? 'dues'
-      : 'home';
+      : pathname.startsWith(`${paths.share.peraturan}/`)
+        ? 'peraturan'
+        : 'home';
 
-  // Password gate di depan semua halaman share (per sesi tab). Kata sandi
-  // belum di-set — submit apa pun lolos, lihat ShareGate.
-  const [unlocked, setUnlocked] = useState(isShareUnlocked);
+  // Route share publik, datanya tidak: isi halaman diganti ShareAuthGate (shell
+  // tetap render), jadi tidak ada request data yang jalan sebelum dibuka.
+  // State in-memory — pindah tab lewat bottom nav tetap terbuka, refresh menutup
+  // lagi. Sengaja tidak bergantung `authenticated`: mode local data auto sign-in
+  // (auth-provider), jadi gate berbasis auth tidak akan pernah kelihatan.
+  const [revealed, setRevealed] = useState(false);
 
   // Share reports are consumed by warga and have no language switcher, so they
   // always render in Bahasa Indonesia. (The i18n detector caches the app
@@ -49,8 +60,8 @@ function SuspenseOutlet() {
     }
   }, []);
 
-  if (!unlocked) {
-    return <ShareGate onUnlock={() => setUnlocked(true)} />;
+  if (!revealed && !CONFIG.auth.skip) {
+    return <ShareAuthGate onEnter={() => setRevealed(true)} />;
   }
 
   return (
@@ -68,6 +79,7 @@ export const shareRoutes: RouteObject[] = [
       { path: 'laporan-keuangan', element: <ShareLaporanKeuanganPage /> },
       { path: 'laporan-tunggakan-iuran', element: <ShareLaporanTunggakanPage /> },
       { path: 'warga', element: <ShareWargaPage /> },
+      { path: 'peraturan/:id', element: <SharePeraturanPage /> },
     ],
   },
 ];

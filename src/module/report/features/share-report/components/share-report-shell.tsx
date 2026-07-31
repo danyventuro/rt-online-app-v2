@@ -15,6 +15,7 @@ import GlobalStyles from '@mui/material/GlobalStyles';
 import { useTranslate } from 'src/locales';
 import { CONFIG } from 'src/shared/config';
 
+import { downloadAsPdf } from '../utils';
 import { ShareBottomNav } from './share-bottom-nav';
 import { ShareReportIcon } from './share-report-icon';
 import { ShareReportFirstLoad, ShareReportMotionItem } from './share-report-motion';
@@ -24,7 +25,16 @@ import { ShareReportFirstLoad, ShareReportMotionItem } from './share-report-moti
 // tumpang-tindih kartu pertama ke banner. Dipakai di ketiga view + skeleton-nya
 // supaya tidak ada dua halaman yang punya jarak berbeda.
 export const SHARE_CARD_SPACING = 3;
-export const SHARE_HERO_OVERLAP_MT = { xs: -7, sm: -8, md: -10 } as const;
+export const SHARE_HERO_OVERLAP_MT = { xs: -10, sm: -11, md: -13 } as const;
+
+// Padding dalam kartu — sengaja 16px di HP supaya garis kiri konten kartu sejajar
+// dengan gutter Container (16px), bukan menjorok 8px lebih dalam.
+// JANGAN `sx={{ p: SHARE_CARD_PAD, pb: 0 }}`: nilainya responsif, dan emotion menaruh
+// blok @media setelah rule dasar, jadi `padding: 24px` di >=sm menimpa longhand pb/pt-nya
+// (padding-bottom balik jadi 24px, diam-diam). Pakai px + pt/pb terpisah.
+export const SHARE_CARD_PAD = { xs: 2, sm: 3 } as const;
+// Baris list: 12px + teks 20px + 12px = 44px, batas bawah target tap.
+export const SHARE_ROW_PY = 1.5;
 
 // ----------------------------------------------------------------------
 // Frame shared by every public share report: page header (report title,
@@ -40,6 +50,9 @@ type ShareReportShellProps = {
   hero?: ReactNode;
   /** True once the initial request has settled; later refetches stay instant. */
   contentReady?: boolean;
+  /** Matikan bottom nav saat isinya belum boleh dijelajahi (gate) — tab aktif di
+   *  atas halaman gembok itu bohong soal posisi warga. */
+  nav?: boolean;
   children: ReactNode;
 };
 
@@ -49,6 +62,7 @@ export function ShareReportShell({
   headerExtra,
   hero,
   contentReady = true,
+  nav = true,
   children,
 }: ShareReportShellProps) {
   const { t } = useTranslate('share-report');
@@ -58,8 +72,8 @@ export function ShareReportShell({
       component="main"
       data-share-report-root
       sx={{
-        minHeight: '100vh',
-        pb: { xs: 'calc(104px + env(safe-area-inset-bottom))', sm: 12 },
+        minHeight: '100dvh',
+        pb: nav ? { xs: 'calc(104px + env(safe-area-inset-bottom))', sm: 12 } : 0,
         bgcolor: 'background.neutral',
         printColorAdjust: 'exact',
         '@media print': { pb: 0 },
@@ -84,6 +98,17 @@ export function ShareReportShell({
             '[data-share-report-motion="item"]': {
               opacity: '1 !important',
               transform: 'none !important',
+            },
+            // Rincian yang di layar disembunyikan di balik disclosure tetap harus
+            // ikut tercetak — PDF dibaca sebagai laporan utuh, tidak bisa ditap.
+            // Butuh Collapse yang keepMounted (jangan unmountOnExit).
+            '[data-share-report-root] .MuiCollapse-root': {
+              minHeight: 0,
+              height: 'auto !important',
+              overflow: 'visible !important',
+            },
+            '[data-share-report-root] .MuiCollapse-hidden': {
+              visibility: 'visible !important',
             },
           },
         }}
@@ -177,11 +202,11 @@ export function ShareReportShell({
                       size="small"
                       color="inherit"
                       variant="outlined"
-                      onClick={() => window.print()}
-                      startIcon={<ShareReportIcon name="printer-minimalistic" />}
+                      onClick={() => downloadAsPdf([title, rtName].filter(Boolean).join(' - '))}
+                      startIcon={<ShareReportIcon name="download" />}
                       sx={{ mt: 0.5, borderRadius: 99, px: 1.5, displayPrint: 'none' }}
                     >
-                      {t('shell.print')}
+                      {t('shell.download')}
                     </Button>
                   </Stack>
                 </Stack>
@@ -227,7 +252,7 @@ export function ShareReportShell({
       <Container maxWidth="lg" sx={{ py: { xs: 3, sm: 5 } }}>
         <ShareReportFirstLoad ready={contentReady}>{children}</ShareReportFirstLoad>
 
-        <Stack component="footer" spacing={1} sx={{ mt: 6, alignItems: 'center' }}>
+        <Stack component="footer" spacing={1} sx={{ mt: { xs: 4, sm: 6 }, alignItems: 'center' }}>
           <Divider flexItem />
           <Box
             component="img"
@@ -244,7 +269,7 @@ export function ShareReportShell({
         </Stack>
       </Container>
 
-      <ShareBottomNav />
+      {nav ? <ShareBottomNav /> : null}
     </Box>
   );
 }
@@ -257,6 +282,8 @@ type ShareReportMessageProps = {
   title: string;
   detail?: string | null;
   onRetry?: () => void;
+  /** Aksi kustom di slot yang sama dengan tombol "Coba lagi". */
+  action?: ReactNode;
   /** Rendered inside an existing Card (kartu dalam kartu dilarang) — pakai Box polos. */
   bare?: boolean;
 };
@@ -267,12 +294,13 @@ export function ShareReportMessage({
   title,
   detail,
   onRetry,
+  action,
   bare = false,
 }: ShareReportMessageProps) {
   const { t } = useTranslate('share-report');
 
   return (
-    <Box component={bare ? 'div' : Card} sx={{ p: 5, textAlign: 'center' }}>
+    <Box component={bare ? 'div' : Card} sx={{ p: { xs: 3, sm: 5 }, textAlign: 'center' }}>
       <ShareReportIcon name={icon} width={44} sx={{ color: `${color}.main`, mb: 2 }} />
       <Typography variant="subtitle1" sx={{ mb: 0.5 }}>
         {title}
@@ -293,6 +321,7 @@ export function ShareReportMessage({
           {t('shell.retry')}
         </Button>
       ) : null}
+      {action ? <Box sx={{ mt: 3 }}>{action}</Box> : null}
     </Box>
   );
 }

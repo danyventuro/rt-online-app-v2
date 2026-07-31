@@ -15,20 +15,22 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTranslate } from 'src/locales';
 import { Label } from 'src/shared/ui/label';
 
-import { berandaSummary } from '../data/beranda';
 import { useShareTunggakan } from '../hooks/use-share-tunggakan';
-import { ShareReportIcon } from '../components/share-report-icon';
-import { shareReportMotionItemVariants } from '../components/share-report-motion';
 import {
+  ShareReportMotionItem,
+  shareReportMotionItemVariants,
+} from '../components/share-report-motion';
+import {
+  shareRtHeading,
+  SharePhotoHeader,
+  SharePhotoDownloadAction,
+} from '../components/share-photo-header';
+import {
+  SHARE_CARD_PAD,
   ShareReportShell,
   ShareReportMessage,
   SHARE_CARD_SPACING,
 } from '../components/share-report-shell';
-import {
-  SharePhotoHeader,
-  SharePhotoPrintAction,
-  formatShareRtIdentity,
-} from '../components/share-photo-header';
 
 // ----------------------------------------------------------------------
 // Public resident directory reached from the beranda "Warga" stat card. Same
@@ -57,24 +59,16 @@ export function ShareWargaView({ token }: Props) {
   const shown =
     selected === ALL_TAB ? wargaAll : (bloks.find((b) => b.code === selected)?.items ?? wargaAll);
 
-  const rtIdentity = formatShareRtIdentity(data?.rt) ?? berandaSummary.perumahan;
-
+  const heading = shareRtHeading(data?.rt);
   const hero = (
     <SharePhotoHeader
-      title={t('warga.title')}
-      subtitle={
-        <Stack
-          direction="row"
-          spacing={0.5}
-          sx={{ alignItems: 'flex-start', mt: 0.5, opacity: 0.9 }}
-        >
-          <ShareReportIcon name="map-point" width={18} sx={{ mt: 0.125, flexShrink: 0 }} />
-          <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-            {rtIdentity}
-          </Typography>
-        </Stack>
+      {...heading}
+      action={
+        <SharePhotoDownloadAction
+          label={t('shell.download')}
+          filename={`${t('warga.title')} - ${heading.title}`}
+        />
       }
-      action={<SharePhotoPrintAction label={t('shell.print')} />}
     />
   );
 
@@ -102,6 +96,12 @@ export function ShareWargaView({ token }: Props) {
 
     return (
       <Stack spacing={SHARE_CARD_SPACING}>
+        <ShareReportMotionItem>
+          <Typography component="h2" sx={{ typography: { xs: 'h6', sm: 'h5' } }}>
+            {t('warga.title')}
+          </Typography>
+        </ShareReportMotionItem>
+
         <Card
           component={m.div}
           data-share-report-motion="item"
@@ -114,7 +114,7 @@ export function ShareWargaView({ token }: Props) {
             variant="scrollable"
             scrollButtons={mdUp ? 'auto' : false}
             allowScrollButtonsMobile
-            sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }}
+            sx={{ px: SHARE_CARD_PAD, borderBottom: 1, borderColor: 'divider' }}
           >
             <Tab
               value={ALL_TAB}
@@ -133,7 +133,7 @@ export function ShareWargaView({ token }: Props) {
 
           <Box
             sx={{
-              p: { xs: 2, md: 2.5 },
+              p: SHARE_CARD_PAD,
               gap: 1.5,
               display: 'grid',
               gridTemplateColumns: {

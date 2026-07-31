@@ -33,10 +33,12 @@ const ICONS = {
   },
   'arrow-up': { linear: 'solar:arrow-up-linear', bold: 'solar:arrow-up-bold' },
   'arrow-down': { linear: 'solar:arrow-down-linear', bold: 'solar:arrow-down-bold' },
-  'printer-minimalistic': {
-    linear: 'solar:printer-minimalistic-linear',
-    bold: 'solar:printer-minimalistic-bold',
-  },
+  // Registry lokal cuma punya varian bold untuk panah unduh — dipakai untuk dua-duanya.
+  // Tidak ada glyph "dokumen + panah" di registry; panah-ke-baki ini sudah tidak ambigu,
+  // apalagi tombolnya duduk di dalam dokumennya sendiri.
+  download: { linear: 'solar:download-bold', bold: 'solar:download-bold' },
+  // Registry lokal cuma punya varian outline untuk gembok — dipakai untuk dua-duanya.
+  lock: { linear: 'solar:lock-password-outline', bold: 'solar:lock-password-outline' },
   danger: { linear: 'solar:danger-linear', bold: 'solar:danger-bold' },
   restart: { linear: 'solar:restart-linear', bold: 'solar:restart-bold' },
   'check-circle': {

@@ -9,6 +9,8 @@ export const paths = {
     laporanKeuangan: '/laporan-keuangan',
     laporanTunggakanIuran: '/laporan-tunggakan-iuran',
     warga: '/warga',
+    peraturan: '/peraturan',
+    peraturanDetail: (id: string) => `/peraturan/${id}`,
   },
   auth: {
     jwt: {

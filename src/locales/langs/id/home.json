@@ -11,8 +11,7 @@
     "next": "Bulan berikutnya"
   },
   "chart": {
-    "title": "Arus Kas Bulanan",
-    "subtitle": "Pemasukan dan pengeluaran per pekan",
+    "title": "Pemasukan dan pengeluaran per pekan",
     "iuran": "Pemasukan Iuran",
     "operasional": "Pemasukan Operasional",
     "pengeluaran": "Pengeluaran"

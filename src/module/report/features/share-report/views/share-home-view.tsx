@@ -1,54 +1,58 @@
+import type { Theme } from '@mui/material/styles';
 import type { MarkElementProps } from '@mui/x-charts/LineChart';
-import type { TypographyProps } from '@mui/material/Typography';
-import type { AnnouncementCategory } from '../data/beranda';
 
 import dayjs from 'dayjs';
+import { useState } from 'react';
 import { varAlpha } from 'minimal-shared/utils';
 import { m, useReducedMotion } from 'framer-motion';
-import { useRef, useState, useLayoutEffect } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Divider from '@mui/material/Divider';
 import { useTheme } from '@mui/material/styles';
+import ButtonBase from '@mui/material/ButtonBase';
 import IconButton from '@mui/material/IconButton';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
-import { BarChart } from '@mui/x-charts/BarChart';
 import { LineChart } from '@mui/x-charts/LineChart';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 import { useSearchParams } from 'src/routes/hooks';
 
 import { useTranslate } from 'src/locales';
-import { Label } from 'src/shared/ui/label';
+import { toast } from 'src/shared/ui/snackbar';
 import { fRupiah, fNumberID, fRupiahCompact } from 'src/shared/utils/format-number';
 
+import { FitAmount } from '../components/fit-amount';
 import { ShareReportIcon } from '../components/share-report-icon';
-import { SharePhotoHeader } from '../components/share-photo-header';
-import { ShareReportSwap, shareReportMotionItemVariants } from '../components/share-report-motion';
+import { shareReportMotionItemVariants } from '../components/share-report-motion';
+import { shareRtHeading, SharePhotoHeader } from '../components/share-photo-header';
 import {
+  CASH_YEAR,
+  peraturan,
+  monthlyCash,
+  berandaSummary,
+  CASH_RECENT_MONTHS,
+} from '../data/beranda';
+import {
+  StatTile,
+  STAT_AMOUNT_SX,
+  STAT_AMOUNT_LG_SX,
+  STAT_TILE_CLICKABLE_SX,
+} from '../components/stat-tile';
+import {
+  SHARE_ROW_PY,
+  SHARE_CARD_PAD,
   ShareReportShell,
   SHARE_CARD_SPACING,
   SHARE_HERO_OVERLAP_MT,
 } from '../components/share-report-shell';
-import {
-  monthlyCash,
-  announcements,
-  berandaSummary,
-  announcementCount,
-  DEFAULT_CASH_PERIOD,
-} from '../data/beranda';
 
 // ----------------------------------------------------------------------
-
-const AMOUNT_SX = {
-  flexShrink: 0,
-  whiteSpace: 'nowrap',
-  fontVariantNumeric: 'tabular-nums',
-} as const;
 
 // titik chart selalu bulat & solid — default MUI membedakan bentuk per series (circle/square/diamond)
 const CHART_MOTION_EASE = [0.66, 0, 0.34, 1] as const;
@@ -95,55 +99,25 @@ function FilledMark({ x, y, color, hidden, dataIndex, skipAnimation }: MarkEleme
   );
 }
 
-// Show full nominal (Rp37.350.000) when it fits; fall back to compact (Rp37,4 jt) only
-// when the column can't hold it. A hidden probe always measures the full string, so the
-// visible choice never feeds back into the measurement (no shrink/grow oscillation).
-function FitAmount({ value, sx, ...props }: { value: number } & TypographyProps) {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const probeRef = useRef<HTMLSpanElement>(null);
-  const [compact, setCompact] = useState(false);
-
-  useLayoutEffect(() => {
-    const wrap = wrapRef.current;
-    const probe = probeRef.current;
-    if (!wrap || !probe) return undefined;
-    const measure = () => setCompact(probe.scrollWidth > wrap.clientWidth);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(wrap);
-    return () => ro.disconnect();
-  }, [value]);
-
-  return (
-    <Box ref={wrapRef} sx={{ minWidth: 0, position: 'relative' }}>
-      <Typography noWrap sx={sx} {...props}>
-        {compact ? fRupiahCompact(value) : fRupiah(value)}
-      </Typography>
-      {/* off-screen probe measuring the full nominal width */}
-      <Typography
-        ref={probeRef}
-        aria-hidden
-        noWrap
-        sx={{ ...sx, position: 'absolute', visibility: 'hidden', pointerEvents: 'none', top: 0 }}
-        {...props}
-      >
-        {fRupiah(value)}
-      </Typography>
-    </Box>
-  );
-}
-
 // Y-axis tick: angka ringkas tanpa "Rp" & tanpa spasi (Rp5,5 jt -> 5,5jt) biar nominal jelas terbaca
 const fCompactAxis = (value: number) => fRupiahCompact(value).replace('Rp', '').replace(/\s/g, '');
 
-const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0);
-
-const CATEGORY_COLOR: Record<AnnouncementCategory, 'info' | 'success' | 'warning' | 'primary'> = {
-  kegiatan: 'info',
-  keuangan: 'success',
-  keamanan: 'warning',
-  umum: 'primary',
-};
+// Pill segmented: default ToggleButton kotak & bergaris — di header kartu itu
+// terbaca sebagai dua tombol terpisah, bukan satu pilihan.
+const TOGGLE_SX = {
+  px: 1.75,
+  py: 0.5,
+  border: 0,
+  borderRadius: 1,
+  typography: 'subtitle2',
+  color: 'text.secondary',
+  '&.Mui-selected': {
+    color: 'text.primary',
+    bgcolor: 'background.paper',
+    boxShadow: (theme: Theme) => theme.vars.customShadows.z1,
+    '&:hover': { bgcolor: 'background.paper' },
+  },
+} as const;
 
 export function ShareHomeView() {
   const { t } = useTranslate('share-report');
@@ -154,66 +128,44 @@ export function ShareHomeView() {
   const wargaHref = `${paths.share.warga}${query ? `?${query}` : ''}`;
   const saldoHref = `${paths.share.laporanKeuangan}${query ? `?${query}` : ''}`;
 
-  // Month selector — Juli stays the initial period while Agustus is available via next.
-  const lastIdx = monthlyCash.length - 1;
-  const defaultIdx = monthlyCash.findIndex(({ period }) => period === DEFAULT_CASH_PERIOD);
-  const [idx, setIdx] = useState(defaultIdx >= 0 ? defaultIdx : lastIdx);
-  const [monthDirection, setMonthDirection] = useState(0);
-  const [isBar, setIsBar] = useState(false);
-  const month = monthlyCash[idx];
-  const monthLabel = dayjs(`${month.period}-01`).format('MMMM YYYY');
+  // Dua mode saja: 3 bulan terakhir atau sepanjang tahun berjalan (Jan–bulan
+  // laporan). Data fixed, jadi rentangnya cuma slice dari satu array.
+  const [range, setRange] = useState<'recent' | 'year'>('recent');
+  const points = range === 'recent' ? monthlyCash.slice(-CASH_RECENT_MONTHS) : monthlyCash;
+  const monthLabels = points.map(({ period }) => dayjs(`${period}-01`).format('MMM'));
 
   const series = [
-    { key: 'iuran', data: month.iuran, color: theme.palette.info.main },
-    { key: 'pengeluaran', data: month.pengeluaran, color: theme.palette.error.main },
+    {
+      key: 'pemasukan',
+      data: points.map((p) => p.pemasukan),
+      color: theme.palette.success.main,
+    },
+    {
+      key: 'pengeluaran',
+      data: points.map((p) => p.pengeluaran),
+      color: theme.palette.error.main,
+    },
   ] as const;
 
-  const statCards = [
-    {
-      key: 'saldoKas',
-      // Raw number — the wide tile renders it via FitAmount, which shows the full
-      // nominal when it fits and only shrinks to compact if the column is too tight.
-      amount: berandaSummary.saldoKas,
-      value: undefined,
-      icon: 'wad-of-money' as const,
-      color: 'primary' as const,
-      wide: true,
-    },
-    {
-      key: 'warga',
-      amount: undefined,
-      value: fNumberID(berandaSummary.warga),
-      icon: 'users-group-rounded' as const,
-      color: 'info' as const,
-      wide: false,
-    },
-  ];
-
+  // Tanpa navigator.share (desktop) link cuma disalin — diam-diam. Warga tidak
+  // punya cara tahu tombolnya jalan, jadi hasilnya selalu dikabari.
   const handleShare = () => {
     const url = window.location.href;
     if (navigator.share) {
       navigator.share({ title: berandaSummary.perumahan, url }).catch(() => {});
-    } else {
-      navigator.clipboard?.writeText(url);
+      return;
     }
-  };
-
-  const shiftMonth = (delta: number) => {
-    setMonthDirection(Math.sign(delta));
-    setIdx((current) => Math.min(lastIdx, Math.max(0, current + delta)));
+    navigator.clipboard
+      ?.writeText(url)
+      .then(() => toast.success(t('shell.linkCopied')))
+      .catch(() => toast.error(t('shell.linkCopyFailed')));
   };
 
   // Full-bleed photo banner (perumahan) + info top-left, replacing the shell's
   // default blue header. Saldo card below overlaps its lower edge.
   const hero = (
     <SharePhotoHeader
-      title={berandaSummary.perumahan}
-      subtitle={
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 0.5, opacity: 0.9 }}>
-          <ShareReportIcon name="map-point" width={18} sx={{ flexShrink: 0 }} />
-          <Typography variant="body2">{berandaSummary.alamat}</Typography>
-        </Stack>
-      }
+      {...shareRtHeading()}
       action={
         <IconButton
           onClick={handleShare}
@@ -248,406 +200,191 @@ export function ShareHomeView() {
             gridTemplateColumns: 'minmax(0, 1fr) minmax(88px, max-content)',
           }}
         >
-          {statCards.map((s, i) => {
-            const clickable = s.key === 'warga' || s.key === 'saldoKas';
-            const cardHref = s.key === 'saldoKas' ? saldoHref : wargaHref;
-            const cardLabel = t(
-              s.key === 'saldoKas' ? 'navigation.financialReport' : 'warga.title'
-            );
+          <StatTile
+            component={RouterLink}
+            to={saldoHref}
+            aria-label={t('navigation.financialReport')}
+            label={t('beranda.saldoKas')}
+            // Tanpa ornamen (beda dari digest Keuangan/Tunggakan): kartu ini sudah
+            // dua kolom, ruang kanannya milik tile Warga — dot-grid di celahnya cuma
+            // jadi noise di antara dua angka.
+            sx={STAT_TILE_CLICKABLE_SX}
+          >
+            {/* Raw number — FitAmount shows the full nominal when it fits and only
+                shrinks to compact if the column is too tight. */}
+            <FitAmount value={berandaSummary.saldoKas} variant="h2" sx={STAT_AMOUNT_LG_SX} />
+          </StatTile>
 
-            const iconBox = (
-              <Box
-                sx={{
-                  width: s.wide ? 44 : 24,
-                  height: s.wide ? 44 : 24,
-                  flexShrink: 0,
-                  display: 'flex',
-                  borderRadius: '50%',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: `${s.color}.main`,
-                  bgcolor: varAlpha(theme.vars.palette[s.color].mainChannel, 0.12),
-                }}
-              >
-                <ShareReportIcon name={s.icon} width={s.wide ? 24 : 14} />
-              </Box>
-            );
-
-            const amountSx = {
-              color: s.wide ? 'primary.main' : 'text.primary',
-              fontWeight: s.wide ? 800 : 600,
-              lineHeight: 1.1,
-              ...AMOUNT_SX,
-            } as const;
-
-            const amount =
-              s.amount !== undefined ? (
-                <FitAmount value={s.amount} variant="h3" sx={amountSx} />
-              ) : (
-                <Typography variant="h3" noWrap sx={amountSx}>
-                  {s.value}
-                </Typography>
-              );
-
-            const label = (
-              <Typography variant="caption" noWrap sx={{ color: 'text.secondary' }}>
-                {t(`beranda.${s.key}`)}
-              </Typography>
-            );
-
-            // Blue (wide) tile: big icon on the left, like the Total Tunggakan tile.
-            if (s.wide) {
-              return (
-                <Stack
-                  key={s.key}
-                  direction="row"
-                  {...(clickable
-                    ? { component: RouterLink, to: cardHref, 'aria-label': cardLabel }
-                    : {})}
-                  sx={{
-                    p: { xs: 2, md: 2.5 },
-                    gap: 1.5,
-                    minWidth: 0,
-                    alignItems: 'center',
-                    borderColor: 'divider',
-                    borderStyle: 'dashed',
-                    borderWidth: 0,
-                    borderLeftWidth: i === 0 ? 0 : 1,
-                    ...(clickable && {
-                      color: 'inherit',
-                      textDecoration: 'none',
-                      cursor: 'pointer',
-                      transition: theme.transitions.create(['background-color', 'transform'], {
-                        duration: 180,
-                        easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
-                      }),
-                      '&:hover': {
-                        bgcolor: varAlpha(theme.vars.palette.grey['500Channel'], 0.08),
-                      },
-                      '&:active': {
-                        transform: 'scale(0.985)',
-                        transitionDuration: '100ms',
-                      },
-                    }),
-                  }}
-                >
-                  {iconBox}
-                  <Box sx={{ minWidth: 0 }}>
-                    {label}
-                    {amount}
-                  </Box>
-                </Stack>
-              );
-            }
-
-            return (
-              <Stack
-                key={s.key}
-                {...(clickable
-                  ? { component: RouterLink, to: cardHref, 'aria-label': cardLabel }
-                  : {})}
-                sx={{
-                  p: { xs: 2, md: 2.5 },
-                  gap: 0.75,
-                  minWidth: 0,
-                  borderColor: 'divider',
-                  borderStyle: 'dashed',
-                  borderWidth: 0,
-                  borderLeftWidth: i === 0 ? 0 : 1,
-                  ...(clickable && {
-                    color: 'inherit',
-                    textDecoration: 'none',
-                    cursor: 'pointer',
-                    transition: theme.transitions.create(['background-color', 'transform'], {
-                      duration: 180,
-                      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
-                    }),
-                    '&:hover': {
-                      bgcolor: varAlpha(theme.vars.palette.grey['500Channel'], 0.08),
-                    },
-                    '&:active': {
-                      transform: 'scale(0.985)',
-                      transitionDuration: '100ms',
-                    },
-                  }),
-                }}
-              >
-                <Stack direction="row" sx={{ gap: 1, alignItems: 'center', minWidth: 0 }}>
-                  {s.key !== 'warga' && iconBox}
-                  {label}
-                </Stack>
-                {amount}
-              </Stack>
-            );
-          })}
+          {/* Simetri datang dari padding & garis atas yang sama, bukan dari lebar
+              kolom yang identik — kolom warga sengaja jauh lebih sempit. */}
+          <StatTile
+            component={RouterLink}
+            to={wargaHref}
+            aria-label={t('warga.title')}
+            label={t('beranda.warga')}
+            sx={[STAT_TILE_CLICKABLE_SX, { borderLeft: '1px dashed', borderLeftColor: 'divider' }]}
+          >
+            <Typography
+              variant="h3"
+              noWrap
+              sx={{ fontWeight: 600, color: 'primary.main', ...STAT_AMOUNT_SX }}
+            >
+              {fNumberID(berandaSummary.warga)}
+            </Typography>
+          </StatTile>
         </Card>
 
-        {/* Chart + Pengumuman */}
-        <Box
-          sx={{
-            gap: 3,
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: 'repeat(12, 1fr)' },
-          }}
+        {/* Chart */}
+        {/* overflow/zIndex so the hover tooltip escapes the card and paints above Pengumuman */}
+        <Card
+          component={m.div}
+          data-share-report-motion="item"
+          variants={shareReportMotionItemVariants}
+          sx={{ overflow: 'visible', position: 'relative', zIndex: 2 }}
         >
-          {/* overflow/zIndex so the hover tooltip escapes the card and paints above Pengumuman */}
-          <Card
-            component={m.div}
-            data-share-report-motion="item"
-            variants={shareReportMotionItemVariants}
+          <CardHeader
+            title={t('beranda.chart.title')}
+            action={
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                value={range}
+                aria-label={t('beranda.range.label')}
+                // Segmented, bukan dropdown: cuma dua pilihan, keduanya layak
+                // terbaca sekaligus tanpa membuka apa pun.
+                onChange={(_, value: 'recent' | 'year' | null) => value && setRange(value)}
+                sx={{ bgcolor: 'background.neutral', p: 0.5, borderRadius: 1.5, border: 0 }}
+              >
+                <ToggleButton value="recent" sx={TOGGLE_SX}>
+                  {t('beranda.range.recent', { count: CASH_RECENT_MONTHS })}
+                </ToggleButton>
+                <ToggleButton value="year" sx={TOGGLE_SX}>
+                  {CASH_YEAR}
+                </ToggleButton>
+              </ToggleButtonGroup>
+            }
             sx={{
-              gridColumn: { md: 'span 8' },
-              overflow: 'visible',
-              position: 'relative',
-              zIndex: 2,
+              px: SHARE_CARD_PAD,
+              pt: SHARE_CARD_PAD,
+              pb: 0,
+              gap: 1.5,
+              flexWrap: 'wrap',
+              // ml auto: kalau judulnya panjang dan toggle turun baris, toggle tetap
+              // menempel ke tepi kanan kartu, bukan balik ke kiri di bawah judul.
+              '& .MuiCardHeader-action': { m: 0, ml: 'auto', alignSelf: 'center' },
             }}
-          >
-            <CardHeader title={t('beranda.chart.title')} subheader={t('beranda.chart.subtitle')} />
-            {/* Month selector — mobile: below title; desktop: absolute top-right of card */}
-            <Stack
-              direction="row"
+          />
+          <Box sx={{ px: 1, pt: 1, pb: 2 }}>
+            <LineChart
+              height={320}
+              skipAnimation={!!shouldReduceMotion}
+              xAxis={[{ data: monthLabels, scaleType: 'band', categoryGapRatio: 0.4 }]}
+              yAxis={[{ valueFormatter: fCompactAxis }]}
+              series={series.map((s) => ({
+                id: s.key,
+                data: [...s.data],
+                label: t(`beranda.chart.${s.key}`),
+                color: s.color,
+                showMark: true,
+                curve: 'linear',
+                valueFormatter: (v: number | null) => (v == null ? '' : fRupiah(v)),
+              }))}
+              grid={{ horizontal: true }}
+              slots={{ mark: FilledMark }}
+              slotProps={{ legend: { position: { vertical: 'bottom', horizontal: 'center' } } }}
+              // right/left kasih ruang buat label bulan pertama & terakhir (kalau mepet, MUI potong)
+              margin={{ left: 20, right: 28, top: 16, bottom: 24 }}
               sx={{
-                // xs: sejajar padding CardHeader (24px) — md: absolut, tanpa padding
-                px: { xs: 3, md: 0 },
-                pt: { xs: 1, md: 0 },
-                alignItems: 'center',
-                justifyContent: { xs: 'space-between', md: 'flex-end' },
-                position: { md: 'absolute' },
-                top: { md: 16 },
-                right: { md: 16 },
+                '& .MuiLineElement-root': { strokeWidth: 4 },
+                // pengeluaran diputus-putus — bedanya kebaca tanpa mengandalkan warna
+                '& .MuiLineElement-series-pengeluaran': { strokeDasharray: '8 8' },
+                '& .MuiChartsGrid-horizontalLine': {
+                  stroke: varAlpha(theme.vars.palette.grey['500Channel'], 0.16),
+                  strokeDasharray: '3 4',
+                },
+                '& .share-chart-mark': {
+                  filter: `drop-shadow(0 0 3px ${varAlpha(theme.vars.palette.grey['500Channel'], 0.5)})`,
+                },
               }}
-            >
-              <IconButton
-                aria-label={t('beranda.period.prev')}
-                disabled={idx === 0}
-                onClick={() => shiftMonth(-1)}
-              >
-                <ShareReportIcon name="alt-arrow-left" width={22} />
-              </IconButton>
-              <Typography
-                variant="subtitle1"
-                sx={{ minWidth: 116, textAlign: 'center', textTransform: 'capitalize' }}
-              >
-                <ShareReportSwap
-                  valueKey={month.period}
-                  direction={monthDirection}
-                  sx={{ width: 1, justifyContent: 'center' }}
-                >
-                  {monthLabel}
-                </ShareReportSwap>
-              </Typography>
-              <IconButton
-                aria-label={t('beranda.period.next')}
-                disabled={idx === lastIdx}
-                onClick={() => shiftMonth(1)}
-              >
-                <ShareReportIcon name="alt-arrow-right" width={22} />
-              </IconButton>
-              <IconButton
-                aria-label={t(isBar ? 'beranda.chart.showLine' : 'beranda.chart.showBar')}
-                onClick={() => setIsBar((v) => !v)}
-                sx={{ ml: { md: 0.5 } }}
-              >
-                <ShareReportSwap valueKey={isBar ? 'line' : 'bar'} sx={{ display: 'flex' }}>
-                  <ShareReportIcon name={isBar ? 'graph' : 'chart-2'} width={22} />
-                </ShareReportSwap>
-              </IconButton>
-            </Stack>
-            <Box sx={{ px: 1, pt: 1 }}>
-              {isBar ? (
-                <BarChart
-                  height={300}
-                  hideLegend
-                  skipAnimation={!!shouldReduceMotion}
-                  borderRadius={6}
-                  xAxis={[{ data: [...month.weekLabels], scaleType: 'band' }]}
-                  yAxis={[{ valueFormatter: fCompactAxis }]}
-                  series={series.map((s) => ({
-                    data: [...s.data],
-                    label: t(`beranda.chart.${s.key}`),
-                    color: s.color,
-                    valueFormatter: (v: number | null) => (v == null ? '' : fRupiah(v)),
-                  }))}
-                  grid={{ horizontal: true }}
-                  margin={{ left: 20, right: 28, top: 16, bottom: 24 }}
-                  sx={{
-                    '& .MuiChartsGrid-horizontalLine': {
-                      stroke: varAlpha(theme.vars.palette.grey['500Channel'], 0.16),
-                      strokeDasharray: '3 4',
-                    },
-                  }}
-                />
-              ) : (
-                <LineChart
-                  height={300}
-                  hideLegend
-                  skipAnimation={!!shouldReduceMotion}
-                  xAxis={[
-                    { data: [...month.weekLabels], scaleType: 'band', categoryGapRatio: 0.4 },
-                  ]}
-                  yAxis={[{ valueFormatter: fCompactAxis }]}
-                  series={series.map((s) => ({
-                    data: [...s.data],
-                    label: t(`beranda.chart.${s.key}`),
-                    color: s.color,
-                    showMark: true,
-                    curve: 'linear',
-                    valueFormatter: (v: number | null) => (v == null ? '' : fRupiah(v)),
-                  }))}
-                  grid={{ horizontal: true }}
-                  slots={{ mark: FilledMark }}
-                  // right/left kasih ruang buat label minggu pertama & terakhir (kalau mepet, MUI potong jadi "22…")
-                  margin={{ left: 20, right: 28, top: 16, bottom: 24 }}
-                  sx={{
-                    '& .MuiLineElement-root': { strokeWidth: 4 },
-                    '& .MuiChartsGrid-horizontalLine': {
-                      stroke: varAlpha(theme.vars.palette.grey['500Channel'], 0.16),
-                      strokeDasharray: '3 4',
-                    },
-                    '& .share-chart-mark': {
-                      filter: `drop-shadow(0 0 3px ${varAlpha(theme.vars.palette.grey['500Channel'], 0.5)})`,
-                    },
-                  }}
-                />
-              )}
-            </Box>
+            />
+          </Box>
+        </Card>
 
-            {/* Monthly totals */}
-            <Box
-              sx={{
-                gap: { xs: 0, sm: 1 },
-                px: 3,
-                pt: 2,
-                pb: { xs: 2, md: 3 },
-                display: 'grid',
-                gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' },
-                borderTop: (th) => `dashed 1px ${th.vars.palette.divider}`,
-              }}
-            >
-              {series.map((s, seriesIndex) => (
+        {/* Peraturan Warga — daftar ringkas, isi lengkapnya di halaman detail */}
+        <Card
+          component={m.div}
+          data-share-report-motion="item"
+          variants={shareReportMotionItemVariants}
+        >
+          <CardHeader
+            title={t('beranda.peraturan.title')}
+            sx={{ px: SHARE_CARD_PAD, pt: SHARE_CARD_PAD, pb: 0 }}
+          />
+
+          <Stack divider={<Divider flexItem />} sx={{ px: SHARE_CARD_PAD, py: 0.5 }}>
+            {peraturan.map((p) => (
+              // Seluruh baris jadi target tap — di HP tautan judul saja terlalu kecil
+              <ButtonBase
+                key={p.id}
+                component={RouterLink}
+                href={`${paths.share.peraturanDetail(p.id)}${query ? `?${query}` : ''}`}
+                sx={{
+                  width: 1,
+                  gap: 2,
+                  py: SHARE_ROW_PY,
+                  textAlign: 'left',
+                  alignItems: 'center',
+                  justifyContent: 'flex-start',
+                }}
+              >
                 <Box
-                  key={s.key}
+                  component="img"
+                  alt=""
+                  src={p.image}
+                  loading="lazy"
                   sx={{
-                    gap: { xs: 0.5, sm: 0 },
-                    minWidth: 0,
-                    display: { xs: 'flex', sm: 'block' },
-                    overflowX: 'auto',
-                    alignItems: { xs: 'center', sm: 'initial' },
-                    justifyContent: { xs: 'space-between', sm: 'initial' },
-                    py: { xs: 1.25, sm: 0 },
-                    borderBottom: {
-                      xs: seriesIndex < series.length - 1 ? '1px dashed' : 0,
-                      sm: 0,
-                    },
-                    borderColor: 'divider',
+                    width: 72,
+                    height: 72,
+                    flexShrink: 0,
+                    borderRadius: 1.5,
+                    objectFit: 'cover',
                   }}
-                >
-                  <Stack
-                    direction="row"
-                    spacing={{ xs: 0.5, sm: 0.75 }}
+                />
+
+                <Stack spacing={0.25} sx={{ minWidth: 0, flexGrow: 1 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                    {t('beranda.peraturan.berlaku', {
+                      date: dayjs(p.date).format('DD MMM YYYY'),
+                    })}
+                  </Typography>
+                  <Typography variant="subtitle2" noWrap>
+                    {p.title}
+                  </Typography>
+                  {/* Dipotong 2 baris: isi utuhnya ada di halaman detail, jadi baris
+                      cukup jadi ringkasan yang tingginya seragam. */}
+                  <Typography
+                    variant="body2"
                     sx={{
-                      minWidth: 0,
-                      flex: { xs: '1 1 auto', sm: 'initial' },
-                      alignItems: 'center',
-                      mb: { xs: 0, sm: 0.5 },
+                      color: 'text.secondary',
+                      display: '-webkit-box',
+                      WebkitBoxOrient: 'vertical',
+                      WebkitLineClamp: 2,
+                      overflow: 'hidden',
                     }}
                   >
-                    <Box
-                      sx={{
-                        width: { xs: 8, sm: 10 },
-                        height: { xs: 8, sm: 10 },
-                        borderRadius: '50%',
-                        bgcolor: s.color,
-                        flexShrink: 0,
-                      }}
-                    />
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        minWidth: 0,
-                        color: 'text.secondary',
-                        whiteSpace: { xs: 'normal', sm: 'nowrap' },
-                      }}
-                    >
-                      {t(`beranda.totals.${s.key}`)}
-                    </Typography>
-                  </Stack>
-                  <Typography variant="subtitle1" sx={AMOUNT_SX}>
-                    <ShareReportSwap
-                      valueKey={`${month.period}-${s.key}`}
-                      direction={monthDirection}
-                    >
-                      {fRupiah(sum([...s.data]))}
-                    </ShareReportSwap>
+                    {p.excerpt}
                   </Typography>
-                </Box>
-              ))}
-            </Box>
-          </Card>
-
-          <Card
-            component={m.div}
-            data-share-report-motion="item"
-            variants={shareReportMotionItemVariants}
-            sx={{
-              gridColumn: { md: 'span 4' },
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden',
-            }}
-          >
-            <CardHeader
-              sx={{ flexShrink: 0 }}
-              title={
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                  <span>{t('beranda.pengumuman.title')}</span>
-                  <Label color="error" variant="filled">
-                    {announcementCount}
-                  </Label>
                 </Stack>
-              }
-            />
-            {/* md: absolute-fill so the list scrolls and the card matches the chart height; xs: flows */}
-            <Box sx={{ position: 'relative', flexGrow: 1, minHeight: { xs: 'auto', md: 0 } }}>
-              <Stack
-                divider={<Divider flexItem />}
-                sx={{ px: 3, py: 0.5, inset: 0, position: { md: 'absolute' }, overflowY: 'auto' }}
-              >
-                {announcements.map((a) => (
-                  <Stack key={a.id} spacing={0.75} sx={{ py: 2 }}>
-                    <Stack
-                      direction="row"
-                      spacing={1}
-                      sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-                    >
-                      <Label color={CATEGORY_COLOR[a.category]} variant="soft">
-                        {t(`beranda.category.${a.category}`)}
-                      </Label>
-                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                        {dayjs(a.date).format('DD MMM YYYY')}
-                      </Typography>
-                    </Stack>
-                    <Typography variant="subtitle2" noWrap>
-                      {a.title}
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: 'text.secondary',
-                        display: '-webkit-box',
-                        overflow: 'hidden',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                      }}
-                    >
-                      {a.excerpt}
-                    </Typography>
-                  </Stack>
-                ))}
-              </Stack>
-            </Box>
-          </Card>
-        </Box>
+
+                <ShareReportIcon
+                  name="alt-arrow-right"
+                  width={18}
+                  sx={{ flexShrink: 0, color: 'text.disabled', displayPrint: 'none' }}
+                />
+              </ButtonBase>
+            ))}
+          </Stack>
+        </Card>
       </Stack>
     </ShareReportShell>
   );

@@ -3,54 +3,41 @@
     "label": "Main navigation",
     "home": "Home",
     "financialReport": "Finance",
-    "duesReport": "Outstanding Dues",
+    "duesReport": "Dues",
     "contactRt": "Halo RT"
   },
   "home": {
-    "title": "Home",
-    "heading": "Resident financial information",
-    "description": "View the financial and outstanding dues reports shared by the RT committee.",
-    "financialDescription": "Track RT receipts, expenditures, and cash balance by reporting period.",
-    "duesDescription": "View residents and dues that are still outstanding.",
-    "openReport": "Open report"
+    "title": "Home"
   },
   "beranda": {
     "title": "Home",
     "saldoKas": "RT Cash Balance",
-    "hunian": "Households",
     "warga": "Residents",
-    "period": {
-      "prev": "Previous month",
-      "next": "Next month"
+    "range": {
+      "label": "Chart range",
+      "recent": "{{count}} Months"
     },
     "chart": {
-      "title": "Monthly Cash Flow",
-      "subtitle": "Income and expenses per week",
-      "iuran": "Dues Income",
-      "operasional": "Operational Income",
-      "pengeluaran": "Expenses",
-      "showBar": "Show bar chart",
-      "showLine": "Show line chart"
+      "title": "Income vs expenses per month",
+      "pemasukan": "Income",
+      "pengeluaran": "Expenses"
     },
-    "totals": {
-      "iuran": "Total Dues Income",
-      "operasional": "Total Operational Income",
-      "pengeluaran": "Total Expenses"
-    },
-    "pengumuman": {
-      "title": "Announcements",
-      "seeAll": "See all"
-    },
-    "category": {
-      "kegiatan": "Event",
-      "keuangan": "Finance",
-      "keamanan": "Security",
-      "umum": "General"
+    "peraturan": {
+      "title": "Community Rules",
+      "berlaku": "Effective {{date}}"
     }
   },
+  "peraturan": {
+    "title": "Community Rules",
+    "back": "Home",
+    "notFound": "Rule not found",
+    "notFoundDetail": "The rule you are looking for is no longer available. Go back to the home page to see the rules currently in effect."
+  },
   "shell": {
-    "print": "Print / PDF",
+    "download": "Download PDF",
     "share": "Share",
+    "linkCopied": "Report link copied",
+    "linkCopyFailed": "Couldn't copy the link. Copy it from your browser's address bar instead.",
     "sharedVia": "This report is shared by the RT committee via the RT Online app.",
     "accessedAt": "Accessed {{date}}",
     "invalidLink": "Invalid link",
@@ -63,97 +50,79 @@
     "periodPrev": "Previous month",
     "periodNext": "Next month",
     "ringkasan": {
-      "naik": "The RT cash grew this month",
-      "turun": "The RT cash shrank this month",
       "masuk": "Income",
       "keluar": "Expenses",
-      "saldoAkhir": "Remaining balance",
       "lihatDetail": "View {{label}} details"
     },
-    "digest": {
-      "saldoHero": "RT remaining cash balance",
-      "dariMana": "Where money came from",
-      "untukApa": "Where money went",
-      "lainnya": "Others",
-      "persenTotal": "{{persen}}% of total"
+    "saldo": {
+      "now": "Current RT Cash Balance"
     },
-    "cols": {
-      "keterangan": "Description",
-      "jumlah": "Amount"
+    "arusKas": {
+      "title": "Cash Flow",
+      "kenaikan": "Cash Increase",
+      "penurunan": "Cash Decrease"
+    },
+    "detail": {
+      "pemasukanTitle": "Income Detail",
+      "pengeluaranTitle": "Expense Detail",
+      "emptyTitle": "No transactions yet",
+      "emptyMasuk": "No income was recorded in {{month}}.",
+      "emptyKeluar": "No expenses were recorded in {{month}}."
     },
     "sections": {
-      "aktivitasOperasional": "Operating Activities",
-      "penerimaan": "Income",
       "totalPenerimaan": "Total Income",
-      "pengeluaran": "Expenses",
-      "totalPengeluaran": "Total Expenses",
-      "mutasi": "Net Change"
+      "totalPengeluaran": "Total Expenses"
     },
     "saldoKas": {
-      "title": "Cash Balance",
-      "penyimpanan": "Account",
       "awal": "Opening Balance",
-      "awalShort": "Opening (Rp)",
-      "akhir": "Closing Balance",
-      "akhirShort": "Closing (Rp)",
-      "mutasi": "Change (Rp)",
-      "total": "Total"
+      "akhir": "Closing Balance"
     }
   },
   "tunggakan": {
-    "title": "Outstanding Dues Report",
+    "title": "Dues Report",
     "summary": {
-      "total": "Total RT Arrears",
-      "wargaCount_one": "{{count}} resident with outstanding dues",
-      "wargaCount_other": "{{count}} residents with outstanding dues",
-      "menunggak": "Residents overdue",
-      "lunas": "Paid Up",
-      "monthly": "Monthly dues",
-      "incidental": "Incidental dues"
-    },
-    "chart": {
-      "title": "Arrears by Block",
-      "selectBlok": "View block {{code}}, {{amount}}"
+      "total": "Total Unpaid Dues"
     },
     "filters": {
-      "search": "Search name or house number",
       "searchWarga": "Search resident name",
-      "all": "All"
+      "statusUnpaid": "Unpaid",
+      "statusPaid": "Paid"
     },
-    "tabs": {
-      "wargaCount": "{{count}} Residents"
+    "print": {
+      "scope": "Scope: {{scope}}",
+      "search": "search \"{{query}}\""
     },
     "cols": {
       "warga": "Resident",
-      "monthly": "Monthly Dues",
-      "incidental": "Incidental Dues",
       "total": "Total"
     },
     "footer": {
-      "total": "Total Outstanding"
+      "total": "Total Unpaid",
+      "totalFiltered": "Total Unpaid (shown)",
+      "paidCount": "Residents Paid Up"
     },
     "detail": {
-      "title": "Outstanding Dues Detail",
-      "wargaLabel": "Name",
-      "nominal": "Amount",
-      "subtotal": "Subtotal",
-      "paidTitle": "All dues paid",
-      "paidNote": "This resident has no outstanding dues."
+      "docTitle": "Dues Invoice",
+      "monthlyItem": "{{month}} Dues",
+      "monthlyRate": "{{months}} months × {{amount}}",
+      "total": "Total",
+      "generated": "Generated {{datetime}}",
+      "help": "Numbers look wrong? Contact",
+      "helpContact": "the RT officer",
+      "paidNote": "All dues for this resident are paid.",
+      "close": "Close"
     },
     "list": {
-      "wargaCount_one": "{{count}} resident",
-      "wargaCount_other": "{{count}} residents",
       "lastPayment": "Last paid {{month}}",
       "noPayment": "No payment recorded",
-      "monthsBehind_one": "{{count}} month",
-      "monthsBehind_other": "{{count}} months",
-      "monthly": "Monthly",
-      "incidental": "Incidental",
       "paid": "Paid",
+      "unpaid": "Unpaid",
       "emptySearchTitle": "No results",
       "emptySearchDetail": "No residents match \"{{query}}\".",
+      "emptyFilterTitle": "No data",
+      "emptyFilterDetail": "No residents match this filter.",
       "allPaidTitle": "All dues paid",
-      "allPaidDetail": "There are no outstanding dues on record."
+      "allPaidDetail": "All dues are paid at the moment."
     }
   },
   "warga": {
@@ -169,8 +138,7 @@
     "passwordPlaceholder": "Enter password",
     "submit": "Enter",
     "showPassword": "Show password",
-    "hidePassword": "Hide password",
-    "illustrationAlt": "Illustration"
+    "hidePassword": "Hide password"
   },
   "errors": {
     "loadData": "Failed to load report data. Check your internet connection and try again."
