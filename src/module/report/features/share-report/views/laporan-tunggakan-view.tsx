@@ -11,8 +11,10 @@ import Card from '@mui/material/Card';
 import Tabs from '@mui/material/Tabs';
 import Table from '@mui/material/Table';
 import Stack from '@mui/material/Stack';
+import Select from '@mui/material/Select';
 import Divider from '@mui/material/Divider';
 import TableRow from '@mui/material/TableRow';
+import MenuItem from '@mui/material/MenuItem';
 import { useTheme } from '@mui/material/styles';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -52,7 +54,7 @@ import {
   ShareReportShell,
   SHARE_CARD_SPACING,
   ShareReportMessage,
-  SHARE_HERO_OVERLAP_MT,
+  SHARE_HERO_CENTERED_CARD_MT,
 } from '../components/share-report-shell';
 
 // ----------------------------------------------------------------------
@@ -69,6 +71,8 @@ const AMOUNT_SX = {
 } as const;
 
 type StatusFilter = 'unpaid' | 'paid';
+
+const ALL_BLOCKS = 'all';
 
 // Kode blok berbentuk "Blok-A" — yang urut abjad itu segmen terakhir, bukan prefix.
 const blokSortKey = (code: string) => code.split('-').pop() ?? code;
@@ -87,14 +91,23 @@ export function LaporanTunggakanView({ token }: Props) {
   const [status, setStatus] = useState<StatusFilter>('unpaid');
   const [selectedWarga, setSelectedWarga] = useState<TunggakanWarga | null>(null);
   const [query, setQuery] = useState('');
+  const [selectedBlock, setSelectedBlock] = useState(ALL_BLOCKS);
 
   const period = data?.period ?? dayjs().format('YYYY-MM');
+  const blockOptions = useMemo(
+    () =>
+      (data?.bloks ?? [])
+        .map((blok) => blok.code)
+        .sort((a, b) => blokSortKey(a).localeCompare(blokSortKey(b), undefined, { numeric: true })),
+    [data]
+  );
 
   // Satu grup per blok, urut abjad; blok tanpa warga yang lolos filter dibuang supaya
   // header dan rail huruf tidak pernah mengarah ke section kosong.
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (data?.bloks ?? [])
+      .filter((blok) => selectedBlock === ALL_BLOCKS || blok.code === selectedBlock)
       .map((blok) => ({
         code: blok.code,
         letter: blokSortKey(blok.code),
@@ -116,7 +129,7 @@ export function LaporanTunggakanView({ token }: Props) {
       }))
       .filter((group) => group.items.length > 0)
       .sort((a, b) => a.letter.localeCompare(b.letter));
-  }, [data, status, query]);
+  }, [data, status, query, selectedBlock]);
 
   const footer = useMemo(() => {
     const flat = groups.flatMap((group) => group.items);
@@ -143,7 +156,7 @@ export function LaporanTunggakanView({ token }: Props) {
   // Dua angka berdampingan dengan label mirip = warga salah baca, jadi labelnya
   // menyebut cakupannya. Di tab Lunas nominalnya selalu Rp0 — tidak ada gunanya;
   // yang dicari warga di situ jumlah orangnya.
-  const scoped = !!query.trim();
+  const scoped = !!query.trim() || selectedBlock !== ALL_BLOCKS;
   const shownCount = groups.reduce((sum, group) => sum + group.items.length, 0);
   const footerLabel = t(
     status === 'paid'
@@ -158,6 +171,7 @@ export function LaporanTunggakanView({ token }: Props) {
   // seperti laporan RT utuh padahal isinya sudah tersaring. Baris ini yang bilang.
   const printScope = [
     t(status === 'paid' ? 'tunggakan.filters.statusPaid' : 'tunggakan.filters.statusUnpaid'),
+    selectedBlock !== ALL_BLOCKS ? selectedBlock : null,
     query.trim() ? t('tunggakan.print.search', { query: query.trim() }) : null,
   ]
     .filter(Boolean)
@@ -224,23 +238,48 @@ export function LaporanTunggakanView({ token }: Props) {
               {t('tunggakan.title')}
             </Typography>
 
-            <TextField
-              fullWidth
-              size="small"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('tunggakan.filters.searchWarga')}
-              sx={{ displayPrint: 'none' }}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <ShareReportIcon name="magnifer" sx={{ color: 'text.disabled' }} />
-                    </InputAdornment>
-                  ),
-                },
+            <Box
+              sx={{
+                gap: 1,
+                minWidth: 0,
+                display: 'grid',
+                displayPrint: 'none',
+                gridTemplateColumns: 'minmax(0, 7fr) minmax(0, 3fr)',
               }}
-            />
+            >
+              <TextField
+                fullWidth
+                size="small"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t('tunggakan.filters.searchWarga')}
+                sx={{ minWidth: 0 }}
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <ShareReportIcon name="magnifer" sx={{ color: 'text.disabled' }} />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+              />
+              <Select
+                fullWidth
+                size="small"
+                value={selectedBlock}
+                inputProps={{ 'aria-label': t('tunggakan.filters.blockLabel') }}
+                onChange={(event) => setSelectedBlock(event.target.value)}
+                sx={{ minWidth: 0 }}
+              >
+                <MenuItem value={ALL_BLOCKS}>{t('tunggakan.filters.allBlocks')}</MenuItem>
+                {blockOptions.map((block) => (
+                  <MenuItem key={block} value={block}>
+                    {block}
+                  </MenuItem>
+                ))}
+              </Select>
+            </Box>
           </Stack>
 
           {/* Cuma dua tab dan keduanya pendek — fullWidth bikin keduanya separuh kartu
@@ -540,7 +579,12 @@ function TunggakanDigest({ summary }: { summary: { total: number } }) {
       component={m.div}
       data-share-report-motion="item"
       variants={shareReportMotionItemVariants}
-      sx={{ overflow: 'hidden', mt: SHARE_HERO_OVERLAP_MT, position: 'relative', zIndex: 1 }}
+      sx={{
+        overflow: 'hidden',
+        mt: SHARE_HERO_CENTERED_CARD_MT,
+        position: 'relative',
+        zIndex: 1,
+      }}
     >
       <StatTile label={t('tunggakan.summary.total')} sx={STAT_TILE_ORNAMENT_SX}>
         <FitAmount value={summary.total} variant="h2" sx={STAT_AMOUNT_LG_SX} />
@@ -555,7 +599,7 @@ function TunggakanSkeleton() {
   return (
     <Stack spacing={SHARE_CARD_SPACING}>
       {/* Bentuk sama dengan TunggakanDigest: satu stat tile */}
-      <Card sx={{ mt: SHARE_HERO_OVERLAP_MT, position: 'relative', zIndex: 1 }}>
+      <Card sx={{ mt: SHARE_HERO_CENTERED_CARD_MT, position: 'relative', zIndex: 1 }}>
         <Stack direction="row" sx={[STAT_TILE_SX, STAT_TILE_ORNAMENT_SX]}>
           <Box sx={{ flexGrow: 1, minWidth: 0 }}>
             <Skeleton width="52%" height={16} />
@@ -567,7 +611,16 @@ function TunggakanSkeleton() {
       <Card sx={{ position: 'relative', zIndex: 1 }}>
         <Stack sx={{ p: SHARE_CARD_PAD, gap: 1 }}>
           <Skeleton width={200} height={32} />
-          <Skeleton variant="rounded" height={40} />
+          <Box
+            sx={{
+              gap: 1,
+              display: 'grid',
+              gridTemplateColumns: 'minmax(0, 7fr) minmax(0, 3fr)',
+            }}
+          >
+            <Skeleton variant="rounded" height={40} />
+            <Skeleton variant="rounded" height={40} />
+          </Box>
         </Stack>
         <Stack direction="row" sx={{ gap: 3, justifyContent: 'space-around' }}>
           <Skeleton width={90} height={40} />

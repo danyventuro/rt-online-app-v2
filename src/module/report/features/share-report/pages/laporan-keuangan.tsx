@@ -14,6 +14,7 @@ const MONTH_RE = /^\d{4}-\d{2}$/;
 // Under local demo data the pager is bounded to the generated months; with a
 // real BE it stays open-ended (undefined).
 const earliestMonth = CONFIG.useLocalData ? LOCAL_KEUANGAN_MONTHS[0] : undefined;
+const availableMonths = CONFIG.useLocalData ? LOCAL_KEUANGAN_MONTHS : undefined;
 
 export default function Page() {
   const { t } = useTranslate('share-report');
@@ -26,7 +27,12 @@ export default function Page() {
   return (
     <>
       <title>{`${t('keuangan.title')} - ${CONFIG.appName}`}</title>
-      <LaporanKeuanganView token={token} startMonth={startMonth} earliestMonth={earliestMonth} />
+      <LaporanKeuanganView
+        token={token}
+        startMonth={startMonth}
+        earliestMonth={earliestMonth}
+        availableMonths={availableMonths}
+      />
     </>
   );
 }

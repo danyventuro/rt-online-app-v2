@@ -11,9 +11,10 @@ import { varAlpha } from 'minimal-shared/utils';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
+import Select from '@mui/material/Select';
 import Divider from '@mui/material/Divider';
 import Collapse from '@mui/material/Collapse';
-import IconButton from '@mui/material/IconButton';
+import MenuItem from '@mui/material/MenuItem';
 import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -26,6 +27,10 @@ import { ShareReportIcon } from '../components/share-report-icon';
 import { useShareLaporanKeuangan } from '../hooks/use-share-laporan-keuangan';
 import { ShareReportSkeleton as Skeleton } from '../components/share-report-skeleton';
 import {
+  ShareReportMotionItem,
+  shareReportMotionItemVariants,
+} from '../components/share-report-motion';
+import {
   shareRtHeading,
   SharePhotoHeader,
   SharePhotoDownloadAction,
@@ -37,17 +42,12 @@ import {
   STAT_TILE_ORNAMENT_SX,
 } from '../components/stat-tile';
 import {
-  ShareReportSwap,
-  ShareReportMotionItem,
-  shareReportMotionItemVariants,
-} from '../components/share-report-motion';
-import {
   SHARE_ROW_PY,
   SHARE_CARD_PAD,
   ShareReportShell,
   SHARE_CARD_SPACING,
   ShareReportMessage,
-  SHARE_HERO_OVERLAP_MT,
+  SHARE_HERO_CENTERED_CARD_MT,
 } from '../components/share-report-shell';
 
 // ----------------------------------------------------------------------
@@ -89,24 +89,50 @@ type Props = {
   startMonth: string;
   /** Lower bound for the pager (local demo data); undefined = open-ended. */
   earliestMonth?: string;
+  /** Exact selectable periods when the data source exposes a finite range. */
+  availableMonths?: string[];
 };
 
-export function LaporanKeuanganView({ token, startMonth, earliestMonth }: Props) {
+const FALLBACK_YEAR_RANGE = 5;
+
+function createMonthRange(from: string, to: string) {
+  const months: string[] = [];
+  let cursor = dayjs(`${from}-01`).startOf('month');
+  const end = dayjs(`${to}-01`).startOf('month');
+
+  while (!cursor.isAfter(end)) {
+    months.push(cursor.format('YYYY-MM'));
+    cursor = cursor.add(1, 'month');
+  }
+
+  return months;
+}
+
+function resolveSelectableMonth(requested: string, options: string[]) {
+  if (options.includes(requested)) return requested;
+
+  return [...options].reverse().find((option) => option <= requested) ?? options[0] ?? requested;
+}
+
+export function LaporanKeuanganView({ token, startMonth, earliestMonth, availableMonths }: Props) {
   const { t } = useTranslate('share-report');
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   // Warga can page through months without a new share link (local state — no
   // URL churn). Next is capped at the current month; there is no future report.
   // Prev is open-ended unless earliestMonth bounds it (demo data range).
-  const [month, setMonth] = useState(startMonth);
-  const [monthDirection, setMonthDirection] = useState(0);
   const thisMonth = dayjs().format('YYYY-MM');
-  const canNext = month < thisMonth;
-  const canPrev = !earliestMonth || month > earliestMonth;
-  const shiftMonth = (delta: number) => {
-    setMonthDirection(Math.sign(delta));
-    setMonth((currentMonth) => dayjs(`${currentMonth}-01`).add(delta, 'month').format('YYYY-MM'));
-  };
+  const fallbackStart = dayjs(`${thisMonth}-01`)
+    .subtract(FALLBACK_YEAR_RANGE - 1, 'year')
+    .startOf('year')
+    .format('YYYY-MM');
+  const selectableMonths = availableMonths?.length
+    ? availableMonths.filter((option) => option <= thisMonth).sort()
+    : createMonthRange(
+        earliestMonth && earliestMonth < fallbackStart ? earliestMonth : fallbackStart,
+        thisMonth
+      );
+  const [month, setMonth] = useState(() => resolveSelectableMonth(startMonth, selectableMonths));
 
   const params = token ? { token, startMonth: month } : null;
   const { data, loading, error, refresh } = useShareLaporanKeuangan(params);
@@ -172,15 +198,12 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth }: Props)
           loading={busy}
           onNavigate={scrollToDetail}
           monthSwitcher={
-            <MonthSwitcher
-              label={monthLabel}
-              canPrev={canPrev}
-              canNext={canNext}
-              prevLabel={t('keuangan.periodPrev')}
-              nextLabel={t('keuangan.periodNext')}
-              onPrev={() => shiftMonth(-1)}
-              onNext={() => shiftMonth(1)}
-              direction={monthDirection}
+            <MonthYearSwitcher
+              value={month}
+              options={selectableMonths}
+              monthLabel={t('keuangan.periodMonth')}
+              yearLabel={t('keuangan.periodYear')}
+              onChange={setMonth}
             />
           }
         />
@@ -251,7 +274,12 @@ function SaldoDigest({
       component={m.div}
       data-share-report-motion="item"
       variants={shareReportMotionItemVariants}
-      sx={{ overflow: 'hidden', mt: SHARE_HERO_OVERLAP_MT, position: 'relative', zIndex: 1 }}
+      sx={{
+        overflow: 'hidden',
+        mt: SHARE_HERO_CENTERED_CARD_MT,
+        position: 'relative',
+        zIndex: 1,
+      }}
     >
       <StatTile label={label} sx={STAT_TILE_ORNAMENT_SX}>
         {loading ? (
@@ -289,6 +317,8 @@ function ArusKasCard({
 
   const kenaikan = data ? data.penerimaan.total - data.pengeluaran.total : 0;
   const naik = kenaikan >= 0;
+  const visibleSaldoAwalLines = data?.saldoAwal.lines.filter(isVisibleBalanceLine);
+  const visibleSaldoAkhirLines = data?.saldoAkhir.lines.filter(isVisibleBalanceLine);
 
   return (
     <Card
@@ -341,20 +371,24 @@ function ArusKasCard({
           strong
           label={t('keuangan.saldoKas.awal')}
           amount={data?.saldoAwal.total ?? 0}
-          lines={data?.saldoAwal.lines}
+          lines={visibleSaldoAwalLines}
           loading={loading}
         />
         <LedgerRow
           strong
           label={t('keuangan.saldoKas.akhir')}
           amount={data?.saldoAkhir.total ?? 0}
-          lines={data?.saldoAkhir.lines}
+          lines={visibleSaldoAkhirLines}
           loading={loading}
           tone="primary"
         />
       </Stack>
     </Card>
   );
+}
+
+function isVisibleBalanceLine(line: KeuanganLine) {
+  return line.label.trim().toLocaleLowerCase() !== 'bank bca';
 }
 
 function FlowTile({
@@ -641,89 +675,94 @@ function DetailCard({
 }
 
 // ----------------------------------------------------------------------
-// Month pager, duduk di header kartu Arus Kas. Prev dibatasi canPrev (rentang
-// data); next berhenti di bulan berjalan. Chevron disembunyikan saat print —
-// labelnya sendiri yang membawa periode ke PDF.
+// Dropdown bulan dan tahun duduk di header kartu Arus Kas. Saat print, kontrol
+// diganti label periode biasa agar hasil PDF tetap bersih.
 
-function MonthSwitcher({
-  label,
-  canPrev,
-  canNext,
-  prevLabel,
-  nextLabel,
-  onPrev,
-  onNext,
-  direction,
+function MonthYearSwitcher({
+  value,
+  options,
+  monthLabel,
+  yearLabel,
+  onChange,
 }: {
-  label: string;
-  canPrev: boolean;
-  canNext: boolean;
-  prevLabel: string;
-  nextLabel: string;
-  onPrev: () => void;
-  onNext: () => void;
-  direction: number;
+  value: string;
+  options: string[];
+  monthLabel: string;
+  yearLabel: string;
+  onChange: (value: string) => void;
 }) {
-  const btnSx = (theme: Theme) => ({
-    color: 'text.primary',
-    border: '1px solid',
-    borderColor: 'divider',
+  const selectedYear = value.slice(0, 4);
+  const selectedMonth = value.slice(5);
+  const years = [...new Set(options.map((option) => option.slice(0, 4)))].sort().reverse();
+  const months = options.filter((option) => option.startsWith(`${selectedYear}-`));
+
+  const selectYear = (nextYear: string) => {
+    const sameMonth = `${nextYear}-${selectedMonth}`;
+    if (options.includes(sameMonth)) {
+      onChange(sameMonth);
+      return;
+    }
+
+    const targetMonths = options.filter((option) => option.startsWith(`${nextYear}-`));
+    const nearestMonth =
+      [...targetMonths].reverse().find((option) => option.slice(5) <= selectedMonth) ??
+      targetMonths[0];
+    if (nearestMonth) onChange(nearestMonth);
+  };
+
+  const selectSx = {
+    typography: 'body2',
     bgcolor: 'background.paper',
-    transition: theme.transitions.create(['border-color', 'background-color', 'transform'], {
-      duration: 180,
-      easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
-    }),
-    '&:hover': {
-      bgcolor: 'background.neutral',
-    },
-    '&:active': {
-      transform: 'scale(0.97)',
-      transitionDuration: '100ms',
-    },
-    '&.Mui-disabled': {
-      color: 'text.disabled',
-      borderColor: 'divider',
-      bgcolor: 'transparent',
-    },
-    '@media print': { display: 'none' },
-  });
+    '& .MuiSelect-select': { py: 0.75, pr: '30px !important' },
+  } as const;
 
   return (
-    <Stack direction="row" sx={{ gap: 1, alignItems: 'center', flexShrink: 0 }}>
-      <IconButton
-        size="small"
-        disabled={!canPrev}
-        aria-label={prevLabel}
-        onClick={onPrev}
-        sx={btnSx}
-      >
-        <ShareReportIcon name="alt-arrow-left" width={20} />
-      </IconButton>
-      <Typography
+    <>
+      <Stack
+        direction="row"
         sx={{
-          minWidth: { xs: 96, sm: 148 },
-          textAlign: 'center',
-          typography: { xs: 'body2', sm: 'subtitle1' },
-          textTransform: 'capitalize',
+          gap: 0.75,
+          alignItems: 'center',
+          flexShrink: 0,
+          '@media print': { display: 'none' },
         }}
       >
-        <ShareReportSwap
-          valueKey={label}
-          direction={direction}
-          sx={{ width: 1, justifyContent: 'center' }}
+        <Select
+          size="small"
+          value={selectedMonth}
+          inputProps={{ 'aria-label': monthLabel }}
+          onChange={(event) => onChange(`${selectedYear}-${event.target.value}`)}
+          sx={{ ...selectSx, minWidth: { xs: 94, sm: 112 }, textTransform: 'capitalize' }}
         >
-          {label}
-        </ShareReportSwap>
-      </Typography>
-      <IconButton
-        size="small"
-        disabled={!canNext}
-        aria-label={nextLabel}
-        onClick={onNext}
-        sx={btnSx}
+          {months.map((option) => (
+            <MenuItem key={option} value={option.slice(5)} sx={{ textTransform: 'capitalize' }}>
+              {dayjs(`${option}-01`).format('MMMM')}
+            </MenuItem>
+          ))}
+        </Select>
+        <Select
+          size="small"
+          value={selectedYear}
+          inputProps={{ 'aria-label': yearLabel }}
+          onChange={(event) => selectYear(event.target.value)}
+          sx={{ ...selectSx, minWidth: { xs: 78, sm: 88 } }}
+        >
+          {years.map((year) => (
+            <MenuItem key={year} value={year}>
+              {year}
+            </MenuItem>
+          ))}
+        </Select>
+      </Stack>
+      <Typography
+        sx={{
+          display: 'none',
+          textTransform: 'capitalize',
+          '@media print': { display: 'block' },
+        }}
       >
-        <ShareReportIcon name="alt-arrow-right" width={20} />
-      </IconButton>
-    </Stack>
+        {dayjs(`${value}-01`).format('MMMM YYYY')}
+      </Typography>
+    </>
   );
 }

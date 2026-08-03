@@ -26,6 +26,9 @@ import { ShareReportFirstLoad, ShareReportMotionItem } from './share-report-moti
 // supaya tidak ada dua halaman yang punya jarak berbeda.
 export const SHARE_CARD_SPACING = 3;
 export const SHARE_HERO_OVERLAP_MT = { xs: -10, sm: -11, md: -13 } as const;
+// Kartu ringkasan pendek perlu berada tepat di tengah batas foto dan section.
+// Nilai ini mengikuti posisi kartu stat Beranda yang sudah menjadi acuan visual.
+export const SHARE_HERO_CENTERED_CARD_MT = { xs: -8.25, sm: -11.5, md: -11.75 } as const;
 
 // Padding dalam kartu — sengaja 16px di HP supaya garis kiri konten kartu sejajar
 // dengan gutter Container (16px), bukan menjorok 8px lebih dalam.

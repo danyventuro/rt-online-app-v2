@@ -6,7 +6,7 @@ import { m } from 'framer-motion';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
-import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 
 import { paths } from 'src/routes/paths';
@@ -40,24 +40,25 @@ export function PeraturanDetailView({ peraturan }: Props) {
   const berandaHref = `${paths.share.root}${query ? `?${query}` : ''}`;
 
   const backButton = (
-    <Button
+    <IconButton
       component={RouterLink}
       href={berandaHref}
       size="small"
       color="inherit"
-      variant="outlined"
-      startIcon={<ShareReportIcon name="alt-arrow-left" />}
+      aria-label={t('peraturan.back')}
       sx={{
+        width: 36,
+        height: 36,
         borderRadius: 99,
-        px: 1.5,
         bgcolor: 'rgba(8,25,42,0.12)',
+        border: '1px solid',
         borderColor: 'rgba(255,255,255,0.48)',
         '&:hover': { bgcolor: 'rgba(255,255,255,0.16)', borderColor: 'rgba(255,255,255,0.72)' },
         '@media print': { display: 'none' },
       }}
     >
-      {t('peraturan.back')}
-    </Button>
+      <ShareReportIcon name="alt-arrow-left" />
+    </IconButton>
   );
 
   if (!peraturan) {
@@ -65,7 +66,7 @@ export function PeraturanDetailView({ peraturan }: Props) {
       <ShareReportShell
         title={t('peraturan.title')}
         rtName={berandaSummary.rtName}
-        hero={<SharePhotoHeader title={t('peraturan.title')} action={backButton} />}
+        hero={<SharePhotoHeader title={t('peraturan.title')} leadingAction={backButton} />}
       >
         <ShareReportMessage
           icon="danger"
@@ -87,7 +88,7 @@ export function PeraturanDetailView({ peraturan }: Props) {
           {t('beranda.peraturan.berlaku', { date: dayjs(peraturan.date).format('DD MMMM YYYY') })}
         </Typography>
       }
-      action={backButton}
+      leadingAction={backButton}
     />
   );
 

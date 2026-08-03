@@ -101,11 +101,12 @@ export function ShareBottomNav() {
             aria-current={active ? 'page' : undefined}
             underline="none"
             sx={(theme) => ({
+              m: 0.25,
               gap: { xs: 0.5, sm: 0.375 },
               px: { xs: 0.5, sm: 1.5 },
-              py: { xs: 0.625, sm: 0.75 },
+              py: { xs: 0.375, sm: 0.5 },
               minWidth: 0,
-              minHeight: { xs: 56, sm: 62 },
+              minHeight: { xs: 48, sm: 54 },
               display: 'flex',
               color: active ? 'primary.main' : 'text.secondary',
               borderRadius: 999,

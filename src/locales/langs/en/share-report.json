@@ -49,6 +49,8 @@
     "title": "Financial Report",
     "periodPrev": "Previous month",
     "periodNext": "Next month",
+    "periodMonth": "Select month",
+    "periodYear": "Select year",
     "ringkasan": {
       "masuk": "Income",
       "keluar": "Expenses",
@@ -84,7 +86,9 @@
       "total": "Total Unpaid Dues"
     },
     "filters": {
-      "searchWarga": "Search resident name",
+      "searchWarga": "Search name or house number",
+      "allBlocks": "All",
+      "blockLabel": "House block filter",
       "statusUnpaid": "Unpaid",
       "statusPaid": "Paid"
     },

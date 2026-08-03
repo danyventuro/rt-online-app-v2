@@ -14,6 +14,7 @@ import {
   SHARE_CARD_PAD,
   SHARE_CARD_SPACING,
   SHARE_HERO_OVERLAP_MT,
+  SHARE_HERO_CENTERED_CARD_MT,
 } from './share-report-shell';
 
 // ----------------------------------------------------------------------
@@ -173,7 +174,7 @@ function FinancialRouteSkeleton() {
   return (
     <Stack spacing={SHARE_CARD_SPACING}>
       {/* Bentuk sama dengan SaldoDigest: satu stat tile nominal */}
-      <Card sx={{ mt: SHARE_HERO_OVERLAP_MT, position: 'relative', zIndex: 1 }}>
+      <Card sx={{ mt: SHARE_HERO_CENTERED_CARD_MT, position: 'relative', zIndex: 1 }}>
         <Stack direction="row" sx={STAT_TILE_SX}>
           <Box sx={{ flexGrow: 1, minWidth: 0 }}>
             <ShareReportSkeleton width="52%" height={16} />
@@ -285,7 +286,7 @@ function DuesRouteSkeleton() {
   return (
     <Stack spacing={SHARE_CARD_SPACING}>
       {/* Bentuk sama dengan TunggakanDigest: satu stat tile total */}
-      <Card sx={{ mt: SHARE_HERO_OVERLAP_MT, position: 'relative', zIndex: 1 }}>
+      <Card sx={{ mt: SHARE_HERO_CENTERED_CARD_MT, position: 'relative', zIndex: 1 }}>
         <Stack direction="row" sx={STAT_TILE_SX}>
           <Box sx={{ flexGrow: 1, minWidth: 0 }}>
             <ShareReportSkeleton width="52%" height={16} />

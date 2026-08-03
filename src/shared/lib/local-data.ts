@@ -17,13 +17,10 @@ import type {
   UpdateCompanyPayload,
 } from 'src/module/core/features/companies/types';
 import type {
-  TokenPair,
-  MeResponse,
-  SignInResponse,
-  User as AuthUser,
-  CompanyMembership,
-  SwitchCompanyResponse,
-} from 'src/module/core/features/auth/types';
+  TranslationOverride,
+  CreateTranslationOverridePayload,
+  UpdateTranslationOverridePayload,
+} from 'src/module/core/features/translation-override/types';
 import type {
   Branch,
   BranchListParams,
@@ -32,10 +29,13 @@ import type {
   BranchListByCompaniesParams,
 } from 'src/module/core/features/branches/types';
 import type {
-  TranslationOverride,
-  CreateTranslationOverridePayload,
-  UpdateTranslationOverridePayload,
-} from 'src/module/core/features/translation-override/types';
+  TokenPair,
+  MeResponse,
+  SignInResponse,
+  User as AuthUser,
+  CompanyMembership,
+  SwitchCompanyResponse,
+} from 'src/module/core/features/auth/types';
 
 type PageMeta = { page: number; limit: number; total: number; total_pages: number };
 type LocalDatabase = {

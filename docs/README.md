@@ -4,6 +4,7 @@ Dokumen ini menjelaskan standar dan pattern yang disepakati di proyek ini. Claud
 
 ## Quick reference
 
+- **[STRUCTURE.md](STRUCTURE.md)** — peta folder: isi tiap folder di `src/`, mana yang aktif dipakai, mana peninggalan starter template. Baca ini untuk orientasi awal.
 - **[CONVENTIONS.md](CONVENTIONS.md)** — bullet-list ringkas aturan main proyek. Baca ini dulu.
 
 ## Deep dives (pattern per topik)

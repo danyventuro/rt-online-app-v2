@@ -19,6 +19,7 @@ import { ShareReportIcon } from './share-report-icon';
 type SharePhotoHeaderProps = {
   title: ReactNode;
   subtitle?: ReactNode;
+  leadingAction?: ReactNode;
   action?: ReactNode;
   controls?: ReactNode;
   /** Foto latar — default foto perumahan; halaman detail peraturan memakai fotonya sendiri. */
@@ -28,6 +29,7 @@ type SharePhotoHeaderProps = {
 export function SharePhotoHeader({
   title,
   subtitle,
+  leadingAction,
   action,
   controls,
   image = `${CONFIG.assetsDir}/assets/background/perumahan.jpg`,
@@ -70,7 +72,9 @@ export function SharePhotoHeader({
           direction="row"
           sx={{ gap: 2, alignItems: 'flex-start', justifyContent: 'space-between' }}
         >
-          <Box sx={{ minWidth: 0 }}>
+          {leadingAction ? <Box sx={{ flexShrink: 0 }}>{leadingAction}</Box> : null}
+
+          <Box sx={{ minWidth: 0, flexGrow: 1 }}>
             <Typography
               component="h1"
               sx={{ typography: { xs: 'h4', sm: 'h3' }, overflowWrap: 'anywhere' }}

@@ -49,6 +49,8 @@
     "title": "Laporan Keuangan",
     "periodPrev": "Bulan sebelumnya",
     "periodNext": "Bulan berikutnya",
+    "periodMonth": "Pilih bulan",
+    "periodYear": "Pilih tahun",
     "ringkasan": {
       "masuk": "Pemasukan",
       "keluar": "Pengeluaran",
@@ -84,7 +86,9 @@
       "total": "Total Iuran Belum Lunas"
     },
     "filters": {
-      "searchWarga": "Cari nama atau kode warga",
+      "searchWarga": "Cari nama atau nomor rumah",
+      "allBlocks": "Semua",
+      "blockLabel": "Filter blok rumah",
       "statusUnpaid": "Belum Lunas",
       "statusPaid": "Lunas"
     },

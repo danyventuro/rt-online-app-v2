@@ -41,6 +41,10 @@ export const STAT_AMOUNT_LG_SX = {
   // terlalu tebal. 700 sudah ter-load lewat @fontsource/barlow/700.css, bukan faux-bold.
   fontWeight: 700,
   color: 'primary.main',
+  // h2 mentah (32→48px) terlalu besar buat tile yang berbagi kartu dengan tile
+  // lain (mis. Warga di Beranda) — turunkan satu tingkat supaya nominal tidak
+  // mepet ke tepi kolom.
+  fontSize: { xs: pxToRem(26), sm: pxToRem(30), md: pxToRem(34) },
   ...STAT_AMOUNT_SX,
 } as const;
 

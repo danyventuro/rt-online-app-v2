@@ -49,7 +49,6 @@ import {
   SHARE_CARD_PAD,
   ShareReportShell,
   SHARE_CARD_SPACING,
-  SHARE_HERO_OVERLAP_MT,
 } from '../components/share-report-shell';
 
 // ----------------------------------------------------------------------
@@ -71,7 +70,7 @@ function FilledMark({ x, y, color, hidden, dataIndex, skipAnimation }: MarkEleme
       className="share-chart-mark"
       cx={0}
       cy={0}
-      r={6}
+      r={4}
       fill={color}
       initial={skipAnimation ? false : { ...finalState, opacity: 0, scale: 0.9 }}
       animate={finalState}
@@ -99,8 +98,21 @@ function FilledMark({ x, y, color, hidden, dataIndex, skipAnimation }: MarkEleme
   );
 }
 
-// Y-axis tick: angka ringkas tanpa "Rp" & tanpa spasi (Rp5,5 jt -> 5,5jt) biar nominal jelas terbaca
-const fCompactAxis = (value: number) => fRupiahCompact(value).replace('Rp', '').replace(/\s/g, '');
+// Warna kategori chart dipisah dari palet semantik (success/error) — teal &
+// rust kontras lebih baik berdampingan dan konsisten di light/dark mode.
+const CHART_COLOR_PEMASUKAN = '#0D9488';
+const CHART_COLOR_PENGELUARAN = '#C2410C';
+
+// Step 5jt rata dari 0 — d3 bawaan sempat dicoba tapi skip tick tengah bikin
+// jarak grid antar baris pincang. Step tetap sama di setiap baris = grid selalu rapi.
+const Y_AXIS_STEP = 5_000_000;
+
+function buildYAxisTicks(maxValue: number) {
+  const niceMax = Math.max(Y_AXIS_STEP, Math.ceil(maxValue / Y_AXIS_STEP) * Y_AXIS_STEP);
+  const ticks: number[] = [];
+  for (let tick = 0; tick <= niceMax; tick += Y_AXIS_STEP) ticks.push(tick);
+  return ticks;
+}
 
 // Pill segmented: default ToggleButton kotak & bergaris — di header kartu itu
 // terbaca sebagai dua tombol terpisah, bukan satu pilihan.
@@ -138,14 +150,15 @@ export function ShareHomeView() {
     {
       key: 'pemasukan',
       data: points.map((p) => p.pemasukan),
-      color: theme.palette.success.main,
+      color: CHART_COLOR_PEMASUKAN,
     },
     {
       key: 'pengeluaran',
       data: points.map((p) => p.pengeluaran),
-      color: theme.palette.error.main,
+      color: CHART_COLOR_PENGELUARAN,
     },
   ] as const;
+  const yAxisTicks = buildYAxisTicks(Math.max(...series.flatMap((s) => s.data)));
 
   // Tanpa navigator.share (desktop) link cuma disalin — diam-diam. Warga tidak
   // punya cara tahu tombolnya jalan, jadi hasilnya selalu dikabari.
@@ -173,6 +186,7 @@ export function ShareHomeView() {
           sx={{
             color: 'common.white',
             bgcolor: 'rgba(255,255,255,0.16)',
+            boxShadow: '0 8px 20px rgba(0,0,0,0.5)',
             '&:hover': { bgcolor: 'rgba(255,255,255,0.28)' },
           }}
         >
@@ -191,9 +205,12 @@ export function ShareHomeView() {
           data-share-report-motion="item"
           variants={shareReportMotionItemVariants}
           sx={{
-            mt: SHARE_HERO_OVERLAP_MT,
+            // Kartu ini dua kolom (lebih pendek dari digest satu-tile di halaman
+            // lain), jadi overlap standar (SHARE_HERO_OVERLAP_MT) menariknya terlalu
+            // tinggi ke foto — separuh tingginya harus di atas tepi foto, separuh di
+            // bawah, supaya kartu benar-benar "di antara" foto dan section berikutnya.
+            mt: { xs: -8.25, sm: -11.5, md: -11.75 },
             position: 'relative',
-            zIndex: 1,
             overflow: 'hidden',
             display: 'grid',
             // Give the saldo (blue) cell the room; warga (143) only needs a narrow column.
@@ -276,37 +293,82 @@ export function ShareHomeView() {
           />
           <Box sx={{ px: 1, pt: 1, pb: 2 }}>
             <LineChart
-              height={320}
+              height={240}
               skipAnimation={!!shouldReduceMotion}
-              xAxis={[{ data: monthLabels, scaleType: 'band', categoryGapRatio: 0.4 }]}
-              yAxis={[{ valueFormatter: fCompactAxis }]}
+              xAxis={[
+                {
+                  data: monthLabels,
+                  scaleType: 'band',
+                  categoryGapRatio: 0.4,
+                  disableLine: true,
+                  disableTicks: true,
+                },
+              ]}
+              // min: 0 — sumbu selalu mulai dari nol, biar tinggi garis merepresentasikan
+              // nominal sebenarnya, bukan cuma rentang data terkini. width: 'auto' —
+              // lebar default axis lebih sempit dari label "RpXX jt", kalau mepet MUI
+              // memotongnya jadi "…".
+              yAxis={[
+                {
+                  min: 0,
+                  width: 'auto',
+                  // Array eksplisit, bukan tickNumber — pada linear scale MUI x-charts
+                  // cuma menghormati tickInterval kalau berupa array, bukan predicate.
+                  tickInterval: yAxisTicks,
+                  valueFormatter: fRupiahCompact,
+                  disableLine: true,
+                  disableTicks: true,
+                },
+              ]}
               series={series.map((s) => ({
                 id: s.key,
                 data: [...s.data],
                 label: t(`beranda.chart.${s.key}`),
                 color: s.color,
                 showMark: true,
-                curve: 'linear',
+                curve: 'monotoneX',
                 valueFormatter: (v: number | null) => (v == null ? '' : fRupiah(v)),
               }))}
               grid={{ horizontal: true }}
-              slots={{ mark: FilledMark }}
-              slotProps={{ legend: { position: { vertical: 'bottom', horizontal: 'center' } } }}
-              // right/left kasih ruang buat label bulan pertama & terakhir (kalau mepet, MUI potong)
-              margin={{ left: 20, right: 28, top: 16, bottom: 24 }}
+              slots={{ mark: FilledMark, legend: () => null }}
+              // right kasih ruang buat label bulan terakhir (kalau mepet, MUI potong);
+              // left tidak perlu — yAxis width: 'auto' sudah menghitung sendiri.
+              margin={{ right: 28, top: 16, bottom: 24 }}
               sx={{
-                '& .MuiLineElement-root': { strokeWidth: 4 },
+                '& .MuiLineChart-line': { strokeWidth: 2 },
                 // pengeluaran diputus-putus — bedanya kebaca tanpa mengandalkan warna
-                '& .MuiLineElement-series-pengeluaran': { strokeDasharray: '8 8' },
+                '& .MuiLineChart-line[data-series-id="pengeluaran"]': { strokeDasharray: '6 6' },
                 '& .MuiChartsGrid-horizontalLine': {
                   stroke: varAlpha(theme.vars.palette.grey['500Channel'], 0.16),
-                  strokeDasharray: '3 4',
                 },
                 '& .share-chart-mark': {
                   filter: `drop-shadow(0 0 3px ${varAlpha(theme.vars.palette.grey['500Channel'], 0.5)})`,
                 },
               }}
             />
+
+            {/* Legend custom: swatch garis polos (bukan mark bawaan MUI) biar
+                bentuknya sama persis dengan garis pada chart. */}
+            <Stack direction="row" spacing={3} justifyContent="center" sx={{ mt: 1 }}>
+              {series.map((s) => (
+                <Stack key={s.key} direction="row" spacing={1} alignItems="center">
+                  <Box
+                    sx={{
+                      width: 20,
+                      height: 2,
+                      borderRadius: 1,
+                      bgcolor: s.key === 'pengeluaran' ? 'transparent' : s.color,
+                      ...(s.key === 'pengeluaran' && {
+                        backgroundImage: `repeating-linear-gradient(90deg, ${s.color} 0 6px, transparent 6px 12px)`,
+                      }),
+                    }}
+                  />
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                    {t(`beranda.chart.${s.key}`)}
+                  </Typography>
+                </Stack>
+              ))}
+            </Stack>
           </Box>
         </Card>
 
