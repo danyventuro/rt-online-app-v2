@@ -91,6 +91,9 @@ type Props = {
   earliestMonth?: string;
   /** Exact selectable periods when the data source exposes a finite range. */
   availableMonths?: string[];
+  /** Month pager on (local demo). In BE mode the period is fixed by the sheet, so
+   *  the switcher is replaced by a static label of the returned period. */
+  paged?: boolean;
 };
 
 const FALLBACK_YEAR_RANGE = 5;
@@ -114,7 +117,13 @@ function resolveSelectableMonth(requested: string, options: string[]) {
   return [...options].reverse().find((option) => option <= requested) ?? options[0] ?? requested;
 }
 
-export function LaporanKeuanganView({ token, startMonth, earliestMonth, availableMonths }: Props) {
+export function LaporanKeuanganView({
+  token,
+  startMonth,
+  earliestMonth,
+  availableMonths,
+  paged = true,
+}: Props) {
   const { t } = useTranslate('share-report');
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
@@ -155,7 +164,9 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
     target.focus({ preventScroll: true });
   };
 
-  const monthLabel = dayjs(`${month}-01`).format('MMMM YYYY');
+  // In BE mode the sheet fixes the period; show that instead of the pager state.
+  const effectiveMonth = paged ? month : (data?.period ?? month);
+  const monthLabel = dayjs(`${effectiveMonth}-01`).format('MMMM YYYY');
   // Pas ganti bulan, angka bulan lama tidak boleh nyangkut di bawah label bulan
   // baru — semua nominal jadi skeleton sampai response-nya datang.
   const busy = !data || loading;
@@ -198,13 +209,19 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
           loading={busy}
           onNavigate={scrollToDetail}
           monthSwitcher={
-            <MonthYearSwitcher
-              value={month}
-              options={selectableMonths}
-              monthLabel={t('keuangan.periodMonth')}
-              yearLabel={t('keuangan.periodYear')}
-              onChange={setMonth}
-            />
+            paged ? (
+              <MonthYearSwitcher
+                value={month}
+                options={selectableMonths}
+                monthLabel={t('keuangan.periodMonth')}
+                yearLabel={t('keuangan.periodYear')}
+                onChange={setMonth}
+              />
+            ) : (
+              <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
+                {monthLabel}
+              </Typography>
+            )
           }
         />
 
@@ -380,7 +397,6 @@ function ArusKasCard({
           amount={data?.saldoAkhir.total ?? 0}
           lines={visibleSaldoAkhirLines}
           loading={loading}
-          tone="primary"
         />
       </Stack>
     </Card>

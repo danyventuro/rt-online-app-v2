@@ -14,7 +14,12 @@ export default function Page() {
   return (
     <>
       <title>{`${t('warga.title')} - ${CONFIG.appName}`}</title>
-      <ShareWargaView token={searchParams.get('token') ?? (CONFIG.useLocalData ? 'local' : null)} />
+      <ShareWargaView
+        token={
+          searchParams.get('token') ??
+          (CONFIG.reportToken || (CONFIG.useLocalData ? 'local' : null))
+        }
+      />
     </>
   );
 }

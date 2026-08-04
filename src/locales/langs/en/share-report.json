@@ -18,7 +18,7 @@
       "recent": "{{count}} Months"
     },
     "chart": {
-      "title": "Income vs expenses per month",
+      "title": "RT Cash Flow",
       "pemasukan": "Income",
       "pengeluaran": "Expenses"
     },

@@ -28,6 +28,8 @@ export type KeuanganSection = {
 
 export type LaporanKeuanganData = {
   rt: ShareRt | null;
+  /** Report period (YYYY-MM) when the BE provides it; drives the header label in BE mode. */
+  period?: string | null;
   /** Opening balance per storage (Kas, bank, QRIS, ...). */
   saldoAwal: KeuanganSection;
   /** Money in, by category. */

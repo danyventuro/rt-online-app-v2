@@ -8,6 +8,10 @@ export type ConfigValue = {
   serverUrl: string;
   assetsDir: string;
   useLocalData: boolean;
+  /** Base URL untuk BE share-report (Google Sheets / WhatsApp bot). Kosong = pakai data demo lokal. */
+  reportServerUrl: string;
+  /** Default share token (= Google Sheet ID) dipakai saat URL tidak membawa `?token=`. */
+  reportToken: string;
   auth: {
     method: 'jwt';
     skip: boolean;
@@ -26,6 +30,8 @@ export const CONFIG: ConfigValue = {
   serverUrl: import.meta.env.VITE_SERVER_URL ?? '',
   assetsDir: import.meta.env.VITE_ASSETS_DIR ?? '',
   useLocalData: import.meta.env.VITE_USE_LOCAL_DATA !== 'false',
+  reportServerUrl: import.meta.env.VITE_REPORT_SERVER_URL ?? '',
+  reportToken: import.meta.env.VITE_REPORT_TOKEN ?? '',
   auth: {
     method: 'jwt',
     skip: false,

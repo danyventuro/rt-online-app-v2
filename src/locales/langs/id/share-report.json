@@ -18,7 +18,7 @@
       "recent": "{{count}} Bulan"
     },
     "chart": {
-      "title": "Pemasukan vs pengeluaran per bulan",
+      "title": "Arus Kas RT",
       "pemasukan": "Pemasukan",
       "pengeluaran": "Pengeluaran"
     },

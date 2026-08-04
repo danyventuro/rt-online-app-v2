@@ -15,7 +15,10 @@ export default function Page() {
     <>
       <title>{`${t('tunggakan.title')} - ${CONFIG.appName}`}</title>
       <LaporanTunggakanView
-        token={searchParams.get('token') ?? (CONFIG.useLocalData ? 'local' : null)}
+        token={
+          searchParams.get('token') ??
+          (CONFIG.reportToken || (CONFIG.useLocalData ? 'local' : null))
+        }
       />
     </>
   );

@@ -32,6 +32,14 @@ import {
 // when the real contract lands, this is the only file that needs adjusting.
 // ----------------------------------------------------------------------
 
+// A share page falls back to the bundled demo data whenever there is no report
+// BE configured, or the visitor has no real share token (the pages substitute
+// `'local'` in demo mode). Only a real token + a configured BE hits the network,
+// so the default build keeps working entirely on local data.
+export function isLocalReport(token: string | null): boolean {
+  return !CONFIG.reportServerUrl || !token || token === 'local';
+}
+
 function isObj(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -154,7 +162,7 @@ function mapKeuanganSection(raw: unknown): KeuanganSection {
 export async function getLaporanKeuangan(
   params: LaporanKeuanganParams
 ): Promise<LaporanKeuanganData> {
-  if (CONFIG.useLocalData) {
+  if (isLocalReport(params.token)) {
     // Clamp the requested month into the available demo range so the returned
     // statement always matches a real key (no month-label / data drift).
     const months = LOCAL_KEUANGAN_MONTHS;
@@ -162,11 +170,14 @@ export async function getLaporanKeuangan(
     const last = months[months.length - 1];
     const key =
       params.startMonth < first ? first : params.startMonth > last ? last : params.startMonth;
-    return structuredClone(localLaporanKeuanganByMonth[key] ?? localLaporanKeuangan);
+    const result = structuredClone(localLaporanKeuanganByMonth[key] ?? localLaporanKeuangan);
+    result.period = key;
+    return result;
   }
   const res = await axios.get<unknown>(
     endpoints.report.share.laporanKeuangan,
     withoutAuthRefresh({
+      baseURL: CONFIG.reportServerUrl,
       params: { share_token: params.token, start_month: params.startMonth },
     })
   );
@@ -175,6 +186,7 @@ export async function getLaporanKeuangan(
 
   return {
     rt: mapRt(pick(rootObj, ['rt', 'data_rt', 'profile'])),
+    period: parseMonth(toStr(pick(rootObj, ['periode', 'period', 'bulan', 'month']))),
     saldoAwal: mapKeuanganSection(
       pick(rootObj, ['saldo_awal', 'saldo_awal_kas', 'saldoAwal', 'opening_balance'])
     ),
@@ -286,10 +298,10 @@ function mapTunggakanBlok(raw: unknown, index: number): TunggakanBlok | null {
 export async function getLaporanTunggakan(
   params: LaporanTunggakanParams
 ): Promise<LaporanTunggakanData> {
-  if (CONFIG.useLocalData) return structuredClone(localLaporanTunggakan);
+  if (isLocalReport(params.token)) return structuredClone(localLaporanTunggakan);
   const res = await axios.get<unknown>(
     endpoints.report.share.laporanTunggakanIuran,
-    withoutAuthRefresh({ params: { share_token: params.token } })
+    withoutAuthRefresh({ baseURL: CONFIG.reportServerUrl, params: { share_token: params.token } })
   );
   const root = unwrapRoot(res.data);
   const rootObj = isObj(root) ? root : {};
