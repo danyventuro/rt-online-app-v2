@@ -7,21 +7,6 @@ import react from '@vitejs/plugin-react-swc';
 
 const PORT = 8081;
 
-// Split heavy vendor libraries into separate, cacheable chunks so no single
-// bundle balloons past the size warning threshold.
-function manualChunks(id: string): string | undefined {
-  if (!id.includes('node_modules')) return undefined;
-  if (/[\\/]node_modules[\\/]@mui[\\/]x-/.test(id)) return 'mui-x';
-  if (/[\\/]node_modules[\\/](@mui|@emotion)[\\/]/.test(id)) return 'mui';
-  if (/[\\/]node_modules[\\/](firebase|@firebase)[\\/]/.test(id)) return 'firebase';
-  if (/[\\/]node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/.test(id)) return 'motion';
-  if (/[\\/]node_modules[\\/](lightweight-charts|fancy-canvas)[\\/]/.test(id))
-    return 'lightweight-charts';
-  if (/[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id))
-    return 'react-vendor';
-  return 'vendor';
-}
-
 export default defineConfig({
   plugins: [
     react(),
@@ -51,7 +36,13 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
-      output: { manualChunks },
+      // JANGAN tambahkan manualChunks di sini. Memecah node_modules per-paket
+      // (mui / vendor / react-vendor / ...) bikin chunk saling impor melingkar —
+      // build production-nya "sukses" tapi runtime-nya mati di baris pertama:
+      //   Uncaught ReferenceError: Cannot access 'z' before initialization
+      // dan halaman jadi putih total (hanya di build, tidak kelihatan saat dev).
+      // Chunking bawaan Vite (per dynamic import) aman dan sudah memecah per route.
+
       // The locale JSONs are eagerly globbed by the translation-override catalog
       // (needs every key at build time) AND dynamically imported by i18next.
       // Rollup notes the dynamic import won't get its own chunk — harmless for
