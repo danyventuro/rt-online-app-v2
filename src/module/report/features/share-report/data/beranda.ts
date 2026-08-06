@@ -1,9 +1,7 @@
 // Beranda data for the public share landing — one coherent story with the two
 // reports: RT 004/08 - BERTAKWA, period Juli 2026.
 // - saldoKas === laporan keuangan saldoAkhir.total (37.350.000)
-// - current-month chart totals === laporan keuangan figures:
-//     iuran 19.500.000 (Iuran Warga), operasional 8.300.000 (kebersihan+sewa+lainnya),
-//     pengeluaran 20.200.000. (pemasukan 27.800.000 = penerimaan total)
+// - the chart itself is live (getLaporanKeuangan current period), not derived from here.
 // - announcementCount === announcements.length, and items reference the real reports.
 
 export const berandaSummary = {
@@ -19,36 +17,6 @@ export const berandaSummary = {
 
 /** Satu-satunya sumber link "Halo RT" — bottom nav dan CTA di dialog tunggakan. */
 export const waPakRtUrl = `https://wa.me/${berandaSummary.waPakRt}`;
-
-/** Tahun berjalan — jadi label mode kedua pada chart arus kas. */
-export const CASH_YEAR = 2026;
-
-/** Jumlah bulan pada mode "3 Bulan". */
-export const CASH_RECENT_MONTHS = 3;
-
-export type CashMonth = {
-  /** YYYY-MM */
-  period: string;
-  pemasukan: number; // iuran + operasional
-  pengeluaran: number;
-};
-
-// Januari–Juli 2026 saja: Juli adalah periode laporan berjalan, jadi tidak ada
-// bulan setelahnya. Angka Juli sama persis dengan laporan keuangan
-// (pemasukan 27.800.000 = 19.500.000 iuran + 8.300.000 operasional,
-// pengeluaran 20.200.000). Bulan lain variasi yang masuk akal — tidak ada
-// laporan keuangan yang ditampilkan untuk bulan tersebut.
-export const monthlyCash: CashMonth[] = [
-  { period: '2026-01', pemasukan: 24_900_000, pengeluaran: 18_600_000 },
-  { period: '2026-02', pemasukan: 25_600_000, pengeluaran: 19_100_000 },
-  { period: '2026-03', pemasukan: 23_800_000, pengeluaran: 20_400_000 },
-  { period: '2026-04', pemasukan: 26_400_000, pengeluaran: 19_500_000 },
-  { period: '2026-05', pemasukan: 26_900_000, pengeluaran: 19_800_000 },
-  // Juni — bulan tanpa pemasukan operasional sama sekali; pengeluaran melampaui
-  // pemasukan, jadi kedua garis menyilang (berguna untuk cek tampilan).
-  { period: '2026-06', pemasukan: 19_700_000, pengeluaran: 20_200_000 },
-  { period: '2026-07', pemasukan: 27_800_000, pengeluaran: 20_200_000 },
-];
 
 export type Peraturan = {
   /** Dipakai apa adanya sebagai segmen URL halaman detail. */

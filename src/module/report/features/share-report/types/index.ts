@@ -46,6 +46,16 @@ export type LaporanKeuanganParams = {
   startMonth: string;
 };
 
+/** One month of the beranda arrears trend chart, aggregated from the dues report. */
+export type TunggakanTrendPoint = {
+  /** YYYY-MM */
+  month: string;
+  /** Total tunggakan iuran bulan itu (Rp). */
+  amount: number;
+  /** Jumlah warga yang masih menunggak di bulan itu. */
+  warga: number;
+};
+
 // ----------------------------------------------------------------------
 // Laporan Tunggakan Iuran
 

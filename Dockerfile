@@ -23,14 +23,11 @@ RUN yarn build
 FROM nginx:1.27-alpine AS runtime
 
 RUN rm /etc/nginx/conf.d/default.conf
-# Template, bukan conf statis: entrypoint nginx meng-envsubst isi
-# /etc/nginx/templates/*.template ke /etc/nginx/conf.d saat start, sehingga host
-# BE bisa diganti per environment tanpa rebuild image.
+# Tetap template (bukan conf statis) supaya entrypoint nginx tinggal meng-envsubst
+# kalau nanti ada nilai per-environment lagi; sekarang isinya sudah statis karena
+# BE dipanggil langsung dari browser lewat domain publiknya.
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
-
-# Nama service BE di docker-compose. Override saat deploy kalau BE di host lain.
-ENV REPORT_API=http://rtonline-api:3001
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD wget -qO- http://127.0.0.1/ >/dev/null 2>&1 || exit 1
