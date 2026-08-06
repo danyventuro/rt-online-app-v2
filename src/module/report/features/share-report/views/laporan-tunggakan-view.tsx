@@ -270,7 +270,9 @@ export function LaporanTunggakanView({ token }: Props) {
                 value={selectedBlock}
                 inputProps={{ 'aria-label': t('tunggakan.filters.blockLabel') }}
                 onChange={(event) => setSelectedBlock(event.target.value)}
-                sx={{ minWidth: 0 }}
+                // Kolomnya cuma 3fr dan sudah dipotong ikon dropdown — dengan font
+                // input bawaan (16px) "Semua" ikut kepotong jadi "Sem…" di layar HP.
+                sx={{ minWidth: 0, '& .MuiSelect-select': { typography: 'caption' } }}
               >
                 <MenuItem value={ALL_BLOCKS}>{t('tunggakan.filters.allBlocks')}</MenuItem>
                 {blockOptions.map((block) => (
