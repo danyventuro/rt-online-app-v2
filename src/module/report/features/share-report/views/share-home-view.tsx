@@ -1,8 +1,7 @@
-import type { Theme } from '@mui/material/styles';
-import type { MarkElementProps } from '@mui/x-charts/LineChart';
+import type { TunggakanTrendPoint, LaporanTunggakanData } from '../types';
 
 import dayjs from 'dayjs';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { varAlpha } from 'minimal-shared/utils';
 import { m, useReducedMotion } from 'framer-motion';
 
@@ -24,20 +23,19 @@ import { RouterLink } from 'src/routes/components';
 import { useSearchParams } from 'src/routes/hooks';
 
 import { useTranslate } from 'src/locales';
+import { CONFIG } from 'src/shared/config';
 import { toast } from 'src/shared/ui/snackbar';
 import { fRupiah, fNumberID, fRupiahCompact } from 'src/shared/utils/format-number';
 
+import { parseMonth } from '../api';
 import { FitAmount } from '../components/fit-amount';
+import { peraturan, berandaSummary } from '../data/beranda';
+import { useShareTunggakan } from '../hooks/use-share-tunggakan';
 import { ShareReportIcon } from '../components/share-report-icon';
+import { useShareLaporanKeuangan } from '../hooks/use-share-laporan-keuangan';
 import { shareReportMotionItemVariants } from '../components/share-report-motion';
 import { shareRtHeading, SharePhotoHeader } from '../components/share-photo-header';
-import {
-  CASH_YEAR,
-  peraturan,
-  monthlyCash,
-  berandaSummary,
-  CASH_RECENT_MONTHS,
-} from '../data/beranda';
+import { ShareReportSkeleton as Skeleton } from '../components/share-report-skeleton';
 import {
   StatTile,
   STAT_AMOUNT_SX,
@@ -49,87 +47,80 @@ import {
   SHARE_CARD_PAD,
   ShareReportShell,
   SHARE_CARD_SPACING,
+  ShareReportMessage,
 } from '../components/share-report-shell';
 
 // ----------------------------------------------------------------------
 
-// titik chart selalu bulat & solid — default MUI membedakan bentuk per series (circle/square/diamond)
-const CHART_MOTION_EASE = [0.66, 0, 0.34, 1] as const;
-const MARK_REVEAL_EASE = [0.32, 0.72, 0, 1] as const;
+// Warna kategori chart dipisah dari palet semantik (success/error) — biru &
+// oranye kontras lebih baik berdampingan dan konsisten di light/dark mode.
+const CHART_COLOR_PEMASUKAN = '#4C6FFF';
+const CHART_COLOR_PENGELUARAN = '#F5A524';
 
-function FilledMark({ x, y, color, hidden, dataIndex, skipAnimation }: MarkElementProps) {
-  const finalState = {
-    x,
-    y,
-    opacity: hidden ? 0 : 1,
-    scale: hidden ? 0.9 : 1,
-  };
+const CHART_SERIES = [
+  { key: 'amount', axis: 'rp', color: CHART_COLOR_PEMASUKAN },
+  { key: 'warga', axis: 'warga', color: CHART_COLOR_PENGELUARAN },
+] as const;
 
-  return (
-    <m.circle
-      className="share-chart-mark"
-      cx={0}
-      cy={0}
-      r={4}
-      fill={color}
-      initial={skipAnimation ? false : { ...finalState, opacity: 0, scale: 0.9 }}
-      animate={finalState}
-      transition={
-        skipAnimation
-          ? { duration: 0 }
-          : {
-              x: { duration: 0.3, ease: CHART_MOTION_EASE },
-              y: { duration: 0.3, ease: CHART_MOTION_EASE },
-              opacity: {
-                duration: 0.16,
-                delay: dataIndex * 0.075,
-                ease: MARK_REVEAL_EASE,
-              },
-              scale: {
-                duration: 0.16,
-                delay: dataIndex * 0.075,
-                ease: MARK_REVEAL_EASE,
-              },
-            }
-      }
-      style={{ transformOrigin: '0 0' }}
-      pointerEvents={hidden ? 'none' : undefined}
-    />
+const TREND_RANGE_MONTHS = { '3m': 3, '12m': 12 } as const;
+
+type TrendRange = keyof typeof TREND_RANGE_MONTHS;
+
+/**
+ * Tren tunggakan per bulan, diringkas dari laporan tunggakan yang memang sudah
+ * diambil halaman ini (untuk hitungan warga) — jadi grafiknya tidak menambah
+ * satu request pun.
+ *
+ * Sumbernya rincian bulanan tiap warga, satu-satunya data BE yang benar-benar
+ * punya riwayat per bulan: `GET /laporan-keuangan` mengabaikan `start_month` dan
+ * cuma mengembalikan satu periode (lihat share-report-service.js), jadi arus kas
+ * bulanan tidak bisa digambar sebagai garis.
+ */
+function buildTunggakanTrend(
+  data: LaporanTunggakanData | null,
+  monthCount: number
+): TunggakanTrendPoint[] {
+  if (!data) return [];
+
+  const byMonth = new Map<string, TunggakanTrendPoint>();
+
+  data.bloks.forEach((blok) =>
+    blok.items.forEach((warga) =>
+      warga.monthlyDetails.forEach((detail) => {
+        const month = parseMonth(detail.label);
+        // Rincian tanpa bulan yang bisa dibaca tidak punya tempat di sumbu waktu.
+        if (!month) return;
+        const point = byMonth.get(month) ?? { month, amount: 0, warga: 0 };
+        point.amount += detail.amount;
+        if (detail.amount > 0) point.warga += 1;
+        byMonth.set(month, point);
+      })
+    )
   );
+
+  return [...byMonth.values()]
+    .sort((a, b) => a.month.localeCompare(b.month))
+    .slice(-monthCount);
 }
 
-// Warna kategori chart dipisah dari palet semantik (success/error) — teal &
-// rust kontras lebih baik berdampingan dan konsisten di light/dark mode.
-const CHART_COLOR_PEMASUKAN = '#0D9488';
-const CHART_COLOR_PENGELUARAN = '#C2410C';
+const MIN_Y_AXIS_STEP = 5_000_000;
+const NICE_STEP_FACTORS = [1, 2, 5, 10];
 
-// Step 5jt rata dari 0 — d3 bawaan sempat dicoba tapi skip tick tengah bikin
-// jarak grid antar baris pincang. Step tetap sama di setiap baris = grid selalu rapi.
-const Y_AXIS_STEP = 5_000_000;
-
+// Step dipilih supaya selalu ~4-5 baris grid, apa pun skala nominalnya (data
+// nyata dari BE beda urutan besaran per RT) — bukan angka tetap seperti dulu
+// saat datanya masih statis dan skalanya sudah diketahui.
 function buildYAxisTicks(maxValue: number) {
-  const niceMax = Math.max(Y_AXIS_STEP, Math.ceil(maxValue / Y_AXIS_STEP) * Y_AXIS_STEP);
+  const rawStep = Math.max(maxValue, 1) / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+  const normalized = rawStep / magnitude;
+  const niceFactor = NICE_STEP_FACTORS.find((factor) => factor >= normalized) ?? 10;
+  const step = Math.max(MIN_Y_AXIS_STEP, niceFactor * magnitude);
+
+  const niceMax = Math.max(step, Math.ceil(maxValue / step) * step);
   const ticks: number[] = [];
-  for (let tick = 0; tick <= niceMax; tick += Y_AXIS_STEP) ticks.push(tick);
+  for (let tick = 0; tick <= niceMax; tick += step) ticks.push(tick);
   return ticks;
 }
-
-// Pill segmented: default ToggleButton kotak & bergaris — di header kartu itu
-// terbaca sebagai dua tombol terpisah, bukan satu pilihan.
-const TOGGLE_SX = {
-  px: 1.75,
-  py: 0.5,
-  border: 0,
-  borderRadius: 1,
-  typography: 'subtitle2',
-  color: 'text.secondary',
-  '&.Mui-selected': {
-    color: 'text.primary',
-    bgcolor: 'background.paper',
-    boxShadow: (theme: Theme) => theme.vars.customShadows.z1,
-    '&:hover': { bgcolor: 'background.paper' },
-  },
-} as const;
 
 export function ShareHomeView() {
   const { t } = useTranslate('share-report');
@@ -140,32 +131,52 @@ export function ShareHomeView() {
   const wargaHref = `${paths.share.warga}${query ? `?${query}` : ''}`;
   const saldoHref = `${paths.share.laporanKeuangan}${query ? `?${query}` : ''}`;
 
-  // Dua mode saja: 3 bulan terakhir atau sepanjang tahun berjalan (Jan–bulan
-  // laporan). Data fixed, jadi rentangnya cuma slice dari satu array.
-  const [range, setRange] = useState<'recent' | 'year'>('recent');
-  const points = range === 'recent' ? monthlyCash.slice(-CASH_RECENT_MONTHS) : monthlyCash;
-  const monthLabels = points.map(({ period }) => dayjs(`${period}-01`).format('MMM'));
+  const token =
+    searchParams.get('token') ?? (CONFIG.reportToken || (CONFIG.useLocalData ? 'local' : null));
+  const thisMonth = dayjs().format('YYYY-MM');
+  const keuanganParams = token ? { token, startMonth: thisMonth } : null;
+  const { data: keuangan, loading, error, refresh } = useShareLaporanKeuangan(keuanganParams);
+  const chartMonth = dayjs(`${keuangan?.period ?? thisMonth}-01`);
+  const saldoLoading = loading && !keuangan;
 
-  const series = [
-    {
-      key: 'pemasukan',
-      data: points.map((p) => p.pemasukan),
-      color: CHART_COLOR_PEMASUKAN,
-    },
-    {
-      key: 'pengeluaran',
-      data: points.map((p) => p.pengeluaran),
-      color: CHART_COLOR_PENGELUARAN,
-    },
-  ] as const;
-  const yAxisTicks = buildYAxisTicks(Math.max(...series.flatMap((s) => s.data)));
+  // Warga directory pakai laporan tunggakan (bukan laporan keuangan) — jumlah
+  // warga dihitung sama seperti ShareWargaView: total item di semua blok.
+  // Sengaja menunggu laporan keuangan selesai dulu, bukan fetch paralel: dua
+  // share endpoint BE yang dipanggil bersamaan pernah saling menggantung
+  // (concurrent Google Sheets read tanpa cache Redis di lokal).
+  const tunggakanParams = token && !loading ? { token } : null;
+  const {
+    data: tunggakan,
+    loading: wargaLoading,
+    error: tunggakanError,
+    refresh: refreshTunggakan,
+  } = useShareTunggakan(tunggakanParams);
+  const wargaTotal = tunggakan?.bloks.reduce((sum, b) => sum + b.items.length, 0) ?? 0;
+
+  const [range, setRange] = useState<TrendRange>('3m');
+  const points = useMemo(
+    () => buildTunggakanTrend(tunggakan, TREND_RANGE_MONTHS[range]),
+    [tunggakan, range]
+  );
+
+  const chartLoading = wargaLoading && !tunggakan;
+  // Laporan keuangan (kartu saldo) tidak punya UI error sendiri — kalau gagal,
+  // pesannya numpang di kartu grafik seperti sebelumnya.
+  const chartError = tunggakanError ?? error;
+  const chartRefresh = tunggakanError ? refreshTunggakan : refresh;
+  const yAxisTicks = buildYAxisTicks(Math.max(0, ...points.map((point) => point.amount)));
+  const periodLabel = points.length
+    ? `${dayjs(`${points[0].month}-01`).format('MMM YYYY')} — ${dayjs(`${points[points.length - 1].month}-01`).format('MMM YYYY')}`
+    : chartMonth.format('MMMM YYYY');
 
   // Tanpa navigator.share (desktop) link cuma disalin — diam-diam. Warga tidak
   // punya cara tahu tombolnya jalan, jadi hasilnya selalu dikabari.
   const handleShare = () => {
     const url = window.location.href;
     if (navigator.share) {
-      navigator.share({ title: berandaSummary.perumahan, url }).catch(() => {});
+      navigator.share({ title: keuangan?.rt?.housingName ?? berandaSummary.perumahan, url }).catch(
+        () => {}
+      );
       return;
     }
     navigator.clipboard
@@ -178,7 +189,7 @@ export function ShareHomeView() {
   // default blue header. Saldo card below overlaps its lower edge.
   const hero = (
     <SharePhotoHeader
-      {...shareRtHeading()}
+      {...shareRtHeading(keuangan?.rt)}
       action={
         <IconButton
           onClick={handleShare}
@@ -197,7 +208,11 @@ export function ShareHomeView() {
   );
 
   return (
-    <ShareReportShell title={t('beranda.title')} rtName={berandaSummary.rtName} hero={hero}>
+    <ShareReportShell
+      title={t('beranda.title')}
+      rtName={keuangan?.rt?.name ?? berandaSummary.rtName}
+      hero={hero}
+    >
       <Stack spacing={SHARE_CARD_SPACING}>
         {/* Saldo / Hunian / Warga — overlaps the banner's lower edge */}
         <Card
@@ -229,7 +244,15 @@ export function ShareHomeView() {
           >
             {/* Raw number — FitAmount shows the full nominal when it fits and only
                 shrinks to compact if the column is too tight. */}
-            <FitAmount value={berandaSummary.saldoKas} variant="h2" sx={STAT_AMOUNT_LG_SX} />
+            {saldoLoading ? (
+              <Skeleton width="78%" height={40} />
+            ) : (
+              <FitAmount
+                value={keuangan?.saldoAkhir.total ?? 0}
+                variant="h2"
+                sx={STAT_AMOUNT_LG_SX}
+              />
+            )}
           </StatTile>
 
           {/* Simetri datang dari padding & garis atas yang sama, bukan dari lebar
@@ -241,13 +264,17 @@ export function ShareHomeView() {
             label={t('beranda.warga')}
             sx={[STAT_TILE_CLICKABLE_SX, { borderLeft: '1px dashed', borderLeftColor: 'divider' }]}
           >
-            <Typography
-              variant="h3"
-              noWrap
-              sx={{ fontWeight: 600, color: 'primary.main', ...STAT_AMOUNT_SX }}
-            >
-              {fNumberID(berandaSummary.warga)}
-            </Typography>
+            {wargaLoading && !tunggakan ? (
+              <Skeleton width={56} height={34} />
+            ) : (
+              <Typography
+                variant="h3"
+                noWrap
+                sx={{ fontWeight: 600, color: 'primary.main', ...STAT_AMOUNT_SX }}
+              >
+                {fNumberID(wargaTotal)}
+              </Typography>
+            )}
           </StatTile>
         </Card>
 
@@ -261,114 +288,112 @@ export function ShareHomeView() {
         >
           <CardHeader
             title={t('beranda.chart.title')}
+            subheader={periodLabel}
             action={
               <ToggleButtonGroup
                 exclusive
                 size="small"
                 value={range}
-                aria-label={t('beranda.range.label')}
-                // Segmented, bukan dropdown: cuma dua pilihan, keduanya layak
-                // terbaca sekaligus tanpa membuka apa pun.
-                onChange={(_, value: 'recent' | 'year' | null) => value && setRange(value)}
-                sx={{ bgcolor: 'background.neutral', p: 0.5, borderRadius: 1.5, border: 0 }}
+                onChange={(_, value: TrendRange | null) => {
+                  if (value) setRange(value);
+                }}
+                aria-label={t('beranda.chart.rangeLabel')}
+                sx={{ '& .MuiToggleButton-root': { px: 1.5, py: 0.5, typography: 'caption' } }}
               >
-                <ToggleButton value="recent" sx={TOGGLE_SX}>
-                  {t('beranda.range.recent', { count: CASH_RECENT_MONTHS })}
-                </ToggleButton>
-                <ToggleButton value="year" sx={TOGGLE_SX}>
-                  {CASH_YEAR}
-                </ToggleButton>
+                <ToggleButton value="3m">{t('beranda.chart.range3m')}</ToggleButton>
+                <ToggleButton value="12m">{t('beranda.chart.range12m')}</ToggleButton>
               </ToggleButtonGroup>
             }
+            slotProps={{
+              subheader: { sx: { mt: 0.5, textTransform: 'capitalize' } },
+            }}
             sx={{
               px: SHARE_CARD_PAD,
               pt: SHARE_CARD_PAD,
               pb: 0,
               gap: 1.5,
               flexWrap: 'wrap',
-              // ml auto: kalau judulnya panjang dan toggle turun baris, toggle tetap
-              // menempel ke tepi kanan kartu, bukan balik ke kiri di bawah judul.
               '& .MuiCardHeader-action': { m: 0, ml: 'auto', alignSelf: 'center' },
             }}
           />
           <Box sx={{ px: 1, pt: 1, pb: 2 }}>
-            <LineChart
-              height={240}
-              skipAnimation={!!shouldReduceMotion}
-              xAxis={[
-                {
-                  data: monthLabels,
-                  scaleType: 'band',
-                  categoryGapRatio: 0.4,
-                  disableLine: true,
-                  disableTicks: true,
-                },
-              ]}
-              // min: 0 — sumbu selalu mulai dari nol, biar tinggi garis merepresentasikan
-              // nominal sebenarnya, bukan cuma rentang data terkini. width: 'auto' —
-              // lebar default axis lebih sempit dari label "RpXX jt", kalau mepet MUI
-              // memotongnya jadi "…".
-              yAxis={[
-                {
-                  min: 0,
-                  width: 'auto',
-                  // Array eksplisit, bukan tickNumber — pada linear scale MUI x-charts
-                  // cuma menghormati tickInterval kalau berupa array, bukan predicate.
-                  tickInterval: yAxisTicks,
-                  valueFormatter: fRupiahCompact,
-                  disableLine: true,
-                  disableTicks: true,
-                },
-              ]}
-              series={series.map((s) => ({
-                id: s.key,
-                data: [...s.data],
-                label: t(`beranda.chart.${s.key}`),
-                color: s.color,
-                showMark: true,
-                curve: 'monotoneX',
-                valueFormatter: (v: number | null) => (v == null ? '' : fRupiah(v)),
-              }))}
-              grid={{ horizontal: true }}
-              slots={{ mark: FilledMark, legend: () => null }}
-              // right kasih ruang buat label bulan terakhir (kalau mepet, MUI potong);
-              // left tidak perlu — yAxis width: 'auto' sudah menghitung sendiri.
-              margin={{ right: 28, top: 16, bottom: 24 }}
-              sx={{
-                '& .MuiLineChart-line': { strokeWidth: 2 },
-                // pengeluaran diputus-putus — bedanya kebaca tanpa mengandalkan warna
-                '& .MuiLineChart-line[data-series-id="pengeluaran"]': { strokeDasharray: '6 6' },
-                '& .MuiChartsGrid-horizontalLine': {
-                  stroke: varAlpha(theme.vars.palette.grey['500Channel'], 0.16),
-                },
-                '& .share-chart-mark': {
-                  filter: `drop-shadow(0 0 3px ${varAlpha(theme.vars.palette.grey['500Channel'], 0.5)})`,
-                },
-              }}
-            />
+            {chartError ? (
+              <ShareReportMessage
+                bare
+                title={t('shell.loadFailed')}
+                detail={chartError}
+                onRetry={chartRefresh}
+              />
+            ) : chartLoading ? (
+              <Skeleton variant="rounded" height={240} sx={{ mx: 1 }} />
+            ) : (
+              <>
+                <LineChart
+                  height={240}
+                  skipAnimation={!!shouldReduceMotion}
+                  xAxis={[
+                    {
+                      data: points.map((point) => point.month),
+                      scaleType: 'point',
+                      valueFormatter: (month: string) => dayjs(`${month}-01`).format('MMM'),
+                      disableLine: true,
+                      disableTicks: true,
+                    },
+                  ]}
+                  // Dua sumbu: rupiah (kiri, terlihat) dan jumlah warga (disembunyikan
+                  // — skalanya beda tiga digit, kalau dipaksa satu sumbu kurva warga
+                  // menempel di garis nol). Angka persisnya tetap ada di tooltip.
+                  yAxis={[
+                    {
+                      id: 'rp',
+                      min: 0,
+                      width: 'auto',
+                      tickInterval: yAxisTicks,
+                      valueFormatter: fRupiahCompact,
+                      disableLine: true,
+                      disableTicks: true,
+                    },
+                    { id: 'warga', min: 0, position: 'none' },
+                  ]}
+                  series={CHART_SERIES.map((s) => ({
+                    id: s.key,
+                    yAxisId: s.axis,
+                    data: points.map((point) => point[s.key]),
+                    label: t(`beranda.chart.${s.key}`),
+                    color: s.color,
+                    // Kurva halus tanpa titik: bentuk trennya yang dibaca warga,
+                    // angka per bulan tetap muncul di tooltip. Satu bulan tidak
+                    // membentuk garis, jadi titiknya dimunculkan.
+                    curve: 'catmullRom',
+                    showMark: points.length < 2,
+                    valueFormatter: (v: number | null) => {
+                      if (v == null) return '';
+                      return s.axis === 'rp' ? fRupiah(v) : fNumberID(v);
+                    },
+                  }))}
+                  grid={{ horizontal: true }}
+                  slots={{ legend: () => null }}
+                  margin={{ right: 28, top: 16, bottom: 24 }}
+                  sx={{
+                    '& .MuiChartsGrid-horizontalLine': {
+                      stroke: varAlpha(theme.vars.palette.grey['500Channel'], 0.16),
+                    },
+                    '& .MuiLineElement-root': { strokeWidth: 3, strokeLinecap: 'round' },
+                  }}
+                />
 
-            {/* Legend custom: swatch garis polos (bukan mark bawaan MUI) biar
-                bentuknya sama persis dengan garis pada chart. */}
-            <Stack direction="row" spacing={3} justifyContent="center" sx={{ mt: 1 }}>
-              {series.map((s) => (
-                <Stack key={s.key} direction="row" spacing={1} alignItems="center">
-                  <Box
-                    sx={{
-                      width: 20,
-                      height: 2,
-                      borderRadius: 1,
-                      bgcolor: s.key === 'pengeluaran' ? 'transparent' : s.color,
-                      ...(s.key === 'pengeluaran' && {
-                        backgroundImage: `repeating-linear-gradient(90deg, ${s.color} 0 6px, transparent 6px 12px)`,
-                      }),
-                    }}
-                  />
-                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    {t(`beranda.chart.${s.key}`)}
-                  </Typography>
+                <Stack direction="row" spacing={3} justifyContent="center" sx={{ mt: 1 }}>
+                  {CHART_SERIES.map((s) => (
+                    <Stack key={s.key} direction="row" spacing={1} alignItems="center">
+                      <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: s.color }} />
+                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                        {t(`beranda.chart.${s.key}`)}
+                      </Typography>
+                    </Stack>
+                  ))}
                 </Stack>
-              ))}
-            </Stack>
+              </>
+            )}
           </Box>
         </Card>
 

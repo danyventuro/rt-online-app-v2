@@ -13,14 +13,13 @@
     "title": "Beranda",
     "saldoKas": "Saldo Kas RT",
     "warga": "Warga",
-    "range": {
-      "label": "Rentang grafik",
-      "recent": "{{count}} Bulan"
-    },
     "chart": {
-      "title": "Arus Kas RT",
-      "pemasukan": "Pemasukan",
-      "pengeluaran": "Pengeluaran"
+      "title": "Tunggakan Iuran per Bulan",
+      "amount": "Tunggakan (Rp)",
+      "warga": "Warga menunggak",
+      "rangeLabel": "Periode grafik",
+      "range3m": "3 Bulan",
+      "range12m": "Tahun"
     },
     "peraturan": {
       "title": "Peraturan Warga",

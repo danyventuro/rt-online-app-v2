@@ -13,14 +13,13 @@
     "title": "Home",
     "saldoKas": "RT Cash Balance",
     "warga": "Residents",
-    "range": {
-      "label": "Chart range",
-      "recent": "{{count}} Months"
-    },
     "chart": {
-      "title": "RT Cash Flow",
-      "pemasukan": "Income",
-      "pengeluaran": "Expenses"
+      "title": "Monthly Dues Arrears",
+      "amount": "Arrears (Rp)",
+      "warga": "Residents in arrears",
+      "rangeLabel": "Chart period",
+      "range3m": "3 Months",
+      "range12m": "Year"
     },
     "peraturan": {
       "title": "Community Rules",
