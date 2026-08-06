@@ -6,7 +6,7 @@ build
 .vscode
 .husky
 
-# Local envs — prod uses .env.prod, which IS copied in by the Dockerfile
+# Local envs — staging uses .env.staging, which IS copied in by the Dockerfile
 .env
 .env.local
 .env.development.local
