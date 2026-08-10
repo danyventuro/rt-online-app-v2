@@ -23,12 +23,12 @@ import { RouterLink } from 'src/routes/components';
 import { useSearchParams } from 'src/routes/hooks';
 
 import { useTranslate } from 'src/locales';
-import { CONFIG } from 'src/shared/config';
 import { toast } from 'src/shared/ui/snackbar';
 import { fRupiah, fNumberID, fRupiahCompact } from 'src/shared/utils/format-number';
 
 import { parseMonth } from '../api';
 import { FitAmount } from '../components/fit-amount';
+import { useShareToken } from '../hooks/use-share-token';
 import { peraturan, berandaSummary } from '../data/beranda';
 import { useShareTunggakan } from '../hooks/use-share-tunggakan';
 import { ShareReportIcon } from '../components/share-report-icon';
@@ -131,8 +131,7 @@ export function ShareHomeView() {
   const wargaHref = `${paths.share.warga}${query ? `?${query}` : ''}`;
   const saldoHref = `${paths.share.laporanKeuangan}${query ? `?${query}` : ''}`;
 
-  const token =
-    searchParams.get('token') ?? (CONFIG.reportToken || (CONFIG.useLocalData ? 'local' : null));
+  const token = useShareToken();
   const thisMonth = dayjs().format('YYYY-MM');
   const keuanganParams = token ? { token, startMonth: thisMonth } : null;
   const { data: keuangan, loading, error, refresh } = useShareLaporanKeuangan(keuanganParams);

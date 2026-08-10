@@ -50,6 +50,8 @@
     "periodNext": "Next month",
     "periodMonth": "Select month",
     "periodYear": "Select year",
+    "periodProgram": "Select program",
+    "allProgram": "All Programs",
     "ringkasan": {
       "masuk": "Income",
       "keluar": "Expenses",

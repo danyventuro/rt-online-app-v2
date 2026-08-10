@@ -162,8 +162,9 @@ export const endpoints = {
     },
   },
   report: {
-    // Public share reports — token-authenticated (`share_token` query param), no JWT.
-    // Paths mirror the legacy RT Online API; adjust here if the BE contract moves.
+    // Public share reports on RTOnline-Express (base URL `CONFIG.reportServerUrl`,
+    // not `serverUrl`). No JWT; the `share_token` query param marks a live report
+    // instead of demo data. Contract: RTOnline-Express/INTEGRASI-FE-BE.md §2.
     share: {
       laporanKeuangan: '/laporan-keuangan',
       laporanTunggakanIuran: '/laporan-tunggakan-iuran',
