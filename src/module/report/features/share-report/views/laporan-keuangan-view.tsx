@@ -5,8 +5,8 @@ import type { ShareReportIconName } from '../components/share-report-icon';
 
 import dayjs from 'dayjs';
 import { m } from 'framer-motion';
-import { useId, useState } from 'react';
 import { varAlpha } from 'minimal-shared/utils';
+import { useId, useMemo, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -91,9 +91,6 @@ type Props = {
   earliestMonth?: string;
   /** Exact selectable periods when the data source exposes a finite range. */
   availableMonths?: string[];
-  /** Month pager on (local demo). In BE mode the period is fixed by the sheet, so
-   *  the switcher is replaced by a static label of the returned period. */
-  paged?: boolean;
 };
 
 const FALLBACK_YEAR_RANGE = 5;
@@ -117,13 +114,15 @@ function resolveSelectableMonth(requested: string, options: string[]) {
   return [...options].reverse().find((option) => option <= requested) ?? options[0] ?? requested;
 }
 
-export function LaporanKeuanganView({
-  token,
-  startMonth,
-  earliestMonth,
-  availableMonths,
-  paged = true,
-}: Props) {
+// "Program" = kategori teratas yang sudah dikirim BE di tiap baris penerimaan/
+// pengeluaran (Iuran Kebersihan, Keamanan Lingkungan, dst) — bukan dimensi baru,
+// jadi tidak perlu ubah kontrak BE. Filter tinggal pilih satu kategori itu.
+function filterKeuanganSection(section: KeuanganSection, category: string): KeuanganSection {
+  const line = section.lines.find((item) => item.label === category);
+  return line ? { lines: [line], total: line.amount } : { lines: [], total: 0 };
+}
+
+export function LaporanKeuanganView({ token, startMonth, earliestMonth, availableMonths }: Props) {
   const { t } = useTranslate('share-report');
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
@@ -164,13 +163,33 @@ export function LaporanKeuanganView({
     target.focus({ preventScroll: true });
   };
 
-  // In BE mode the sheet fixes the period; show that instead of the pager state.
-  const effectiveMonth = paged ? month : (data?.period ?? month);
-  const monthLabel = dayjs(`${effectiveMonth}-01`).format('MMMM YYYY');
+  const monthLabel = dayjs(`${month}-01`).format('MMMM YYYY');
   // Pas ganti bulan, angka bulan lama tidak boleh nyangkut di bawah label bulan
   // baru — semua nominal jadi skeleton sampai response-nya datang.
   const busy = !data || loading;
   const ready = busy ? null : data;
+
+  // Opsi program = union kategori penerimaan+pengeluaran bulan yang sedang
+  // dibuka. Ganti bulan bisa bikin kategori lama hilang — daripada Select
+  // nyangkut ke value yang sudah tidak ada di opsi, clamp balik ke 'all'
+  // (pola sama seperti resolveSelectableMonth di atas untuk bulan).
+  const programOptions = useMemo(() => {
+    if (!ready) return [];
+    const labels = new Set<string>();
+    ready.penerimaan.lines.forEach((line) => labels.add(line.label));
+    ready.pengeluaran.lines.forEach((line) => labels.add(line.label));
+    return [...labels];
+  }, [ready]);
+  const [programRaw, setProgram] = useState('all');
+  const program = programRaw === 'all' || programOptions.includes(programRaw) ? programRaw : 'all';
+  const filteredReady = useMemo(() => {
+    if (!ready || program === 'all') return ready;
+    return {
+      ...ready,
+      penerimaan: filterKeuanganSection(ready.penerimaan, program),
+      pengeluaran: filterKeuanganSection(ready.pengeluaran, program),
+    };
+  }, [ready, program]);
 
   // Hook dengan params null tidak pernah fetch dan `loading`-nya tetap true,
   // jadi flag-nya harus bercabang di viewingCurrentMonth — bukan currentLoading.
@@ -205,11 +224,17 @@ export function LaporanKeuanganView({
         />
 
         <ArusKasCard
-          data={ready}
+          data={filteredReady}
           loading={busy}
           onNavigate={scrollToDetail}
           monthSwitcher={
-            paged ? (
+            <Stack direction="row" sx={{ gap: 0.75, width: 1, alignItems: 'center' }}>
+              <ProgramSwitcher
+                value={program}
+                options={programOptions}
+                label={t('keuangan.periodProgram')}
+                onChange={setProgram}
+              />
               <MonthYearSwitcher
                 value={month}
                 options={selectableMonths}
@@ -217,18 +242,14 @@ export function LaporanKeuanganView({
                 yearLabel={t('keuangan.periodYear')}
                 onChange={setMonth}
               />
-            ) : (
-              <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
-                {monthLabel}
-              </Typography>
-            )
+            </Stack>
           }
         />
 
         <DetailCard
           id={DETAIL_TARGETS.masuk}
           title={t('keuangan.detail.pemasukanTitle')}
-          section={ready?.penerimaan ?? null}
+          section={filteredReady?.penerimaan ?? null}
           loading={busy}
           totalLabel={t('keuangan.sections.totalPenerimaan')}
           emptyDetail={t('keuangan.detail.emptyMasuk', { month: monthLabel })}
@@ -237,7 +258,7 @@ export function LaporanKeuanganView({
         <DetailCard
           id={DETAIL_TARGETS.keluar}
           title={t('keuangan.detail.pengeluaranTitle')}
-          section={ready?.pengeluaran ?? null}
+          section={filteredReady?.pengeluaran ?? null}
           loading={busy}
           format={fRupiahNegative}
           totalLabel={t('keuangan.sections.totalPengeluaran')}
@@ -343,10 +364,7 @@ function ArusKasCard({
       data-share-report-motion="item"
       variants={shareReportMotionItemVariants}
     >
-      <Stack
-        direction="row"
-        sx={{ p: SHARE_CARD_PAD, gap: 1.5, alignItems: 'center', justifyContent: 'space-between' }}
-      >
+      <Stack sx={{ p: SHARE_CARD_PAD, gap: 1.25 }}>
         <Typography variant="subtitle1">{t('keuangan.arusKas.title')}</Typography>
         {monthSwitcher}
       </Stack>
@@ -691,6 +709,53 @@ function DetailCard({
 }
 
 // ----------------------------------------------------------------------
+// Dropdown kategori ("program") transaksi. Tampil di kedua mode (paged/BE)
+// karena kategorinya datang dari data laporan itu sendiri, bukan dari pager
+// bulan. Disembunyikan saat print — hasil cetak sudah ikut kefilter lewat
+// data yang dikirim ke kartunya.
+
+function ProgramSwitcher({
+  value,
+  options,
+  label,
+  onChange,
+}: {
+  value: string;
+  options: string[];
+  label: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslate('share-report');
+
+  return (
+    <Select
+      size="small"
+      value={value}
+      inputProps={{ 'aria-label': label }}
+      onChange={(event) => onChange(event.target.value)}
+      sx={{
+        fontSize: '6px',
+        bgcolor: 'background.paper',
+        '& .MuiSelect-select': { py: 0.375, pl: '6px !important', pr: '16px !important' },
+        '& .MuiSelect-icon': { fontSize: '8px', right: 2 },
+        flex: '0 1 50%',
+        minWidth: 0,
+        '@media print': { display: 'none' },
+      }}
+    >
+      <MenuItem value="all" sx={{ fontSize: '14px' }}>
+        {t('keuangan.allProgram')}
+      </MenuItem>
+      {options.map((option) => (
+        <MenuItem key={option} value={option} sx={{ fontSize: '14px' }}>
+          {option}
+        </MenuItem>
+      ))}
+    </Select>
+  );
+}
+
+// ----------------------------------------------------------------------
 // Dropdown bulan dan tahun duduk di header kartu Arus Kas. Saat print, kontrol
 // diganti label periode biasa agar hasil PDF tetap bersih.
 
@@ -727,50 +792,48 @@ function MonthYearSwitcher({
   };
 
   const selectSx = {
-    typography: 'body2',
+    fontSize: '6px',
     bgcolor: 'background.paper',
-    '& .MuiSelect-select': { py: 0.75, pr: '30px !important' },
+    '& .MuiSelect-select': { py: 0.375, pl: '6px !important', pr: '16px !important' },
+    '& .MuiSelect-icon': { fontSize: '8px', right: 2 },
+    minWidth: 0,
+    '@media print': { display: 'none' },
   } as const;
 
   return (
     <>
-      <Stack
-        direction="row"
-        sx={{
-          gap: 0.75,
-          alignItems: 'center',
-          flexShrink: 0,
-          '@media print': { display: 'none' },
-        }}
+      <Select
+        size="small"
+        value={selectedMonth}
+        inputProps={{ 'aria-label': monthLabel }}
+        onChange={(event) => onChange(`${selectedYear}-${event.target.value}`)}
+        sx={{ ...selectSx, flex: '0 1 30%', textTransform: 'capitalize' }}
       >
-        <Select
-          size="small"
-          value={selectedMonth}
-          inputProps={{ 'aria-label': monthLabel }}
-          onChange={(event) => onChange(`${selectedYear}-${event.target.value}`)}
-          sx={{ ...selectSx, minWidth: { xs: 94, sm: 112 }, textTransform: 'capitalize' }}
-        >
-          {months.map((option) => (
-            <MenuItem key={option} value={option.slice(5)} sx={{ textTransform: 'capitalize' }}>
-              {dayjs(`${option}-01`).format('MMMM')}
-            </MenuItem>
-          ))}
-        </Select>
-        <Select
-          size="small"
-          value={selectedYear}
-          inputProps={{ 'aria-label': yearLabel }}
-          onChange={(event) => selectYear(event.target.value)}
-          sx={{ ...selectSx, minWidth: { xs: 78, sm: 88 } }}
-        >
-          {years.map((year) => (
-            <MenuItem key={year} value={year}>
-              {year}
-            </MenuItem>
-          ))}
-        </Select>
-      </Stack>
+        {months.map((option) => (
+          <MenuItem
+            key={option}
+            value={option.slice(5)}
+            sx={{ fontSize: '14px', textTransform: 'capitalize' }}
+          >
+            {dayjs(`${option}-01`).format('MMMM')}
+          </MenuItem>
+        ))}
+      </Select>
+      <Select
+        size="small"
+        value={selectedYear}
+        inputProps={{ 'aria-label': yearLabel }}
+        onChange={(event) => selectYear(event.target.value)}
+        sx={{ ...selectSx, flex: '0 1 20%' }}
+      >
+        {years.map((year) => (
+          <MenuItem key={year} value={year} sx={{ fontSize: '14px' }}>
+            {year}
+          </MenuItem>
+        ))}
+      </Select>
       <Typography
+        variant="caption"
         sx={{
           display: 'none',
           textTransform: 'capitalize',

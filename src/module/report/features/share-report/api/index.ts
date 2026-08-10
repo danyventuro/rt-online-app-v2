@@ -26,10 +26,14 @@ import {
 // so every request goes out with `withoutAuthRefresh` (a 401 here must never
 // trigger the JWT refresh loop).
 //
-// The response shapes below were reverse-engineered from the legacy RT Online
-// share pages; the BE contract is not frozen yet. All key lookups are therefore
-// tolerant (several candidate names per field) and isolated in this file —
-// when the real contract lands, this is the only file that needs adjusting.
+// The BE contract is frozen and documented in RTOnline-Express/INTEGRASI-FE-BE.md
+// §2 — the field names below mirror it 1:1. Do not add "just in case" aliases:
+// a name that stops matching must fail loudly in review, not silently map to
+// 0/null. Change the contract doc first, then both sides.
+//
+// Fields the BE does not send yet (contract §2.2, gaps G4/G5) are read here
+// anyway so they light up without an FE change once the BE ships them:
+// `iuran_isidentil`, `foto`, `pembayaran_terakhir`.
 // ----------------------------------------------------------------------
 
 // A share page falls back to the bundled demo data whenever there is no report
@@ -44,6 +48,7 @@ function isObj(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** The BE sends some amounts as formatted strings ("1.500.000"), so parse both. */
 function toNumber(value: unknown): number {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string' && value.trim() !== '') {
@@ -57,39 +62,28 @@ function toStr(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
 }
 
-function pick(obj: Record<string, unknown>, keys: string[]): unknown {
-  const key = keys.find((k) => obj[k] !== undefined && obj[k] !== null);
-  return key === undefined ? undefined : obj[key];
-}
-
-function pickArray(obj: Record<string, unknown>, keys: string[]): unknown[] {
-  const value = pick(obj, keys);
+function toArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-/** Unwraps `{ data: ... }` envelopes (possibly nested once) down to the payload. */
-function unwrapRoot(raw: unknown): unknown {
-  let current = raw;
-  for (let i = 0; i < 2; i += 1) {
-    if (isObj(current) && current.data !== undefined && current.data !== null) {
-      current = current.data;
-    }
-  }
-  return current;
+function isPresent<T>(value: T | null): value is T {
+  return value !== null;
+}
+
+/** Both endpoints answer `{ data: <payload> }`. */
+function unwrapRoot(raw: unknown): Record<string, unknown> {
+  const payload = isObj(raw) && isObj(raw.data) ? raw.data : raw;
+  return isObj(payload) ? payload : {};
 }
 
 function mapRt(raw: unknown): ShareRt | null {
   if (!isObj(raw)) return null;
-  const housingName = toStr(
-    pick(raw, ['nama_perumahan', 'perumahan', 'housing_name', 'residential_name', 'cluster_name'])
-  );
-  const address = toStr(pick(raw, ['alamat_rt', 'alamat', 'address', 'rt_address', 'rt_rw']));
-  const name =
-    toStr(pick(raw, ['nama', 'name', 'rt_name', 'label'])) ??
-    [address, housingName].filter(Boolean).join(' - ');
+  const housingName = toStr(raw.perumahan);
+  const address = toStr(raw.alamat);
+  const name = toStr(raw.nama) ?? [address, housingName].filter(Boolean).join(' - ');
   if (!name) return null;
-  const logo = toStr(pick(raw, ['logo', 'logo_url', 'image', 'foto']));
-  return { name, logoUrl: logo, housingName, address };
+  // The BE has no RT logo field; the demo data carries one, hence the type.
+  return { name, logoUrl: null, housingName, address };
 }
 
 const MONTH_ABBREV_ID: Record<string, number> = {
@@ -112,7 +106,7 @@ const MONTH_ABBREV_ID: Record<string, number> = {
   dec: 12,
 };
 
-/** Parses "2026-06", "2026-06-15", "Jun 2026", "Des 2025" → "YYYY-MM". */
+/** Parses "2026-06", "2026-06-15", "Jun 2026", "Juni 2026" → "YYYY-MM". */
 export function parseMonth(value: string | null): string | null {
   if (!value) return null;
   const iso = value.match(/^(\d{4})-(\d{2})/);
@@ -126,36 +120,29 @@ export function parseMonth(value: string | null): string | null {
 }
 
 // ----------------------------------------------------------------------
-// Laporan Keuangan
+// Laporan Keuangan — contract §2.1
 
 function mapKeuanganLine(raw: unknown): KeuanganLine | null {
   if (!isObj(raw)) return null;
-  const label = toStr(pick(raw, ['nama', 'name', 'label', 'title', 'kategori']));
+  const label = toStr(raw.nama);
   if (!label) return null;
-  const amount = toNumber(pick(raw, ['jumlah', 'amount', 'total', 'nominal', 'value', 'saldo']));
-  const children = pickArray(raw, ['children', 'detail', 'details', 'items', 'list'])
-    .map(mapKeuanganLine)
-    .filter((line): line is KeuanganLine => line !== null);
-  return { label, amount, children };
+  return {
+    label,
+    amount: toNumber(raw.jumlah),
+    children: toArray(raw.children).map(mapKeuanganLine).filter(isPresent),
+  };
 }
 
 function mapKeuanganSection(raw: unknown): KeuanganSection {
-  let linesRaw: unknown[] = [];
-  let total: number | null = null;
-
-  if (Array.isArray(raw)) {
-    linesRaw = raw;
-  } else if (isObj(raw)) {
-    linesRaw = pickArray(raw, ['items', 'list', 'data', 'detail', 'details', 'children']);
-    const totalRaw = pick(raw, ['total', 'jumlah', 'grand_total', 'nominal']);
-    if (totalRaw !== undefined) total = toNumber(totalRaw);
-  }
-
-  const lines = linesRaw.map(mapKeuanganLine).filter((line): line is KeuanganLine => line !== null);
+  const section = isObj(raw) ? raw : {};
+  const lines = toArray(section.items).map(mapKeuanganLine).filter(isPresent);
 
   return {
     lines,
-    total: total ?? lines.reduce((sum, line) => sum + line.amount, 0),
+    total:
+      section.total !== undefined
+        ? toNumber(section.total)
+        : lines.reduce((sum, line) => sum + line.amount, 0),
   };
 }
 
@@ -174,6 +161,11 @@ export async function getLaporanKeuangan(
     result.period = key;
     return result;
   }
+
+  // `start_month` matching the BE's current period hits its fast path
+  // (Postgres snapshot / plain sheet read); any other month makes it flip the
+  // sheet's period cell, wait for recalc, and flip it back — slower, and it
+  // touches the shared sheet, so this is not free (INTEGRASI-FE-BE.md §2.1).
   const res = await axios.get<unknown>(
     endpoints.report.share.laporanKeuangan,
     withoutAuthRefresh({
@@ -182,112 +174,80 @@ export async function getLaporanKeuangan(
     })
   );
   const root = unwrapRoot(res.data);
-  const rootObj = isObj(root) ? root : {};
 
   return {
-    rt: mapRt(pick(rootObj, ['rt', 'data_rt', 'profile'])),
-    period: parseMonth(toStr(pick(rootObj, ['periode', 'period', 'bulan', 'month']))),
-    saldoAwal: mapKeuanganSection(
-      pick(rootObj, ['saldo_awal', 'saldo_awal_kas', 'saldoAwal', 'opening_balance'])
-    ),
-    penerimaan: mapKeuanganSection(pick(rootObj, ['penerimaan', 'pemasukan', 'income'])),
-    pengeluaran: mapKeuanganSection(pick(rootObj, ['pengeluaran', 'expense', 'biaya'])),
-    saldoAkhir: mapKeuanganSection(
-      pick(rootObj, ['saldo_akhir', 'saldo_akhir_kas', 'saldoAkhir', 'closing_balance'])
-    ),
+    rt: mapRt(root.rt),
+    period: parseMonth(toStr(root.periode)),
+    saldoAwal: mapKeuanganSection(root.saldo_awal),
+    penerimaan: mapKeuanganSection(root.penerimaan),
+    pengeluaran: mapKeuanganSection(root.pengeluaran),
+    saldoAkhir: mapKeuanganSection(root.saldo_akhir),
   };
 }
 
 // ----------------------------------------------------------------------
-// Laporan Tunggakan Iuran
+// Laporan Tunggakan Iuran — contract §2.2
 
 function mapTunggakanDetail(raw: unknown): TunggakanDetail | null {
-  if (isObj(raw)) {
-    const amount = toNumber(pick(raw, ['jumlah', 'amount', 'total', 'nominal', 'value']));
-    const yearRaw = pick(raw, ['tahun', 'year']);
-    const year = yearRaw === undefined ? null : Math.trunc(toNumber(yearRaw)) || null;
-    const label = toStr(pick(raw, ['label', 'nama', 'name', 'bulan', 'keterangan']));
-    if (amount === 0 && year === null && label === null) return null;
-    return { year, label, amount };
-  }
-  return null;
+  if (!isObj(raw)) return null;
+  const amount = toNumber(raw.jumlah);
+  const year = raw.tahun === undefined ? null : Math.trunc(toNumber(raw.tahun)) || null;
+  const label = toStr(raw.label);
+  if (amount === 0 && year === null && label === null) return null;
+  return { year, label, amount };
 }
 
-/** A dues bucket can arrive as a plain number, `{ total, detail[] }`, or a detail array. */
+/** One dues bucket: `{ total, detail[] }` (`iuran_bulanan` / `iuran_isidentil`). */
 function mapDuesBucket(raw: unknown): { amount: number; details: TunggakanDetail[] } {
-  if (typeof raw === 'number' || typeof raw === 'string') {
-    return { amount: toNumber(raw), details: [] };
-  }
-  if (Array.isArray(raw)) {
-    const details = raw
-      .map(mapTunggakanDetail)
-      .filter((detail): detail is TunggakanDetail => detail !== null);
-    return { amount: details.reduce((sum, detail) => sum + detail.amount, 0), details };
-  }
-  if (isObj(raw)) {
-    const details = pickArray(raw, ['detail', 'details', 'items', 'list'])
-      .map(mapTunggakanDetail)
-      .filter((detail): detail is TunggakanDetail => detail !== null);
-    const totalRaw = pick(raw, ['total', 'jumlah', 'amount', 'nominal']);
-    const amount =
-      totalRaw !== undefined
-        ? toNumber(totalRaw)
-        : details.reduce((sum, detail) => sum + detail.amount, 0);
-    return { amount, details };
-  }
-  return { amount: 0, details: [] };
-}
+  if (!isObj(raw)) return { amount: 0, details: [] };
+  const details = toArray(raw.detail).map(mapTunggakanDetail).filter(isPresent);
 
-function isBrokenImage(url: string | null): boolean {
-  return !!url && url.includes('broken-image');
+  return {
+    amount:
+      raw.total !== undefined
+        ? toNumber(raw.total)
+        : details.reduce((sum, detail) => sum + detail.amount, 0),
+    details,
+  };
 }
 
 function mapTunggakanWarga(raw: unknown, fallbackId: string): TunggakanWarga | null {
   if (!isObj(raw)) return null;
-  const name = toStr(pick(raw, ['nama', 'name', 'warga', 'nama_warga']));
+  const name = toStr(raw.nama);
   if (!name) return null;
 
-  const monthly = mapDuesBucket(pick(raw, ['iuran_bulanan', 'bulanan', 'monthly']));
-  const incidental = mapDuesBucket(
-    pick(raw, ['iuran_isidentil', 'iuran_insidentil', 'isidentil', 'insidentil', 'incidental'])
-  );
-  const totalRaw = pick(raw, ['total', 'grand_total', 'jumlah']);
-  const total = totalRaw !== undefined ? toNumber(totalRaw) : monthly.amount + incidental.amount;
-
-  const photo = toStr(pick(raw, ['foto', 'photo', 'photo_url', 'avatar', 'image']));
-  const lastPaymentLabel = toStr(
-    pick(raw, ['pembayaran_terakhir', 'last_payment', 'terakhir_bayar', 'last_paid'])
-  );
+  const monthly = mapDuesBucket(raw.iuran_bulanan);
+  const incidental = mapDuesBucket(raw.iuran_isidentil);
+  const lastPaymentLabel = toStr(raw.pembayaran_terakhir);
 
   return {
-    id: toStr(pick(raw, ['id', 'warga_id', 'user_id'])) ?? fallbackId,
+    // The BE sends no per-warga id; position within the report is the identity.
+    id: fallbackId,
     name,
-    houseCode: toStr(pick(raw, ['kode', 'kode_rumah', 'no_rumah', 'house_code', 'code'])),
-    photoUrl: isBrokenImage(photo) ? null : photo,
+    houseCode: toStr(raw.kode),
+    photoUrl: toStr(raw.foto),
     lastPaymentMonth: parseMonth(lastPaymentLabel),
     lastPaymentLabel,
     monthlyAmount: monthly.amount,
     monthlyDetails: monthly.details,
     incidentalAmount: incidental.amount,
     incidentalDetails: incidental.details,
-    totalAmount: total,
+    totalAmount: raw.total !== undefined ? toNumber(raw.total) : monthly.amount + incidental.amount,
   };
 }
 
 function mapTunggakanBlok(raw: unknown, index: number): TunggakanBlok | null {
   if (!isObj(raw)) return null;
-  const code = toStr(pick(raw, ['blok', 'block', 'kode', 'code', 'nama', 'name', 'label']));
+  const code = toStr(raw.blok);
   if (!code) return null;
 
-  const items = pickArray(raw, ['warga', 'items', 'list', 'data', 'residents'])
+  const items = toArray(raw.warga)
     .map((item, i) => mapTunggakanWarga(item, `${code}-${index}-${i}`))
-    .filter((item): item is TunggakanWarga => item !== null);
-
-  const countRaw = pick(raw, ['jumlah_warga', 'warga_count', 'count', 'total_warga']);
+    .filter(isPresent);
 
   return {
     code,
-    wargaCount: countRaw !== undefined ? Math.trunc(toNumber(countRaw)) : items.length,
+    wargaCount: items.length,
     totalAmount: items.reduce((sum, item) => sum + item.totalAmount, 0),
     monthlyAmount: items.reduce((sum, item) => sum + item.monthlyAmount, 0),
     incidentalAmount: items.reduce((sum, item) => sum + item.incidentalAmount, 0),
@@ -299,22 +259,16 @@ export async function getLaporanTunggakan(
   params: LaporanTunggakanParams
 ): Promise<LaporanTunggakanData> {
   if (isLocalReport(params.token)) return structuredClone(localLaporanTunggakan);
+
   const res = await axios.get<unknown>(
     endpoints.report.share.laporanTunggakanIuran,
     withoutAuthRefresh({ baseURL: CONFIG.reportServerUrl, params: { share_token: params.token } })
   );
   const root = unwrapRoot(res.data);
-  const rootObj = isObj(root) ? root : {};
-
-  const bloksRaw = Array.isArray(root)
-    ? root
-    : pickArray(rootObj, ['items', 'bloks', 'blocks', 'list', 'data']);
 
   return {
-    rt: mapRt(pick(rootObj, ['rt', 'data_rt', 'profile'])),
-    period: parseMonth(toStr(pick(rootObj, ['periode', 'period', 'bulan', 'month']))),
-    bloks: bloksRaw
-      .map((blok, index) => mapTunggakanBlok(blok, index))
-      .filter((blok): blok is TunggakanBlok => blok !== null),
+    rt: mapRt(root.rt),
+    period: parseMonth(toStr(root.periode)),
+    bloks: toArray(root.items).map(mapTunggakanBlok).filter(isPresent),
   };
 }

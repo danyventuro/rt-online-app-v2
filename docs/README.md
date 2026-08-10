@@ -4,6 +4,7 @@ Dokumen ini menjelaskan standar dan pattern yang disepakati di proyek ini. Claud
 
 ## Quick reference
 
+- **[../../RTOnline-Express/INTEGRASI-FE-BE.md](../../RTOnline-Express/INTEGRASI-FE-BE.md)** — kontrak API share-report + rencana kerja integrasi FE ↔ BE. Baca ini sebelum menyentuh `src/module/report/`.
 - **[STRUCTURE.md](STRUCTURE.md)** — peta folder: isi tiap folder di `src/`, mana yang aktif dipakai, mana peninggalan starter template. Baca ini untuk orientasi awal.
 - **[CONVENTIONS.md](CONVENTIONS.md)** — bullet-list ringkas aturan main proyek. Baca ini dulu.
 
