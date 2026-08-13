@@ -300,7 +300,7 @@ export function ShareHomeView() {
                 sx={{ '& .MuiToggleButton-root': { px: 1.5, py: 0.5, typography: 'caption' } }}
               >
                 <ToggleButton value="3m">{t('beranda.chart.range3m')}</ToggleButton>
-                <ToggleButton value="12m">{t('beranda.chart.range12m')}</ToggleButton>
+                <ToggleButton value="12m">{dayjs().year()}</ToggleButton>
               </ToggleButtonGroup>
             }
             slotProps={{

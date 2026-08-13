@@ -18,8 +18,7 @@
       "amount": "Arrears (Rp)",
       "warga": "Residents in arrears",
       "rangeLabel": "Chart period",
-      "range3m": "3 Months",
-      "range12m": "Year"
+      "range3m": "3 Months"
     },
     "peraturan": {
       "title": "Community Rules",
