@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography';
 import { CONFIG } from 'src/shared/config';
 
 import { downloadAsPdf } from '../utils';
-import { berandaSummary } from '../data/beranda';
+import { shareRtFallback } from '../data/beranda';
 import { ShareReportIcon } from './share-report-icon';
 
 // ----------------------------------------------------------------------
@@ -110,12 +110,12 @@ export function SharePhotoHeader({
 // punya data) jatuh ke data lokal.
 export function shareRtHeading(rt?: ShareRt | null) {
   return {
-    title: rt?.housingName || berandaSummary.perumahan,
+    title: rt?.housingName || shareRtFallback.housingName,
     subtitle: (
       <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 0.5, opacity: 0.9 }}>
         <ShareReportIcon name="map-point" width={18} sx={{ flexShrink: 0 }} />
         <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-          {rt?.address || berandaSummary.alamat}
+          {rt?.address || shareRtFallback.address}
         </Typography>
       </Stack>
     ),

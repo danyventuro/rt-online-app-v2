@@ -12,7 +12,7 @@ Header yang sudah menerima respons API menampilkan nilai tersebut. Namun, auth g
 
 ## Desain
 
-Pertahankan API sebagai sumber utama ketika data laporan tersedia. Selaraskan identitas fallback dan data demo dengan nilai sheet saat ini agar auth gate, kondisi sebelum data tersedia, mode lokal, serta halaman berbasis API menampilkan identitas yang konsisten.
+Pertahankan API sebagai sumber utama ketika data laporan tersedia. Gunakan satu objek fallback bersama yang mengikuti nilai sheet saat ini untuk auth gate, kondisi sebelum data tersedia, dan mode lokal agar identitas tidak dapat berbeda antarhalaman.
 
 Perubahan hanya menyentuh nilai identitas RT. Data laporan, alur request, dan komponen layout tidak berubah.
 

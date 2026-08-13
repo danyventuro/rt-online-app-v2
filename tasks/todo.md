@@ -56,6 +56,7 @@
 ## Review
 
 - Fallback auth gate dan mode lokal sekarang memakai `RT VENTURO`, `RT 02 RW 01`, serta alamat Jl. Melati yang sama dengan kedua endpoint sheet.
+- Halaman login, header fallback, dan data lokal memakai satu objek identitas bersama agar tidak kembali berbeda.
 - Nilai API tetap menjadi sumber utama setelah laporan selesai dimuat, sehingga perubahan sheet berikutnya tetap tercermin pada halaman laporan.
 - Referensi identitas demo Bumi Bertakwa/RT 004/08 tidak lagi tersisa di modul share report.
 - Prettier, ESLint terarah, `npm run build`, dan `git diff --check` lulus.
