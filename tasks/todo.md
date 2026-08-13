@@ -45,3 +45,17 @@
 - Filter blok bekerja bersama pencarian nama/nomor rumah dan tab status; ringkasan utama tetap mencakup seluruh RT.
 - Skeleton loading mengikuti rasio baru agar layout tidak bergeser.
 - Prettier, ESLint terarah, `npm run build`, dan `git diff --check` lulus.
+
+# Konsistensi identitas RT pada share report
+
+- [x] Telusuri sumber identitas header dan verifikasi nilai aktual dari kedua endpoint sheet.
+- [x] Selaraskan identitas fallback dan data lokal dengan sheet RT VENTURO.
+- [x] Jalankan format, lint, build, dan tinjau diff.
+- [x] Commit perubahan terarah, push branch, dan buat draft PR ke staging.
+
+## Review
+
+- Fallback auth gate dan mode lokal sekarang memakai `RT VENTURO`, `RT 02 RW 01`, serta alamat Jl. Melati yang sama dengan kedua endpoint sheet.
+- Nilai API tetap menjadi sumber utama setelah laporan selesai dimuat, sehingga perubahan sheet berikutnya tetap tercermin pada halaman laporan.
+- Referensi identitas demo Bumi Bertakwa/RT 004/08 tidak lagi tersisa di modul share report.
+- Prettier, ESLint terarah, `npm run build`, dan `git diff --check` lulus.
