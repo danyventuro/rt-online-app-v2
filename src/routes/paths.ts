@@ -6,6 +6,7 @@ export const paths = {
   faqs: '/faqs',
   share: {
     root: '/beranda',
+    login: '/login',
     laporanKeuangan: '/laporan-keuangan',
     laporanTunggakanIuran: '/laporan-tunggakan-iuran',
     warga: '/warga',
