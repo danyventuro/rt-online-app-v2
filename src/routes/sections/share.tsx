@@ -1,7 +1,7 @@
 import type { RouteObject } from 'react-router';
 
 import i18next from 'i18next';
-import { Outlet } from 'react-router';
+import { Outlet, Navigate } from 'react-router';
 import { lazy, Suspense, useState, useEffect } from 'react';
 
 import { paths } from 'src/routes/paths';
@@ -13,7 +13,7 @@ import {
   type ShareReportSkeletonVariant,
 } from 'src/module/report/features/share-report/components/share-report-skeleton';
 
-import { usePathname } from '../hooks';
+import { useRouter, usePathname, useSearchParams } from '../hooks';
 
 // ----------------------------------------------------------------------
 // Share reports — opened by warga from a shared link. Routes are public
@@ -35,7 +35,9 @@ const ShareHomePage = lazy(() => import('src/module/report/features/share-report
 // ----------------------------------------------------------------------
 
 function SuspenseOutlet() {
+  const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const skeletonVariant: ShareReportSkeletonVariant = pathname.endsWith('/laporan-keuangan')
     ? 'financial'
     : pathname.endsWith('/laporan-tunggakan-iuran')
@@ -44,12 +46,14 @@ function SuspenseOutlet() {
         ? 'peraturan'
         : 'home';
 
-  // Route share publik, datanya tidak: isi halaman diganti ShareAuthGate (shell
-  // tetap render), jadi tidak ada request data yang jalan sebelum dibuka.
-  // State in-memory — pindah tab lewat bottom nav tetap terbuka, refresh menutup
-  // lagi. Sengaja tidak bergantung `authenticated`: mode local data auto sign-in
-  // (auth-provider), jadi gate berbasis auth tidak akan pernah kelihatan.
+  // Gate punya URL sendiri (/login) supaya alamat yang dibuka warga selalu
+  // menunjukkan halaman yang benar-benar dibuka, bukan /beranda dipakai-ulang
+  // buat konten apa pun. State in-memory — pindah tab lewat bottom nav tetap
+  // terbuka, refresh menutup lagi. Sengaja tidak bergantung `authenticated`:
+  // mode local data auto sign-in (auth-provider), jadi gate berbasis auth
+  // tidak akan pernah kelihatan.
   const [revealed, setRevealed] = useState(false);
+  const isLoginPath = pathname === paths.share.login;
 
   // Share reports are consumed by warga and have no language switcher, so they
   // always render in Bahasa Indonesia. (The i18n detector caches the app
@@ -60,8 +64,25 @@ function SuspenseOutlet() {
     }
   }, []);
 
-  if (!revealed && !CONFIG.auth.skip) {
-    return <ShareAuthGate onEnter={() => setRevealed(true)} />;
+  if (!isLoginPath && !revealed && !CONFIG.auth.skip) {
+    const token = searchParams.get('token');
+    const next = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
+    const loginParams = new URLSearchParams();
+    if (token) loginParams.set('token', token);
+    if (pathname !== paths.share.root) loginParams.set('next', next);
+    const query = loginParams.toString();
+    return <Navigate to={query ? `${paths.share.login}?${query}` : paths.share.login} replace />;
+  }
+
+  if (isLoginPath) {
+    return (
+      <ShareAuthGate
+        onEnter={() => {
+          setRevealed(true);
+          router.replace(searchParams.get('next') || paths.share.root);
+        }}
+      />
+    );
   }
 
   return (
@@ -75,6 +96,7 @@ export const shareRoutes: RouteObject[] = [
   {
     element: <SuspenseOutlet />,
     children: [
+      { path: 'login', element: null },
       { path: 'beranda', element: <ShareHomePage /> },
       { path: 'laporan-keuangan', element: <ShareLaporanKeuanganPage /> },
       { path: 'laporan-tunggakan-iuran', element: <ShareLaporanTunggakanPage /> },
