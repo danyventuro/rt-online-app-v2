@@ -2,12 +2,12 @@
 // These are FE-owned shapes; the API layer maps whatever the BE returns into them.
 
 export type ShareRt = {
-  /** e.g. "RT 004/08 - BERTAKWA" */
+  /** e.g. "RT 02 RW 01" */
   name: string;
   logoUrl: string | null;
-  /** e.g. "Perumahan Bumi Bertakwa" */
+  /** e.g. "RT VENTURO" */
   housingName?: string | null;
-  /** e.g. "RT 004/08" */
+  /** e.g. "Jl. Melati No. 123, Kota Malang" */
   address?: string | null;
 };
 

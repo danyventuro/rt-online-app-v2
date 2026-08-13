@@ -10,7 +10,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 import { useTranslate } from 'src/locales';
 import { Iconify } from 'src/shared/ui/iconify';
 
-import { berandaSummary } from '../data/beranda';
+import { shareRtFallback } from '../data/beranda';
 import { shareRtHeading, SharePhotoHeader } from './share-photo-header';
 import { ShareReportShell, ShareReportMessage, SHARE_HERO_OVERLAP_MT } from './share-report-shell';
 
@@ -39,7 +39,7 @@ export function ShareAuthGate({ onEnter }: { onEnter: () => void }) {
   const hero = <SharePhotoHeader {...shareRtHeading()} />;
 
   return (
-    <ShareReportShell title={berandaSummary.perumahan} hero={hero} nav={false}>
+    <ShareReportShell title={shareRtFallback.housingName} hero={hero} nav={false}>
       <Box sx={{ mt: SHARE_HERO_OVERLAP_MT, position: 'relative', zIndex: 1 }}>
         <ShareReportMessage
           icon="lock"
