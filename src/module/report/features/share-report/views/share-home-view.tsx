@@ -164,9 +164,12 @@ export function ShareHomeView() {
   const chartError = tunggakanError ?? error;
   const chartRefresh = tunggakanError ? refreshTunggakan : refresh;
   const yAxisTicks = buildYAxisTicks(Math.max(0, ...points.map((point) => point.amount)));
-  const periodLabel = points.length
-    ? `${dayjs(`${points[0].month}-01`).format('MMM YYYY')} — ${dayjs(`${points[points.length - 1].month}-01`).format('MMM YYYY')}`
-    : chartMonth.format('MMMM YYYY');
+  const periodStart = points.length ? dayjs(`${points[0].month}-01`) : null;
+  const periodEnd = points.length ? dayjs(`${points[points.length - 1].month}-01`) : null;
+  const periodLabel =
+    periodStart && periodEnd
+      ? `${periodStart.format(periodStart.isSame(periodEnd, 'year') ? 'MMM' : 'MMM YYYY')} — ${periodEnd.format('MMM YYYY')}`
+      : chartMonth.format('MMMM YYYY');
 
   // Tanpa navigator.share (desktop) link cuma disalin — diam-diam. Warga tidak
   // punya cara tahu tombolnya jalan, jadi hasilnya selalu dikabari.

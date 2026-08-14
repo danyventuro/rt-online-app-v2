@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ShareReportIconName } from './share-report-icon';
 
-import dayjs from 'dayjs';
-
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
@@ -58,8 +56,6 @@ type ShareReportShellProps = {
   nav?: boolean;
   /** Matikan seluruh header (hero atau default) — dipakai halaman gate. */
   header?: boolean;
-  /** Matikan baris "Diakses {tanggal}" di footer — dipakai halaman gate. */
-  showAccessedAt?: boolean;
   children: ReactNode;
 };
 
@@ -71,7 +67,6 @@ export function ShareReportShell({
   contentReady = true,
   nav = true,
   header = true,
-  showAccessedAt = true,
   children,
 }: ShareReportShellProps) {
   const { t } = useTranslate('share-report');
@@ -274,11 +269,6 @@ export function ShareReportShell({
           <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
             {t('shell.sharedVia')}
           </Typography>
-          {showAccessedAt ? (
-            <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
-              {t('shell.accessedAt', { date: dayjs().format('D MMMM YYYY') })}
-            </Typography>
-          ) : null}
         </Stack>
       </Container>
 
