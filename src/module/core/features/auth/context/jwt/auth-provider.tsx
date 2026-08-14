@@ -135,7 +135,14 @@ export function AuthProvider({ children }: Props) {
       });
     } catch (error) {
       console.error('[auth] session check failed:', error);
-      applySignOut();
+      const status = (error as { status?: number }).status;
+      if (status === 401 || status === 403) {
+        applySignOut();
+      } else {
+        // Transient error (network/server hiccup) — keep tokens so the next
+        // refresh can retry instead of forcing a full re-login.
+        setState({ ...INITIAL_STATE, loading: false });
+      }
     }
   }, [applySignOut, resolveActiveCompanyId]);
 
