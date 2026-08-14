@@ -82,8 +82,6 @@ const TONE_COLOR: Record<Tone, string> = {
   error: 'error.main',
 };
 
-const fRupiahNegative = (value: number) => fRupiahSigned(value, '-');
-
 type Props = {
   token: string | null;
   startMonth: string;
@@ -260,7 +258,6 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
           title={t('keuangan.detail.pengeluaranTitle')}
           section={filteredReady?.pengeluaran ?? null}
           loading={busy}
-          format={fRupiahNegative}
           totalLabel={t('keuangan.sections.totalPengeluaran')}
           emptyDetail={t('keuangan.detail.emptyKeluar', { month: monthLabel })}
         />

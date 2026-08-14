@@ -37,7 +37,6 @@
     "linkCopied": "Report link copied",
     "linkCopyFailed": "Couldn't copy the link. Copy it from your browser's address bar instead.",
     "sharedVia": "This report is shared by the RT committee via the RT Online app.",
-    "accessedAt": "Accessed {{date}}",
     "invalidLink": "Invalid link",
     "invalidLinkDetail": "This report link is incomplete or no longer valid. Please request a new link from the RT committee.",
     "loadFailed": "Failed to load report",

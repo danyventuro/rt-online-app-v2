@@ -11,7 +11,8 @@ import { useTranslate } from 'src/locales';
 import { Iconify } from 'src/shared/ui/iconify';
 
 import { shareRtFallback } from '../data/beranda';
-import { ShareReportShell, ShareReportMessage } from './share-report-shell';
+import { SharePhotoHeader } from './share-photo-header';
+import { ShareReportShell, ShareReportMessage, SHARE_HERO_OVERLAP_MT } from './share-report-shell';
 
 // ----------------------------------------------------------------------
 // Halaman share tetap bisa dibuka siapa saja, tapi isinya digembok: hero foto
@@ -35,14 +36,15 @@ export function ShareAuthGate({ onEnter }: { onEnter: () => void }) {
     onEnter();
   };
 
+  const hero = <SharePhotoHeader title="" />;
+
   return (
     <ShareReportShell
       title={shareRtFallback.housingName}
+      hero={hero}
       nav={false}
-      header={false}
-      showAccessedAt={false}
     >
-      <Box sx={{ position: 'relative', zIndex: 1 }}>
+      <Box sx={{ mt: SHARE_HERO_OVERLAP_MT, position: 'relative', zIndex: 1 }}>
         <ShareReportMessage
           icon="lock"
           color="info"

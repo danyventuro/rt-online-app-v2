@@ -37,7 +37,6 @@
     "linkCopied": "Tautan laporan disalin",
     "linkCopyFailed": "Tautan gagal disalin. Salin manual dari kolom alamat browser.",
     "sharedVia": "Laporan ini dibagikan oleh pengurus RT melalui aplikasi RT Online.",
-    "accessedAt": "Diakses {{date}}",
     "invalidLink": "Tautan tidak valid",
     "invalidLinkDetail": "Tautan laporan ini tidak lengkap atau sudah tidak berlaku. Silakan minta tautan terbaru ke pengurus RT.",
     "loadFailed": "Gagal memuat laporan",
