@@ -56,6 +56,10 @@ type ShareReportShellProps = {
   /** Matikan bottom nav saat isinya belum boleh dijelajahi (gate) — tab aktif di
    *  atas halaman gembok itu bohong soal posisi warga. */
   nav?: boolean;
+  /** Matikan seluruh header (hero atau default) — dipakai halaman gate. */
+  header?: boolean;
+  /** Matikan baris "Diakses {tanggal}" di footer — dipakai halaman gate. */
+  showAccessedAt?: boolean;
   children: ReactNode;
 };
 
@@ -66,6 +70,8 @@ export function ShareReportShell({
   hero,
   contentReady = true,
   nav = true,
+  header = true,
+  showAccessedAt = true,
   children,
 }: ShareReportShellProps) {
   const { t } = useTranslate('share-report');
@@ -116,141 +122,143 @@ export function ShareReportShell({
           },
         }}
       />
-      <ShareReportFirstLoad>
-        <ShareReportMotionItem header>
-          {hero ?? (
-            <Box
-              component="header"
-              sx={{
-                position: 'relative',
-                overflow: 'hidden',
-                bgcolor: 'primary.main',
-                color: 'primary.contrastText',
-                '&::before': {
-                  // Illustration lives on the right of the asset; mirror it so the
-                  // village sits behind the logo on the left, fading toward the title.
-                  content: '""',
-                  position: 'absolute',
-                  inset: 0,
-                  right: { xs: '15%', sm: '35%', md: '45%' },
-                  // Sink the village below the header edge so the houses read as a
-                  // backdrop and the logo stays the focal point.
-                  bottom: { xs: -36, sm: -48, md: -64 },
-                  backgroundImage: `url(${CONFIG.assetsDir}/assets/background/header-background.png)`,
-                  backgroundRepeat: 'no-repeat',
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'right bottom',
-                  transform: 'scaleX(-1)',
-                  maskImage: 'linear-gradient(to right, transparent, #000 35%)',
-                  WebkitMaskImage: 'linear-gradient(to right, transparent, #000 35%)',
-                  pointerEvents: 'none',
-                },
-              }}
-            >
-              <Container
-                maxWidth="lg"
+      {header ? (
+        <ShareReportFirstLoad>
+          <ShareReportMotionItem header>
+            {hero ?? (
+              <Box
+                component="header"
                 sx={{
                   position: 'relative',
-                  pt: { xs: 2, sm: 2.5 },
-                  pb: { xs: 5.5, sm: 5.5, md: 6.5 },
+                  overflow: 'hidden',
+                  bgcolor: 'primary.main',
+                  color: 'primary.contrastText',
+                  '&::before': {
+                    // Illustration lives on the right of the asset; mirror it so the
+                    // village sits behind the logo on the left, fading toward the title.
+                    content: '""',
+                    position: 'absolute',
+                    inset: 0,
+                    right: { xs: '15%', sm: '35%', md: '45%' },
+                    // Sink the village below the header edge so the houses read as a
+                    // backdrop and the logo stays the focal point.
+                    bottom: { xs: -36, sm: -48, md: -64 },
+                    backgroundImage: `url(${CONFIG.assetsDir}/assets/background/header-background.png)`,
+                    backgroundRepeat: 'no-repeat',
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'right bottom',
+                    transform: 'scaleX(-1)',
+                    maskImage: 'linear-gradient(to right, transparent, #000 35%)',
+                    WebkitMaskImage: 'linear-gradient(to right, transparent, #000 35%)',
+                    pointerEvents: 'none',
+                  },
                 }}
               >
-                <Stack
-                  direction={{ xs: 'column', sm: 'row' }}
+                <Container
+                  maxWidth="lg"
                   sx={{
-                    gap: 2,
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
+                    position: 'relative',
+                    pt: { xs: 2, sm: 2.5 },
+                    pb: { xs: 5.5, sm: 5.5, md: 6.5 },
                   }}
                 >
-                  <Box
-                    component="img"
-                    alt="RT Online"
-                    src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
-                    sx={{
-                      flexShrink: 0,
-                      width: { xs: 180, sm: 220, md: 280 },
-                      filter: 'brightness(0) invert(1)',
-                    }}
-                  />
-
                   <Stack
-                    spacing={0.5}
+                    direction={{ xs: 'column', sm: 'row' }}
                     sx={{
-                      minWidth: 0,
-                      alignItems: { xs: 'center', sm: 'flex-end' },
-                      textAlign: { xs: 'center', sm: 'right' },
+                      gap: 2,
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
                     }}
                   >
-                    <Typography
-                      component="h1"
-                      sx={{ typography: { xs: 'h5', sm: 'h4', md: 'h3' } }}
-                    >
-                      {title}
-                    </Typography>
+                    <Box
+                      component="img"
+                      alt="RT Online"
+                      src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
+                      sx={{
+                        flexShrink: 0,
+                        width: { xs: 180, sm: 220, md: 280 },
+                        filter: 'brightness(0) invert(1)',
+                      }}
+                    />
 
-                    {rtName ? (
+                    <Stack
+                      spacing={0.5}
+                      sx={{
+                        minWidth: 0,
+                        alignItems: { xs: 'center', sm: 'flex-end' },
+                        textAlign: { xs: 'center', sm: 'right' },
+                      }}
+                    >
                       <Typography
-                        component="p"
-                        sx={{
-                          typography: { xs: 'subtitle1', sm: 'h6', md: 'h5' },
-                          opacity: 0.85,
-                        }}
+                        component="h1"
+                        sx={{ typography: { xs: 'h5', sm: 'h4', md: 'h3' } }}
                       >
-                        {rtName}
+                        {title}
                       </Typography>
-                    ) : null}
 
-                    <Button
-                      size="small"
-                      color="inherit"
-                      variant="outlined"
-                      onClick={() => downloadAsPdf([title, rtName].filter(Boolean).join(' - '))}
-                      startIcon={<ShareReportIcon name="download" />}
-                      sx={{ mt: 0.5, borderRadius: 99, px: 1.5, displayPrint: 'none' }}
-                    >
-                      {t('shell.download')}
-                    </Button>
+                      {rtName ? (
+                        <Typography
+                          component="p"
+                          sx={{
+                            typography: { xs: 'subtitle1', sm: 'h6', md: 'h5' },
+                            opacity: 0.85,
+                          }}
+                        >
+                          {rtName}
+                        </Typography>
+                      ) : null}
+
+                      <Button
+                        size="small"
+                        color="inherit"
+                        variant="outlined"
+                        onClick={() => downloadAsPdf([title, rtName].filter(Boolean).join(' - '))}
+                        startIcon={<ShareReportIcon name="download" />}
+                        sx={{ mt: 0.5, borderRadius: 99, px: 1.5, displayPrint: 'none' }}
+                      >
+                        {t('shell.download')}
+                      </Button>
+                    </Stack>
                   </Stack>
-                </Stack>
 
-                {headerExtra ? (
-                  <Box
-                    sx={{
-                      mt: 2,
-                      display: 'flex',
-                      justifyContent: { xs: 'center', sm: 'flex-start' },
-                    }}
-                  >
-                    {headerExtra}
-                  </Box>
-                ) : null}
-              </Container>
+                  {headerExtra ? (
+                    <Box
+                      sx={{
+                        mt: 2,
+                        display: 'flex',
+                        justifyContent: { xs: 'center', sm: 'flex-start' },
+                      }}
+                    >
+                      {headerExtra}
+                    </Box>
+                  ) : null}
+                </Container>
 
-              <Box
-                component="svg"
-                viewBox="0 0 1440 110"
-                preserveAspectRatio="none"
-                sx={{
-                  left: 0,
-                  bottom: -1,
-                  width: '100%',
-                  display: 'block',
-                  position: 'absolute',
-                  pointerEvents: 'none',
-                  color: 'background.neutral',
-                  height: { xs: 24, sm: 32, md: 40 },
-                }}
-              >
-                <path
-                  fill="currentColor"
-                  d="M0,64 C240,96 520,20 840,36 C1080,48 1260,84 1440,28 L1440,110 L0,110 Z"
-                />
+                <Box
+                  component="svg"
+                  viewBox="0 0 1440 110"
+                  preserveAspectRatio="none"
+                  sx={{
+                    left: 0,
+                    bottom: -1,
+                    width: '100%',
+                    display: 'block',
+                    position: 'absolute',
+                    pointerEvents: 'none',
+                    color: 'background.neutral',
+                    height: { xs: 24, sm: 32, md: 40 },
+                  }}
+                >
+                  <path
+                    fill="currentColor"
+                    d="M0,64 C240,96 520,20 840,36 C1080,48 1260,84 1440,28 L1440,110 L0,110 Z"
+                  />
+                </Box>
               </Box>
-            </Box>
-          )}
-        </ShareReportMotionItem>
-      </ShareReportFirstLoad>
+            )}
+          </ShareReportMotionItem>
+        </ShareReportFirstLoad>
+      ) : null}
 
       <Container maxWidth="lg" sx={{ py: { xs: 3, sm: 5 } }}>
         <ShareReportFirstLoad ready={contentReady}>{children}</ShareReportFirstLoad>
@@ -266,9 +274,11 @@ export function ShareReportShell({
           <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
             {t('shell.sharedVia')}
           </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
-            {t('shell.accessedAt', { date: dayjs().format('D MMMM YYYY') })}
-          </Typography>
+          {showAccessedAt ? (
+            <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
+              {t('shell.accessedAt', { date: dayjs().format('D MMMM YYYY') })}
+            </Typography>
+          ) : null}
         </Stack>
       </Container>
 
