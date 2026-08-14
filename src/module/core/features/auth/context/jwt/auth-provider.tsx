@@ -1,6 +1,6 @@
 import type { AuthState, SignInParams, SignUpParams, AuthContextValue } from '../../types';
 
-import { useMemo, useState, useEffect, useCallback } from 'react';
+import { useRef, useMemo, useState, useEffect, useCallback } from 'react';
 
 import { CONFIG } from 'src/shared/config';
 import { configureAxiosAuth } from 'src/shared/lib/axios';
@@ -34,8 +34,12 @@ const INITIAL_STATE: AuthState = {
   companyVersion: 0,
 };
 
+const MAX_SESSION_CHECK_RETRIES = 3;
+const SESSION_CHECK_RETRY_DELAY_MS = 1500;
+
 export function AuthProvider({ children }: Props) {
   const [state, setState] = useState<AuthState>(INITIAL_STATE);
+  const retryCountRef = useRef(0);
 
   const applySignOut = useCallback(() => {
     clearTokens();
@@ -95,6 +99,7 @@ export function AuthProvider({ children }: Props) {
       }
 
       const me = await authApi.getMe();
+      retryCountRef.current = 0;
 
       if (!me.company) {
         const targetCompanyId = await resolveActiveCompanyId();
@@ -138,10 +143,14 @@ export function AuthProvider({ children }: Props) {
       const status = (error as { status?: number }).status;
       if (status === 401 || status === 403) {
         applySignOut();
+      } else if (retryCountRef.current < MAX_SESSION_CHECK_RETRIES) {
+        // Transient error (network/server hiccup) — keep tokens and retry
+        // instead of forcing a logout on a refresh blip.
+        retryCountRef.current += 1;
+        setTimeout(checkUserSession, SESSION_CHECK_RETRY_DELAY_MS);
       } else {
-        // Transient error (network/server hiccup) — keep tokens so the next
-        // refresh can retry instead of forcing a full re-login.
-        setState({ ...INITIAL_STATE, loading: false });
+        retryCountRef.current = 0;
+        setState((prev) => ({ ...prev, loading: false }));
       }
     }
   }, [applySignOut, resolveActiveCompanyId]);
