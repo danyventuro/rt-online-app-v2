@@ -63,6 +63,7 @@ export function ShareWargaView({ token }: Props) {
   const hero = (
     <SharePhotoHeader
       {...heading}
+      image={data?.rt?.logoUrl ?? undefined}
       action={
         <SharePhotoDownloadAction
           label={t('shell.download')}

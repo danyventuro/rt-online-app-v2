@@ -20,17 +20,22 @@ import { useRouter, usePathname, useSearchParams } from '../hooks';
 // (no redirect), but the data needs a signed-in session; the report `token`
 // query param is still what scopes the data on the BE.
 
-const ShareLaporanKeuanganPage = lazy(
-  () => import('src/module/report/features/share-report/pages/laporan-keuangan')
+// All five point at the SAME dynamic import specifier on purpose — see
+// pages/lazy-bundle.tsx. That collapses them into one chunk, fetched once,
+// so switching between beranda/keuangan/iuran/warga/peraturan after the
+// first share page load never triggers another network fetch.
+const shareBundle = () => import('src/module/report/features/share-report/pages/lazy-bundle');
+const ShareLaporanKeuanganPage = lazy(() =>
+  shareBundle().then((m) => ({ default: m.ShareLaporanKeuanganPage }))
 );
-const ShareLaporanTunggakanPage = lazy(
-  () => import('src/module/report/features/share-report/pages/laporan-tunggakan-iuran')
+const ShareLaporanTunggakanPage = lazy(() =>
+  shareBundle().then((m) => ({ default: m.ShareLaporanTunggakanPage }))
 );
-const ShareWargaPage = lazy(() => import('src/module/report/features/share-report/pages/warga'));
-const SharePeraturanPage = lazy(
-  () => import('src/module/report/features/share-report/pages/peraturan')
+const ShareWargaPage = lazy(() => shareBundle().then((m) => ({ default: m.ShareWargaPage })));
+const SharePeraturanPage = lazy(() =>
+  shareBundle().then((m) => ({ default: m.SharePeraturanPage }))
 );
-const ShareHomePage = lazy(() => import('src/module/report/features/share-report/pages'));
+const ShareHomePage = lazy(() => shareBundle().then((m) => ({ default: m.ShareHomePage })));
 
 // ----------------------------------------------------------------------
 

@@ -210,7 +210,9 @@ export function ShareHomeView() {
       ? { name: slugProfile.nama, logoUrl: null, housingName: slugProfile.nama, address: slugProfile.alamat }
       : null
     : (keuangan?.rt ?? null);
-  const heroImage = isSlugMode ? (slugProfile?.bannerUrl ?? undefined) : undefined;
+  const heroImage = isSlugMode
+    ? (slugProfile?.bannerUrl ?? undefined)
+    : (keuangan?.rt?.logoUrl ?? undefined);
   const rtName = isSlugMode ? (slugProfile?.nama ?? berandaSummary.rtName) : (keuangan?.rt?.name ?? berandaSummary.rtName);
 
   // Tanpa navigator.share (desktop) link cuma disalin — diam-diam. Warga tidak

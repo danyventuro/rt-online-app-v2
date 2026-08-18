@@ -84,8 +84,11 @@ function mapRt(raw: unknown): ShareRt | null {
   const address = toStr(raw.alamat);
   const name = toStr(raw.nama) ?? [address, housingName].filter(Boolean).join(' - ');
   if (!name) return null;
-  // The BE has no RT logo field; the demo data carries one, hence the type.
-  return { name, logoUrl: null, housingName, address };
+  // BE's RT has exactly one photo (rt_state.profil_banner_url) — same field
+  // beranda already shows via RtProfile.bannerUrl. logoUrl carries it here so
+  // laporan-keuangan/tunggakan/warga show the same banner instead of always
+  // falling back to the generic static background image.
+  return { name, logoUrl: toStr(raw.bannerUrl), housingName, address };
 }
 
 const MONTH_ABBREV_ID: Record<string, number> = {
@@ -344,7 +347,7 @@ export async function loginRtProfile(password: string): Promise<RtProfile> {
   const root = unwrapRoot(res.data);
   const id = typeof root.id === 'number' ? root.id : null;
   const nama = toStr(root.nama);
-  if (id === null || !nama) throw new Error('Password RT tidak ditemukan.');
+  if (id === null || !nama) throw new Error('Akun RT tidak ditemukan.');
 
   return {
     id,

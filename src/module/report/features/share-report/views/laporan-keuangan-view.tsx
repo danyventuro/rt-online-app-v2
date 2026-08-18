@@ -269,6 +269,7 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
   const hero = (
     <SharePhotoHeader
       {...heading}
+      image={data?.rt?.logoUrl ?? undefined}
       action={
         <SharePhotoDownloadAction
           label={t('shell.download')}
