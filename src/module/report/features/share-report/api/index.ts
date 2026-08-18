@@ -347,7 +347,10 @@ export async function loginRtProfile(password: string): Promise<RtProfile> {
   const root = unwrapRoot(res.data);
   const id = typeof root.id === 'number' ? root.id : null;
   const nama = toStr(root.nama);
-  if (id === null || !nama) throw new Error('Akun RT tidak ditemukan.');
+  // No hardcoded user-facing message here (CLAUDE.md: never hardcode
+  // user-facing strings) — share-gate.tsx falls back to the i18n'd
+  // t('gate.invalidPassword') whenever the thrown Error has no message.
+  if (id === null || !nama) throw new Error();
 
   return {
     id,
