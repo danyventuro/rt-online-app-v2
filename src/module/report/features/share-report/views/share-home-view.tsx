@@ -1,9 +1,9 @@
 import type { ShareRt, TunggakanTrendPoint, LaporanTunggakanData } from '../types';
 
 import dayjs from 'dayjs';
-import { useMemo, useState } from 'react';
 import { varAlpha } from 'minimal-shared/utils';
 import { m, useReducedMotion } from 'framer-motion';
+import { useMemo, useState, useEffect } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -29,6 +29,7 @@ import { fRupiah, fNumberID, fRupiahCompact } from 'src/shared/utils/format-numb
 import { parseMonth } from '../api';
 import { buildShareCaption } from '../utils';
 import { FitAmount } from '../components/fit-amount';
+import { setActiveRt } from '../hooks/use-active-rt';
 import { useShareToken } from '../hooks/use-share-token';
 import { peraturan, berandaSummary } from '../data/beranda';
 import { useShareTunggakan } from '../hooks/use-share-tunggakan';
@@ -149,6 +150,14 @@ export function ShareHomeView() {
   const slugResolved = !isSlugMode || !slugProfileLoading;
   const financialsAvailable = !isSlugMode || slugProfile?.id === 1;
   const financialsReady = slugResolved && financialsAvailable;
+
+  // Landing here directly (bookmark, dibagikan lewat WA) tanpa lewat gate
+  // password — tetap catat RT-nya sebagai RT aktif sesi ini, supaya bottom
+  // nav & halaman lain (laporan-keuangan dkk) tahu jangan nampilin data id=1
+  // di bawah sesi RT ini.
+  useEffect(() => {
+    if (slugProfile) setActiveRt(slugProfile);
+  }, [slugProfile]);
 
   const token = useShareToken();
   const thisMonth = dayjs().format('YYYY-MM');

@@ -15,6 +15,7 @@ import { Iconify } from 'src/shared/ui/iconify';
 
 import { loginRtProfile } from '../api';
 import { shareRtFallback } from '../data/beranda';
+import { setActiveRt } from '../hooks/use-active-rt';
 import { SharePhotoHeader } from './share-photo-header';
 import { ShareReportShell, ShareReportMessage, SHARE_HERO_OVERLAP_MT } from './share-report-shell';
 
@@ -41,6 +42,7 @@ export function ShareAuthGate({ onEnter }: { onEnter: (profile: RtProfile) => vo
     setError(null);
     try {
       const profile = await loginRtProfile(password.trim());
+      setActiveRt(profile);
       onEnter(profile);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : t('gate.invalidPassword'));
