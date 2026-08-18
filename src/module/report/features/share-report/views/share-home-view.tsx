@@ -1,4 +1,4 @@
-import type { TunggakanTrendPoint, LaporanTunggakanData } from '../types';
+import type { ShareRt, TunggakanTrendPoint, LaporanTunggakanData } from '../types';
 
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
@@ -20,17 +20,19 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
-import { useSearchParams } from 'src/routes/hooks';
+import { useParams, useSearchParams } from 'src/routes/hooks';
 
 import { useTranslate } from 'src/locales';
 import { toast } from 'src/shared/ui/snackbar';
 import { fRupiah, fNumberID, fRupiahCompact } from 'src/shared/utils/format-number';
 
 import { parseMonth } from '../api';
+import { buildShareCaption } from '../utils';
 import { FitAmount } from '../components/fit-amount';
 import { useShareToken } from '../hooks/use-share-token';
 import { peraturan, berandaSummary } from '../data/beranda';
 import { useShareTunggakan } from '../hooks/use-share-tunggakan';
+import { useShareRtProfile } from '../hooks/use-share-rt-profile';
 import { ShareReportIcon } from '../components/share-report-icon';
 import { useShareLaporanKeuangan } from '../hooks/use-share-laporan-keuangan';
 import { shareReportMotionItemVariants } from '../components/share-report-motion';
@@ -131,9 +133,26 @@ export function ShareHomeView() {
   const wargaHref = `${paths.share.warga}${query ? `?${query}` : ''}`;
   const saldoHref = `${paths.share.laporanKeuangan}${query ? `?${query}` : ''}`;
 
+  // /:slug/beranda: resolve which RT lewat slug, bukan token. Saldo/warga
+  // datanya masih 1 dataset bersama (belum displit per RT — lihat
+  // RTOnline-Express/db/schema.sql), jadi cuma aman ditampilkan kalau slug
+  // resolve ke RT utama (id=1); RT lain dapat placeholder, bukan angka RT
+  // lain yang salah kaprah.
+  const { slug } = useParams();
+  const isSlugMode = !!slug;
+  const {
+    data: slugProfile,
+    loading: slugProfileLoading,
+    error: slugProfileError,
+    refresh: refreshSlugProfile,
+  } = useShareRtProfile(slug ?? null);
+  const slugResolved = !isSlugMode || !slugProfileLoading;
+  const financialsAvailable = !isSlugMode || slugProfile?.id === 1;
+  const financialsReady = slugResolved && financialsAvailable;
+
   const token = useShareToken();
   const thisMonth = dayjs().format('YYYY-MM');
-  const keuanganParams = token ? { token, startMonth: thisMonth } : null;
+  const keuanganParams = financialsReady && token ? { token, startMonth: thisMonth } : null;
   const { data: keuangan, loading, error, refresh } = useShareLaporanKeuangan(keuanganParams);
   const chartMonth = dayjs(`${keuangan?.period ?? thisMonth}-01`);
   const saldoLoading = loading && !keuangan;
@@ -143,7 +162,7 @@ export function ShareHomeView() {
   // Sengaja menunggu laporan keuangan selesai dulu, bukan fetch paralel: dua
   // share endpoint BE yang dipanggil bersamaan pernah saling menggantung
   // (concurrent Google Sheets read tanpa cache Redis di lokal).
-  const tunggakanParams = token && !loading ? { token } : null;
+  const tunggakanParams = financialsReady && token && !loading ? { token } : null;
   const {
     data: tunggakan,
     loading: wargaLoading,
@@ -171,18 +190,38 @@ export function ShareHomeView() {
       ? `${periodStart.format(periodStart.isSame(periodEnd, 'year') ? 'MMM' : 'MMM YYYY')} — ${periodEnd.format('MMM YYYY')}`
       : chartMonth.format('MMMM YYYY');
 
+  // rt_state punya "nama" identitas RT (mis. "RT 02 RW 01"), bukan nama
+  // perumahan terpisah kayak kontrak laporan keuangan — jadi keduanya diisi
+  // nilai yang sama di sini, itu satu-satunya field yang ada.
+  const heroRt: ShareRt | null = isSlugMode
+    ? slugProfile
+      ? { name: slugProfile.nama, logoUrl: null, housingName: slugProfile.nama, address: slugProfile.alamat }
+      : null
+    : (keuangan?.rt ?? null);
+  const heroImage = isSlugMode ? (slugProfile?.bannerUrl ?? undefined) : undefined;
+  const rtName = isSlugMode ? (slugProfile?.nama ?? berandaSummary.rtName) : (keuangan?.rt?.name ?? berandaSummary.rtName);
+
   // Tanpa navigator.share (desktop) link cuma disalin — diam-diam. Warga tidak
   // punya cara tahu tombolnya jalan, jadi hasilnya selalu dikabari.
+  //
+  // text & url SENGAJA digabung jadi satu field (bukan dikirim terpisah ke
+  // navigator.share). Kalau dikirim terpisah, banyak target share (termasuk
+  // WhatsApp di Android) cuma nampilin salah satu — url doang, caption-nya
+  // hilang. Digabung, satu field ini pasti utuh apa pun target-nya.
   const handleShare = () => {
     const url = window.location.href;
+    const shareTitle = heroRt?.housingName ?? berandaSummary.perumahan;
+    // keuangan bisa null (masih loading/error, atau RT ini belum punya data
+    // keuangan real — lihat financialsAvailable) — fallback ke disclaimer
+    // shell yang sudah ada daripada kirim kalimat kosong.
+    const shareText = keuangan ? buildShareCaption(keuangan) : t('shell.sharedVia');
+    const shareBody = `${shareText}\n${url}`;
     if (navigator.share) {
-      navigator.share({ title: keuangan?.rt?.housingName ?? berandaSummary.perumahan, url }).catch(
-        () => {}
-      );
+      navigator.share({ title: shareTitle, text: shareBody }).catch(() => {});
       return;
     }
     navigator.clipboard
-      ?.writeText(url)
+      ?.writeText(shareBody)
       .then(() => toast.success(t('shell.linkCopied')))
       .catch(() => toast.error(t('shell.linkCopyFailed')));
   };
@@ -191,7 +230,8 @@ export function ShareHomeView() {
   // default blue header. Saldo card below overlaps its lower edge.
   const hero = (
     <SharePhotoHeader
-      {...shareRtHeading(keuangan?.rt)}
+      {...shareRtHeading(heroRt)}
+      image={heroImage}
       action={
         <IconButton
           onClick={handleShare}
@@ -209,13 +249,45 @@ export function ShareHomeView() {
     />
   );
 
+  // Slug tidak resolve ke RT manapun (link salah/dihapus) — beda dari
+  // "resolve tapi bukan id=1", ini bikin seluruh halaman gak valid, bukan
+  // cuma kartu saldo.
+  const slugNotFound = isSlugMode && slugResolved && !slugProfile;
+
   return (
     <ShareReportShell
       title={t('beranda.title')}
-      rtName={keuangan?.rt?.name ?? berandaSummary.rtName}
+      rtName={rtName}
       hero={hero}
     >
+      {slugNotFound ? (
+        <ShareReportMessage
+          title={t('shell.invalidLink')}
+          detail={slugProfileError ?? t('shell.invalidLinkDetail')}
+          onRetry={refreshSlugProfile}
+        />
+      ) : (
       <Stack spacing={SHARE_CARD_SPACING}>
+        {!financialsAvailable && slugResolved ? (
+          // Slug resolve ke RT selain id=1 — datanya belum displit per RT
+          // (lihat RTOnline-Express/db/schema.sql), jadi jangan tampilkan
+          // angka RT id=1 di bawah header RT lain.
+          <Card
+            component={m.div}
+            data-share-report-motion="item"
+            variants={shareReportMotionItemVariants}
+            sx={{ mt: { xs: -8.25, sm: -11.5, md: -11.75 }, position: 'relative' }}
+          >
+            <ShareReportMessage
+              bare
+              icon="info-circle"
+              color="info"
+              title={t('beranda.financialsUnavailable.title')}
+              detail={t('beranda.financialsUnavailable.detail')}
+            />
+          </Card>
+        ) : (
+          <>
         {/* Saldo / Hunian / Warga — overlaps the banner's lower edge */}
         <Card
           component={m.div}
@@ -398,6 +470,8 @@ export function ShareHomeView() {
             )}
           </Box>
         </Card>
+          </>
+        )}
 
         {/* Peraturan Warga — daftar ringkas, isi lengkapnya di halaman detail */}
         <Card
@@ -470,6 +544,7 @@ export function ShareHomeView() {
           </Stack>
         </Card>
       </Stack>
+      )}
     </ShareReportShell>
   );
 }

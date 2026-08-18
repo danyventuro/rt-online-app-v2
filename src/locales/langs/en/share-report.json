@@ -23,6 +23,10 @@
     "peraturan": {
       "title": "Community Rules",
       "berlaku": "Effective {{date}}"
+    },
+    "financialsUnavailable": {
+      "title": "Data not available yet",
+      "detail": "This RT's financial report and resident data aren't connected to the system yet."
     }
   },
   "peraturan": {
@@ -107,7 +111,6 @@
     "detail": {
       "docTitle": "Dues Invoice",
       "monthlyItem": "{{month}} Dues",
-      "monthlyRate": "{{months}} months × {{amount}}",
       "total": "Total",
       "generated": "Generated {{datetime}}",
       "help": "Numbers look wrong? Contact",

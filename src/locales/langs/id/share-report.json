@@ -23,6 +23,10 @@
     "peraturan": {
       "title": "Peraturan Warga",
       "berlaku": "Berlaku sejak {{date}}"
+    },
+    "financialsUnavailable": {
+      "title": "Data belum tersedia",
+      "detail": "Laporan keuangan & data warga RT ini belum terhubung ke sistem."
     }
   },
   "peraturan": {
@@ -107,7 +111,6 @@
     "detail": {
       "docTitle": "Tagihan Iuran",
       "monthlyItem": "Iuran {{month}}",
-      "monthlyRate": "{{months}} bulan × {{amount}}",
       "total": "Total",
       "generated": "Dibuat {{datetime}}",
       "help": "Angka tidak sesuai?",

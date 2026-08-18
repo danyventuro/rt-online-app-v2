@@ -54,6 +54,9 @@ function SuspenseOutlet() {
   // tidak akan pernah kelihatan.
   const [revealed, setRevealed] = useState(false);
   const isLoginPath = pathname === paths.share.login;
+  // /:slug/beranda is a direct, intentionally shareable link — the slug isn't
+  // a secret (unlike the RT password), so it skips the gate entirely.
+  const isSlugBerandaPath = /^\/[^/]+\/beranda$/.test(pathname) && pathname !== paths.share.root;
 
   // Share reports are consumed by warga and have no language switcher, so they
   // always render in Bahasa Indonesia. (The i18n detector caches the app
@@ -64,7 +67,7 @@ function SuspenseOutlet() {
     }
   }, []);
 
-  if (!isLoginPath && !revealed && !CONFIG.auth.skip) {
+  if (!isLoginPath && !isSlugBerandaPath && !revealed && !CONFIG.auth.skip) {
     const token = searchParams.get('token');
     const next = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
     const loginParams = new URLSearchParams();
@@ -98,6 +101,7 @@ export const shareRoutes: RouteObject[] = [
     children: [
       { path: 'login', element: null },
       { path: 'beranda', element: <ShareHomePage /> },
+      { path: ':slug/beranda', element: <ShareHomePage /> },
       { path: 'laporan-keuangan', element: <ShareLaporanKeuanganPage /> },
       { path: 'laporan-tunggakan-iuran', element: <ShareLaporanTunggakanPage /> },
       { path: 'warga', element: <ShareWargaPage /> },

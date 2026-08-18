@@ -1,5 +1,6 @@
 import type {
   ShareRt,
+  RtProfile,
   KeuanganLine,
   TunggakanBlok,
   TunggakanWarga,
@@ -14,6 +15,7 @@ import type {
 import { CONFIG } from 'src/shared/config';
 import axios, { endpoints, withoutAuthRefresh } from 'src/shared/lib/axios';
 
+import { berandaSummary, shareRtFallback } from '../data/beranda';
 import {
   localLaporanKeuangan,
   localLaporanTunggakan,
@@ -271,4 +273,43 @@ export async function getLaporanTunggakan(
     period: parseMonth(toStr(root.periode)),
     bloks: toArray(root.items).map(mapTunggakanBlok).filter(isPresent),
   };
+}
+
+// ----------------------------------------------------------------------
+// RT Profile by slug — /:slug/beranda deep link (RTOnline-Express /api/rt-profile/by-slug).
+// No share_token involved; the slug itself identifies the RT row.
+
+function mapRtProfile(raw: unknown, slug: string): RtProfile | null {
+  if (!isObj(raw)) return null;
+  const id = typeof raw.id === 'number' ? raw.id : null;
+  const nama = toStr(raw.nama);
+  if (id === null || !nama) return null;
+  return {
+    id,
+    nama,
+    alamat: toStr(raw.alamat),
+    bannerUrl: toStr(raw.bannerUrl),
+    waAdmin: toStr(raw.waAdmin),
+    slug: toStr(raw.slug) ?? slug,
+  };
+}
+
+export async function getRtProfileBySlug(slug: string): Promise<RtProfile | null> {
+  if (!CONFIG.reportServerUrl) {
+    // Same "keeps working on demo data" contract as the reports above.
+    return {
+      id: 1,
+      nama: shareRtFallback.name,
+      alamat: shareRtFallback.address ?? null,
+      bannerUrl: null,
+      waAdmin: berandaSummary.waPakRt,
+      slug,
+    };
+  }
+
+  const res = await axios.get<unknown>(
+    endpoints.report.rtProfile.bySlug,
+    withoutAuthRefresh({ baseURL: CONFIG.reportServerUrl, params: { slug } })
+  );
+  return mapRtProfile(unwrapRoot(res.data), slug);
 }
