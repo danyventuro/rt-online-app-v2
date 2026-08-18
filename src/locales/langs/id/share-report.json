@@ -144,7 +144,8 @@
     "passwordPlaceholder": "Masukkan password",
     "submit": "Masuk",
     "showPassword": "Tampilkan password",
-    "hidePassword": "Sembunyikan password"
+    "hidePassword": "Sembunyikan password",
+    "invalidPassword": "Password salah atau belum terdaftar. Hubungi pengurus RT untuk memastikan."
   },
   "errors": {
     "loadData": "Gagal memuat data laporan. Periksa koneksi internet Anda, lalu coba lagi."

@@ -169,10 +169,11 @@ export const endpoints = {
       laporanKeuangan: '/laporan-keuangan',
       laporanTunggakanIuran: '/laporan-tunggakan-iuran',
     },
-    // /:slug/beranda deep link — same host as `share` above, but under /api
-    // (RTOnline-Express/routes/api.js), public, no share_token needed.
+    // /:slug/beranda deep link + share-gate login — same host as `share`
+    // above, but under /api (RTOnline-Express/routes/api.js), public.
     rtProfile: {
       bySlug: '/api/rt-profile/by-slug',
+      login: '/api/rt-profile/login',
     },
   },
 } as const;
