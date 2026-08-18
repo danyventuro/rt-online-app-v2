@@ -135,10 +135,9 @@ export function ShareHomeView() {
   const saldoHref = `${paths.share.laporanKeuangan}${query ? `?${query}` : ''}`;
 
   // /:slug/beranda: resolve which RT lewat slug, bukan token. Saldo/warga
-  // datanya masih 1 dataset bersama (belum displit per RT — lihat
-  // RTOnline-Express/db/schema.sql), jadi cuma aman ditampilkan kalau slug
-  // resolve ke RT utama (id=1); RT lain dapat placeholder, bukan angka RT
-  // lain yang salah kaprah.
+  // cuma aman ditampilkan kalau RT itu beneran tersambung sheet Google
+  // (slugProfile.sheetId ada) — RT profil-only (dibuat lewat app admin
+  // mobile, belum dikasih sheet) dapat placeholder, bukan data kosong/nyasar.
   const { slug } = useParams();
   const isSlugMode = !!slug;
   const {
@@ -148,18 +147,22 @@ export function ShareHomeView() {
     refresh: refreshSlugProfile,
   } = useShareRtProfile(slug ?? null);
   const slugResolved = !isSlugMode || !slugProfileLoading;
-  const financialsAvailable = !isSlugMode || slugProfile?.id === 1;
+  const financialsAvailable = !isSlugMode || !!slugProfile?.sheetId;
   const financialsReady = slugResolved && financialsAvailable;
 
   // Landing here directly (bookmark, dibagikan lewat WA) tanpa lewat gate
   // password — tetap catat RT-nya sebagai RT aktif sesi ini, supaya bottom
-  // nav & halaman lain (laporan-keuangan dkk) tahu jangan nampilin data id=1
-  // di bawah sesi RT ini.
+  // nav & halaman lain (laporan-keuangan dkk) tahu RT mana yang lagi dibuka.
   useEffect(() => {
     if (slugProfile) setActiveRt(slugProfile);
   }, [slugProfile]);
 
-  const token = useShareToken();
+  // useShareToken() baca activeRt dari sessionStorage yang ditulis efek di
+  // atas — tapi efek itu baru jalan SETELAH slugProfile datang, jadi di
+  // render pertama halaman ini token dari situ masih basi. Jalur slug pakai
+  // slugProfile.sheetId langsung (sumber paling baru), bukan lewat sesi.
+  const sessionToken = useShareToken();
+  const token = isSlugMode ? (slugProfile?.sheetId ?? null) : sessionToken;
   const thisMonth = dayjs().format('YYYY-MM');
   const keuanganParams = financialsReady && token ? { token, startMonth: thisMonth } : null;
   const { data: keuangan, loading, error, refresh } = useShareLaporanKeuangan(keuanganParams);
@@ -278,9 +281,8 @@ export function ShareHomeView() {
       ) : (
       <Stack spacing={SHARE_CARD_SPACING}>
         {!financialsAvailable && slugResolved ? (
-          // Slug resolve ke RT selain id=1 — datanya belum displit per RT
-          // (lihat RTOnline-Express/db/schema.sql), jadi jangan tampilkan
-          // angka RT id=1 di bawah header RT lain.
+          // RT ini belum disambungin sheet Google (profil-only) — tidak ada
+          // data keuangan/warga buat ditampilkan sama sekali.
           <Card
             component={m.div}
             data-share-report-motion="item"

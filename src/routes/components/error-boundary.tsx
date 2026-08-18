@@ -1,13 +1,37 @@
 import type { Theme, CSSObject } from '@mui/material/styles';
 
+import { useEffect } from 'react';
 import { useRouteError, isRouteErrorResponse } from 'react-router';
 
 import GlobalStyles from '@mui/material/GlobalStyles';
 
 // ----------------------------------------------------------------------
+// A deploy landing while this tab is open leaves it holding stale JS chunk
+// filenames — main.tsx's `vite:preloadError` listener catches the common
+// case, this is the fallback for a dynamic import failing some other way
+// (also matches main.tsx's own comment on why this happens). Reload once
+// (sessionStorage guard, not a counter — a second failure after a fresh
+// reload means something else is wrong, not staleness, so it should show
+// the real error instead of looping).
+const CHUNK_ERROR_RE = /Failed to fetch dynamically imported module|Importing a module script failed/;
+const RELOAD_GUARD_KEY = 'rtonline.chunk-reload-attempted';
+
+function isChunkLoadError(error: unknown): error is Error {
+  return error instanceof Error && CHUNK_ERROR_RE.test(error.message);
+}
 
 export function ErrorBoundary() {
   const error = useRouteError();
+  const isChunkError = isChunkLoadError(error);
+
+  useEffect(() => {
+    if (!isChunkError) return;
+    if (sessionStorage.getItem(RELOAD_GUARD_KEY)) return; // already tried once this session, don't loop
+    sessionStorage.setItem(RELOAD_GUARD_KEY, '1');
+    window.location.reload();
+  }, [isChunkError]);
+
+  if (isChunkError) return null; // reloading — nothing worth painting
 
   return (
     <>

@@ -291,6 +291,7 @@ function mapRtProfile(raw: unknown, slug: string): RtProfile | null {
     bannerUrl: toStr(raw.bannerUrl),
     waAdmin: toStr(raw.waAdmin),
     slug: toStr(raw.slug) ?? slug,
+    sheetId: toStr(raw.sheetId),
   };
 }
 
@@ -304,6 +305,7 @@ export async function getRtProfileBySlug(slug: string): Promise<RtProfile | null
       bannerUrl: null,
       waAdmin: berandaSummary.waPakRt,
       slug,
+      sheetId: CONFIG.reportToken || 'local',
     };
   }
 
@@ -330,6 +332,7 @@ export async function loginRtProfile(password: string): Promise<RtProfile> {
       bannerUrl: null,
       waAdmin: berandaSummary.waPakRt,
       slug: null,
+      sheetId: CONFIG.reportToken || 'local',
     };
   }
 
@@ -350,5 +353,6 @@ export async function loginRtProfile(password: string): Promise<RtProfile> {
     bannerUrl: toStr(root.bannerUrl),
     waAdmin: toStr(root.waAdmin),
     slug: toStr(root.slug),
+    sheetId: toStr(root.sheetId),
   };
 }

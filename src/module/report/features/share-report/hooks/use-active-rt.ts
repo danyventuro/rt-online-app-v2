@@ -13,6 +13,12 @@ import { useState, useEffect, useCallback } from 'react';
 // again" behavior.
 
 const KEY = 'rtonline.active_rt';
+// sessionStorage's own 'storage' event only fires in OTHER tabs — a sibling
+// component mounted in the SAME tab (e.g. ShareBottomNav sitting next to
+// ShareHomeView, which writes activeRt asynchronously after its own slug
+// profile fetch resolves) never hears about it and keeps rendering its
+// stale first-mount value. This event is the same-tab equivalent.
+const SAME_TAB_EVENT = 'rtonline:active-rt-changed';
 
 export function getActiveRt(): RtProfile | null {
   try {
@@ -26,6 +32,7 @@ export function getActiveRt(): RtProfile | null {
 export function setActiveRt(profile: RtProfile): void {
   try {
     sessionStorage.setItem(KEY, JSON.stringify(profile));
+    window.dispatchEvent(new Event(SAME_TAB_EVENT));
   } catch {
     // Private browsing / storage disabled — session just won't remember
     // across pages; pages default to "assume id=1" (see useActiveRt callers).
@@ -37,13 +44,18 @@ export function useActiveRt(): RtProfile | null {
 
   // Route change = full remount of the page components that call this hook
   // (see routes/sections/share.tsx), so re-reading on mount is enough to
-  // pick up a value written by the page that navigated here — no event
-  // plumbing needed for the common case. The listener below only covers a
-  // second tab writing the same session's storage.
+  // pick up a value written by the page that navigated here for the common
+  // case. The listeners below cover the same-tab case (a sibling component
+  // still mounted when setActiveRt() fires later, see SAME_TAB_EVENT) and
+  // the cross-tab case (another tab writing the same session's storage).
   const refresh = useCallback(() => setProfile(getActiveRt()), []);
   useEffect(() => {
     window.addEventListener('storage', refresh);
-    return () => window.removeEventListener('storage', refresh);
+    window.addEventListener(SAME_TAB_EVENT, refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener(SAME_TAB_EVENT, refresh);
+    };
   }, [refresh]);
 
   return profile;
