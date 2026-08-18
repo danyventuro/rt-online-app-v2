@@ -203,6 +203,11 @@ export function ShareHomeView() {
 
   // Tanpa navigator.share (desktop) link cuma disalin — diam-diam. Warga tidak
   // punya cara tahu tombolnya jalan, jadi hasilnya selalu dikabari.
+  //
+  // text & url SENGAJA digabung jadi satu field (bukan dikirim terpisah ke
+  // navigator.share). Kalau dikirim terpisah, banyak target share (termasuk
+  // WhatsApp di Android) cuma nampilin salah satu — url doang, caption-nya
+  // hilang. Digabung, satu field ini pasti utuh apa pun target-nya.
   const handleShare = () => {
     const url = window.location.href;
     const shareTitle = heroRt?.housingName ?? berandaSummary.perumahan;
@@ -210,12 +215,13 @@ export function ShareHomeView() {
     // keuangan real — lihat financialsAvailable) — fallback ke disclaimer
     // shell yang sudah ada daripada kirim kalimat kosong.
     const shareText = keuangan ? buildShareCaption(keuangan) : t('shell.sharedVia');
+    const shareBody = `${shareText}\n${url}`;
     if (navigator.share) {
-      navigator.share({ title: shareTitle, text: shareText, url }).catch(() => {});
+      navigator.share({ title: shareTitle, text: shareBody }).catch(() => {});
       return;
     }
     navigator.clipboard
-      ?.writeText(`${shareText}\n${url}`)
+      ?.writeText(shareBody)
       .then(() => toast.success(t('shell.linkCopied')))
       .catch(() => toast.error(t('shell.linkCopyFailed')));
   };
