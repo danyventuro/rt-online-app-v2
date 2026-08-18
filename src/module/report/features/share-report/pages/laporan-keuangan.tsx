@@ -6,9 +6,11 @@ import { useTranslate } from 'src/locales';
 import { CONFIG } from 'src/shared/config';
 
 import { isLocalReport } from '../api';
+import { useActiveRt } from '../hooks/use-active-rt';
 import { LOCAL_KEUANGAN_MONTHS } from '../data/local';
 import { useShareToken } from '../hooks/use-share-token';
 import { LaporanKeuanganView } from '../views/laporan-keuangan-view';
+import { RtFeatureUnavailable } from '../components/rt-feature-unavailable';
 
 // ----------------------------------------------------------------------
 
@@ -17,6 +19,7 @@ const MONTH_RE = /^\d{4}-\d{2}$/;
 export default function Page() {
   const { t } = useTranslate('share-report');
   const searchParams = useSearchParams();
+  const activeRt = useActiveRt();
 
   const token = useShareToken();
   const rawMonth = searchParams.get('start_month');
@@ -27,6 +30,15 @@ export default function Page() {
   const local = isLocalReport(token);
   const earliestMonth = local ? LOCAL_KEUANGAN_MONTHS[0] : undefined;
   const availableMonths = local ? LOCAL_KEUANGAN_MONTHS : undefined;
+
+  if (activeRt && activeRt.id !== 1) {
+    return (
+      <>
+        <title>{`${t('keuangan.title')} - ${CONFIG.appName}`}</title>
+        <RtFeatureUnavailable title={t('keuangan.title')} />
+      </>
+    );
+  }
 
   return (
     <>

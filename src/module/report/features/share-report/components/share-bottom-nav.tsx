@@ -13,6 +13,7 @@ import { usePathname, useSearchParams } from 'src/routes/hooks';
 import { useTranslate } from 'src/locales';
 
 import { waPakRtUrl } from '../data/beranda';
+import { useActiveRt } from '../hooks/use-active-rt';
 import { ShareReportIcon } from './share-report-icon';
 
 // ----------------------------------------------------------------------
@@ -31,29 +32,42 @@ export function ShareBottomNav() {
   const { t } = useTranslate('share-report');
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const activeRt = useActiveRt();
 
   const query = searchParams.toString();
   const withQuery = (path: string) => (query ? `${path}?${query}` : path);
 
+  // RT selain id=1 belum punya laporan keuangan/tunggakan/warga sendiri (data
+  // itu masih 1 dataset bersama — lihat RTOnline-Express/db/schema.sql), jadi
+  // tab-nya cuma nuntun ke halaman yang isinya "belum tersedia". Disembunyikan
+  // sekalian daripada dipajang tapi mati.
+  const isOtherRt = !!activeRt && activeRt.id !== 1;
+  const homePath =
+    isOtherRt && activeRt.slug ? paths.share.bySlug.beranda(activeRt.slug) : paths.share.root;
+
   const items: NavigationItem[] = [
     {
       label: t('navigation.home'),
-      path: paths.share.root,
+      path: homePath,
       icon: 'home-2',
       // Data Warga & detail peraturan cuma dijangkau dari Beranda — tanpa ini,
       // di halaman itu tidak ada satu pun tab yang aktif dan warga kehilangan jejak.
       match: [paths.share.warga, paths.share.peraturan],
     },
-    {
-      label: t('navigation.financialReport'),
-      path: paths.share.laporanKeuangan,
-      icon: 'chart-square',
-    },
-    {
-      label: t('navigation.duesReport'),
-      path: paths.share.laporanTunggakanIuran,
-      icon: 'bill-list',
-    },
+    ...(isOtherRt
+      ? []
+      : [
+          {
+            label: t('navigation.financialReport'),
+            path: paths.share.laporanKeuangan,
+            icon: 'chart-square' as const,
+          },
+          {
+            label: t('navigation.duesReport'),
+            path: paths.share.laporanTunggakanIuran,
+            icon: 'bill-list' as const,
+          },
+        ]),
     {
       label: t('navigation.contactRt'),
       path: waPakRtUrl,
@@ -81,7 +95,7 @@ export function ShareBottomNav() {
         borderRadius: 999,
         boxShadow: `0 12px 40px ${varAlpha(theme.vars.palette.grey['900Channel'], 0.18)}, 0 2px 8px ${varAlpha(theme.vars.palette.grey['900Channel'], 0.08)}`,
         transform: 'translateX(-50%)',
-        gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+        gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
         '@media print': { display: 'none' },
       })}
     >
