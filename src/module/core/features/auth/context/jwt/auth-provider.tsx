@@ -32,6 +32,7 @@ const INITIAL_STATE: AuthState = {
   permissions: [],
   isSuperAdmin: false,
   companyVersion: 0,
+  sessionCheckFailed: false,
 };
 
 const MAX_SESSION_CHECK_RETRIES = 3;
@@ -81,6 +82,7 @@ export function AuthProvider({ children }: Props) {
           permissions: res.permissions,
           isSuperAdmin: true,
           companyVersion: 0,
+          sessionCheckFailed: false,
         });
         return;
       }
@@ -117,6 +119,7 @@ export function AuthProvider({ children }: Props) {
               permissions: res.permissions,
               isSuperAdmin: me.is_super_admin,
               companyVersion: 0,
+              sessionCheckFailed: false,
             });
             return;
           } catch (switchError) {
@@ -137,6 +140,7 @@ export function AuthProvider({ children }: Props) {
         permissions: me.permissions,
         isSuperAdmin: me.is_super_admin,
         companyVersion: 0,
+        sessionCheckFailed: false,
       });
     } catch (error) {
       console.error('[auth] session check failed:', error);
@@ -149,8 +153,11 @@ export function AuthProvider({ children }: Props) {
         retryCountRef.current += 1;
         setTimeout(checkUserSession, SESSION_CHECK_RETRY_DELAY_MS);
       } else {
+        // Gave up after 3 tries — tokens are untouched (not a real logout),
+        // but we can't confirm the session either. AuthGuard reads this to
+        // show a retry screen instead of redirecting to sign-in.
         retryCountRef.current = 0;
-        setState((prev) => ({ ...prev, loading: false }));
+        setState((prev) => ({ ...prev, loading: false, sessionCheckFailed: true }));
       }
     }
   }, [applySignOut, resolveActiveCompanyId]);
@@ -186,6 +193,7 @@ export function AuthProvider({ children }: Props) {
       permissions: res.permissions,
       isSuperAdmin: false,
       companyVersion: 0,
+      sessionCheckFailed: false,
     });
   }, []);
 
@@ -211,6 +219,7 @@ export function AuthProvider({ children }: Props) {
       permissions: res.permissions,
       isSuperAdmin: false,
       companyVersion: 0,
+      sessionCheckFailed: false,
     });
     return { isNewUser: res.is_new_user };
   }, []);

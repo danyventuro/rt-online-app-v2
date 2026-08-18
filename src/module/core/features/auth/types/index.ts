@@ -92,6 +92,13 @@ export type AuthState = {
   // Bumped every time the active company changes so data-fetching hooks can
   // depend on it to refetch after a company switch.
   companyVersion: number;
+  // true when checkUserSession() gave up after MAX_SESSION_CHECK_RETRIES
+  // transient (non-401/403) failures — tokens are still valid/untouched, this
+  // just means the BE couldn't be reached to confirm it. Distinct from
+  // "genuinely signed out" so AuthGuard can offer a retry instead of
+  // redirecting to the login page (a refresh that hits a slow/cold BE must
+  // not look like a real logout).
+  sessionCheckFailed: boolean;
 };
 
 export type SignInParams = {
