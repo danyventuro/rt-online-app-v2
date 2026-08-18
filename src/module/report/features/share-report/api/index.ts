@@ -313,3 +313,42 @@ export async function getRtProfileBySlug(slug: string): Promise<RtProfile | null
   );
   return mapRtProfile(unwrapRoot(res.data), slug);
 }
+
+// ----------------------------------------------------------------------
+// RT Profile by password — the share-gate login (POST /api/rt-profile/login).
+// Rejects (throws) on wrong password / not found so the gate can show an
+// inline error instead of silently letting anything through.
+
+export async function loginRtProfile(password: string): Promise<RtProfile> {
+  if (!CONFIG.reportServerUrl) {
+    // Demo mode: any password resolves to the bundled fallback RT, same
+    // "keeps working on demo data" contract as the reports above.
+    return {
+      id: 1,
+      nama: shareRtFallback.name,
+      alamat: shareRtFallback.address ?? null,
+      bannerUrl: null,
+      waAdmin: berandaSummary.waPakRt,
+      slug: null,
+    };
+  }
+
+  const res = await axios.post<unknown>(
+    endpoints.report.rtProfile.login,
+    { password },
+    withoutAuthRefresh({ baseURL: CONFIG.reportServerUrl })
+  );
+  const root = unwrapRoot(res.data);
+  const id = typeof root.id === 'number' ? root.id : null;
+  const nama = toStr(root.nama);
+  if (id === null || !nama) throw new Error('Password RT tidak ditemukan.');
+
+  return {
+    id,
+    nama,
+    alamat: toStr(root.alamat),
+    bannerUrl: toStr(root.bannerUrl),
+    waAdmin: toStr(root.waAdmin),
+    slug: toStr(root.slug),
+  };
+}

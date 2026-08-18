@@ -1,7 +1,10 @@
+import type { RtProfile } from '../types';
+
 import { useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import IconButton from '@mui/material/IconButton';
@@ -10,6 +13,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 import { useTranslate } from 'src/locales';
 import { Iconify } from 'src/shared/ui/iconify';
 
+import { loginRtProfile } from '../api';
 import { shareRtFallback } from '../data/beranda';
 import { SharePhotoHeader } from './share-photo-header';
 import { ShareReportShell, ShareReportMessage, SHARE_HERO_OVERLAP_MT } from './share-report-shell';
@@ -17,23 +21,31 @@ import { ShareReportShell, ShareReportMessage, SHARE_HERO_OVERLAP_MT } from './s
 // ----------------------------------------------------------------------
 // Halaman share tetap bisa dibuka siapa saja, tapi isinya digembok: hero foto
 // perumahan tetap tampil, konten diganti kartu berisi form password yang
-// dibagikan pengurus RT. Submit -> `onEnter` membuka konten untuk page load ini
-// saja (state di share routes, refresh = gembok lagi). Sengaja tidak bercabang
-// pada `authenticated`: mode local data auto sign-in, jadi gate berbasis auth
-// tidak akan pernah kelihatan.
+// dibagikan pengurus RT. Submit -> resolve RT lewat POST /api/rt-profile/login
+// (RTOnline-Express) -> onEnter(profile) membuka konten untuk page load ini
+// saja (state di share routes, refresh = gembok lagi). Sengaja tidak
+// bercabang pada `authenticated`: mode local data auto sign-in, jadi gate
+// berbasis auth tidak akan pernah kelihatan.
 
-export function ShareAuthGate({ onEnter }: { onEnter: () => void }) {
+export function ShareAuthGate({ onEnter }: { onEnter: (profile: RtProfile) => void }) {
   const { t } = useTranslate('share-report');
 
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // ponytail: gate sandi belum aktif — apa pun yang disubmit (termasuk
-    // kosong / random) lolos. Aktifkan validasi asli di sini saat BE /
-    // password sudah siap, mis. `if (password !== expected) { setError(); return; }`
-    onEnter();
+    setSubmitting(true);
+    setError(null);
+    try {
+      const profile = await loginRtProfile(password.trim());
+      onEnter(profile);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : t('gate.invalidPassword'));
+      setSubmitting(false);
+    }
   };
 
   const hero = <SharePhotoHeader title="" />;
@@ -57,6 +69,8 @@ export function ShareAuthGate({ onEnter }: { onEnter: () => void }) {
               onSubmit={handleSubmit}
               sx={{ maxWidth: 360, mx: 'auto', textAlign: 'left' }}
             >
+              {error ? <Alert severity="error">{error}</Alert> : null}
+
               <TextField
                 autoFocus
                 fullWidth
@@ -91,6 +105,7 @@ export function ShareAuthGate({ onEnter }: { onEnter: () => void }) {
                 size="large"
                 type="submit"
                 variant="contained"
+                loading={submitting}
                 disabled={!password.trim()}
                 endIcon={<Iconify icon="solar:alt-arrow-right-linear" />}
               >
