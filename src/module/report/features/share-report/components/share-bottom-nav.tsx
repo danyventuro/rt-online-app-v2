@@ -37,13 +37,13 @@ export function ShareBottomNav() {
   const query = searchParams.toString();
   const withQuery = (path: string) => (query ? `${path}?${query}` : path);
 
-  // RT selain id=1 belum punya laporan keuangan/tunggakan/warga sendiri (data
-  // itu masih 1 dataset bersama — lihat RTOnline-Express/db/schema.sql), jadi
-  // tab-nya cuma nuntun ke halaman yang isinya "belum tersedia". Disembunyikan
-  // sekalian daripada dipajang tapi mati.
-  const isOtherRt = !!activeRt && activeRt.id !== 1;
-  const homePath =
-    isOtherRt && activeRt.slug ? paths.share.bySlug.beranda(activeRt.slug) : paths.share.root;
+  // RT yang belum disambungin sheet Google (profil-only, dibuat lewat app
+  // admin mobile tapi belum dikasih sheetId) beneran tidak punya laporan
+  // keuangan/tunggakan/warga — bukan lagi "semua RT selain id=1" seperti
+  // sebelum data displit per RT (lihat RTOnline-Express/db/schema.sql).
+  // Disembunyikan sekalian daripada dipajang tapi mati.
+  const hasOwnData = !activeRt || !!activeRt.sheetId;
+  const homePath = activeRt?.slug ? paths.share.bySlug.beranda(activeRt.slug) : paths.share.root;
 
   const items: NavigationItem[] = [
     {
@@ -54,9 +54,8 @@ export function ShareBottomNav() {
       // di halaman itu tidak ada satu pun tab yang aktif dan warga kehilangan jejak.
       match: [paths.share.warga, paths.share.peraturan],
     },
-    ...(isOtherRt
-      ? []
-      : [
+    ...(hasOwnData
+      ? [
           {
             label: t('navigation.financialReport'),
             path: paths.share.laporanKeuangan,
@@ -67,7 +66,8 @@ export function ShareBottomNav() {
             path: paths.share.laporanTunggakanIuran,
             icon: 'bill-list' as const,
           },
-        ]),
+        ]
+      : []),
     {
       label: t('navigation.contactRt'),
       path: waPakRtUrl,

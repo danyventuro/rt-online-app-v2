@@ -106,9 +106,11 @@ export type LaporanTunggakanParams = {
 
 // ----------------------------------------------------------------------
 // RT Profile — resolved via /:slug/beranda public link (GET /api/rt-profile/by-slug).
-// Only `nama`/`alamat`/`bannerUrl`/`waAdmin` are real for any RT; financial/warga
-// data (LaporanKeuanganData etc.) stays scoped to the single synced dataset (id=1)
-// until the multi-tenant data split lands — see RTOnline-Express/db/schema.sql.
+// `sheetId` is the RT's actual data token (== share_token used by
+// /laporan-keuangan and /laporan-tunggakan-iuran): non-null means this RT is
+// wired to a real Google Sheet and has real financial/warga data. Null means
+// profile-only (created via the mobile admin app, never connected to a sheet) —
+// financial pages have nothing to show for it.
 
 export type RtProfile = {
   id: number;
@@ -117,4 +119,5 @@ export type RtProfile = {
   bannerUrl: string | null;
   waAdmin: string | null;
   slug: string | null;
+  sheetId: string | null;
 };

@@ -81,18 +81,19 @@ function SuspenseOutlet() {
     return (
       <ShareAuthGate
         onEnter={(profile) => {
-          // Gate kelar buat login RT manapun — tanpa ini, RT selain id=1
-          // ke-bounce balik ke /login begitu buka /laporan-keuangan dkk (gate
-          // di baris 70 gak tahu bedanya "belum pernah login" vs "sudah login
-          // RT lain"), kelihatan kayak logout tiba-tiba padahal bukan.
+          // Gate kelar buat login RT manapun — tanpa ini, RT ke-bounce balik
+          // ke /login begitu buka /laporan-keuangan dkk (gate di baris 70 gak
+          // tahu bedanya "belum pernah login" vs "sudah login RT lain"),
+          // kelihatan kayak logout tiba-tiba padahal bukan.
           setRevealed(true);
-          // RT utama (id=1): datanya penuh lewat jalur token lama, jadi tetap
-          // hormati `next` (deep link ke laporan-keuangan dst). RT lain cuma
-          // punya profil (belum ada laporan/tunggakan per RT), jadi diarahkan
-          // ke /:slug/beranda-nya sendiri — halaman itu sudah tahu cara
-          // nampilin placeholder buat bagian yang belum tersedia.
-          if (profile.id === 1) {
-            router.replace(searchParams.get('next') || paths.share.root);
+          // Data laporan/tunggakan/warga sekarang beneran per RT (lewat
+          // activeRt.sheetId, useActiveRt sudah nyimpen profile ini) — jadi
+          // `next` (deep link ke laporan-keuangan dst dari share sebelumnya)
+          // dihormati buat RT manapun, bukan cuma RT utama lagi. Tanpa `next`,
+          // default ke /:slug/beranda RT itu sendiri supaya header-nya benar.
+          const next = searchParams.get('next');
+          if (next) {
+            router.replace(next);
             return;
           }
           router.replace(profile.slug ? paths.share.bySlug.beranda(profile.slug) : paths.share.root);
