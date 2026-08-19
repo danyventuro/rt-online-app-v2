@@ -101,7 +101,9 @@ function SuspenseOutlet() {
             router.replace(next);
             return;
           }
-          router.replace(profile.slug ? paths.share.bySlug.beranda(profile.slug) : paths.share.root);
+          router.replace(
+            profile.slug ? paths.share.bySlug.beranda(profile.slug) : paths.share.root
+          );
         }}
       />
     );

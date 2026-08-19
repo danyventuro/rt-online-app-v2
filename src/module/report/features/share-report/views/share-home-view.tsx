@@ -101,9 +101,7 @@ function buildTunggakanTrend(
     )
   );
 
-  return [...byMonth.values()]
-    .sort((a, b) => a.month.localeCompare(b.month))
-    .slice(-monthCount);
+  return [...byMonth.values()].sort((a, b) => a.month.localeCompare(b.month)).slice(-monthCount);
 }
 
 const MIN_Y_AXIS_STEP = 5_000_000;
@@ -207,13 +205,20 @@ export function ShareHomeView() {
   // nilai yang sama di sini, itu satu-satunya field yang ada.
   const heroRt: ShareRt | null = isSlugMode
     ? slugProfile
-      ? { name: slugProfile.nama, logoUrl: null, housingName: slugProfile.nama, address: slugProfile.alamat }
+      ? {
+          name: slugProfile.nama,
+          logoUrl: null,
+          housingName: slugProfile.nama,
+          address: slugProfile.alamat,
+        }
       : null
     : (keuangan?.rt ?? null);
   const heroImage = isSlugMode
     ? (slugProfile?.bannerUrl ?? undefined)
     : (keuangan?.rt?.logoUrl ?? undefined);
-  const rtName = isSlugMode ? (slugProfile?.nama ?? berandaSummary.rtName) : (keuangan?.rt?.name ?? berandaSummary.rtName);
+  const rtName = isSlugMode
+    ? (slugProfile?.nama ?? berandaSummary.rtName)
+    : (keuangan?.rt?.name ?? berandaSummary.rtName);
 
   // Tanpa navigator.share (desktop) link cuma disalin — diam-diam. Warga tidak
   // punya cara tahu tombolnya jalan, jadi hasilnya selalu dikabari.
@@ -269,11 +274,7 @@ export function ShareHomeView() {
   const slugNotFound = isSlugMode && slugResolved && !slugProfile;
 
   return (
-    <ShareReportShell
-      title={t('beranda.title')}
-      rtName={rtName}
-      hero={hero}
-    >
+    <ShareReportShell title={t('beranda.title')} rtName={rtName} hero={hero}>
       {slugNotFound ? (
         <ShareReportMessage
           title={t('shell.invalidLink')}
@@ -281,282 +282,289 @@ export function ShareHomeView() {
           onRetry={refreshSlugProfile}
         />
       ) : (
-      <Stack spacing={SHARE_CARD_SPACING}>
-        {!financialsAvailable && slugResolved ? (
-          // RT ini belum disambungin sheet Google (profil-only) — tidak ada
-          // data keuangan/warga buat ditampilkan sama sekali.
+        <Stack spacing={SHARE_CARD_SPACING}>
+          {!financialsAvailable && slugResolved ? (
+            // RT ini belum disambungin sheet Google (profil-only) — tidak ada
+            // data keuangan/warga buat ditampilkan sama sekali.
+            <Card
+              component={m.div}
+              data-share-report-motion="item"
+              variants={shareReportMotionItemVariants}
+              sx={{ mt: { xs: -8.25, sm: -11.5, md: -11.75 }, position: 'relative' }}
+            >
+              <ShareReportMessage
+                bare
+                icon="info-circle"
+                color="info"
+                title={t('beranda.financialsUnavailable.title')}
+                detail={t('beranda.financialsUnavailable.detail')}
+              />
+            </Card>
+          ) : (
+            <>
+              {/* Saldo / Hunian / Warga — overlaps the banner's lower edge */}
+              <Card
+                component={m.div}
+                data-share-report-motion="item"
+                variants={shareReportMotionItemVariants}
+                sx={{
+                  // Kartu ini dua kolom (lebih pendek dari digest satu-tile di halaman
+                  // lain), jadi overlap standar (SHARE_HERO_OVERLAP_MT) menariknya terlalu
+                  // tinggi ke foto — separuh tingginya harus di atas tepi foto, separuh di
+                  // bawah, supaya kartu benar-benar "di antara" foto dan section berikutnya.
+                  mt: { xs: -8.25, sm: -11.5, md: -11.75 },
+                  position: 'relative',
+                  overflow: 'hidden',
+                  display: 'grid',
+                  // Give the saldo (blue) cell the room; warga (143) only needs a narrow column.
+                  gridTemplateColumns: 'minmax(0, 1fr) minmax(88px, max-content)',
+                }}
+              >
+                <StatTile
+                  component={RouterLink}
+                  to={saldoHref}
+                  aria-label={t('navigation.financialReport')}
+                  label={t('beranda.saldoKas')}
+                  // Tanpa ornamen (beda dari digest Keuangan/Tunggakan): kartu ini sudah
+                  // dua kolom, ruang kanannya milik tile Warga — dot-grid di celahnya cuma
+                  // jadi noise di antara dua angka.
+                  sx={STAT_TILE_CLICKABLE_SX}
+                >
+                  {/* Raw number — FitAmount shows the full nominal when it fits and only
+                shrinks to compact if the column is too tight. */}
+                  {saldoLoading ? (
+                    <Skeleton width="78%" height={40} />
+                  ) : (
+                    <FitAmount
+                      value={keuangan?.saldoAkhir.total ?? 0}
+                      variant="h2"
+                      sx={STAT_AMOUNT_LG_SX}
+                    />
+                  )}
+                </StatTile>
+
+                {/* Simetri datang dari padding & garis atas yang sama, bukan dari lebar
+              kolom yang identik — kolom warga sengaja jauh lebih sempit. */}
+                <StatTile
+                  component={RouterLink}
+                  to={wargaHref}
+                  aria-label={t('warga.title')}
+                  label={t('beranda.warga')}
+                  sx={[
+                    STAT_TILE_CLICKABLE_SX,
+                    { borderLeft: '1px dashed', borderLeftColor: 'divider' },
+                  ]}
+                >
+                  {wargaLoading && !tunggakan ? (
+                    <Skeleton width={56} height={34} />
+                  ) : (
+                    <Typography
+                      variant="h3"
+                      noWrap
+                      sx={{ fontWeight: 600, color: 'primary.main', ...STAT_AMOUNT_SX }}
+                    >
+                      {fNumberID(wargaTotal)}
+                    </Typography>
+                  )}
+                </StatTile>
+              </Card>
+
+              {/* Chart */}
+              {/* overflow/zIndex so the hover tooltip escapes the card and paints above Pengumuman */}
+              <Card
+                component={m.div}
+                data-share-report-motion="item"
+                variants={shareReportMotionItemVariants}
+                sx={{ overflow: 'visible', position: 'relative', zIndex: 2 }}
+              >
+                <CardHeader
+                  title={t('beranda.chart.title')}
+                  subheader={periodLabel}
+                  action={
+                    <ToggleButtonGroup
+                      exclusive
+                      size="small"
+                      value={range}
+                      onChange={(_, value: TrendRange | null) => {
+                        if (value) setRange(value);
+                      }}
+                      aria-label={t('beranda.chart.rangeLabel')}
+                      sx={{
+                        '& .MuiToggleButton-root': { px: 1.5, py: 0.5, typography: 'caption' },
+                      }}
+                    >
+                      <ToggleButton value="3m">{t('beranda.chart.range3m')}</ToggleButton>
+                      <ToggleButton value="12m">{dayjs().year()}</ToggleButton>
+                    </ToggleButtonGroup>
+                  }
+                  slotProps={{
+                    subheader: { sx: { mt: 0.5, textTransform: 'capitalize' } },
+                  }}
+                  sx={{
+                    px: SHARE_CARD_PAD,
+                    pt: SHARE_CARD_PAD,
+                    pb: 0,
+                    gap: 1.5,
+                    flexWrap: 'wrap',
+                    '& .MuiCardHeader-action': { m: 0, ml: 'auto', alignSelf: 'center' },
+                  }}
+                />
+                <Box sx={{ px: 1, pt: 1, pb: 2 }}>
+                  {chartError ? (
+                    <ShareReportMessage
+                      bare
+                      title={t('shell.loadFailed')}
+                      detail={chartError}
+                      onRetry={chartRefresh}
+                    />
+                  ) : chartLoading ? (
+                    <Skeleton variant="rounded" height={240} sx={{ mx: 1 }} />
+                  ) : (
+                    <>
+                      <LineChart
+                        height={240}
+                        skipAnimation={!!shouldReduceMotion}
+                        xAxis={[
+                          {
+                            data: points.map((point) => point.month),
+                            scaleType: 'point',
+                            valueFormatter: (month: string) => dayjs(`${month}-01`).format('MMM'),
+                            disableLine: true,
+                            disableTicks: true,
+                          },
+                        ]}
+                        // Dua sumbu: rupiah (kiri, terlihat) dan jumlah warga (disembunyikan
+                        // — skalanya beda tiga digit, kalau dipaksa satu sumbu kurva warga
+                        // menempel di garis nol). Angka persisnya tetap ada di tooltip.
+                        yAxis={[
+                          {
+                            id: 'rp',
+                            min: 0,
+                            width: 'auto',
+                            tickInterval: yAxisTicks,
+                            valueFormatter: fRupiahCompact,
+                            disableLine: true,
+                            disableTicks: true,
+                          },
+                          { id: 'warga', min: 0, position: 'none' },
+                        ]}
+                        series={CHART_SERIES.map((s) => ({
+                          id: s.key,
+                          yAxisId: s.axis,
+                          data: points.map((point) => point[s.key]),
+                          label: t(`beranda.chart.${s.key}`),
+                          color: s.color,
+                          // Kurva halus tanpa titik: bentuk trennya yang dibaca warga,
+                          // angka per bulan tetap muncul di tooltip. Satu bulan tidak
+                          // membentuk garis, jadi titiknya dimunculkan.
+                          curve: 'catmullRom',
+                          showMark: points.length < 2,
+                          valueFormatter: (v: number | null) => {
+                            if (v == null) return '';
+                            return s.axis === 'rp' ? fRupiah(v) : fNumberID(v);
+                          },
+                        }))}
+                        grid={{ horizontal: true }}
+                        slots={{ legend: () => null }}
+                        margin={{ right: 28, top: 16, bottom: 24 }}
+                        sx={{
+                          '& .MuiChartsGrid-horizontalLine': {
+                            stroke: varAlpha(theme.vars.palette.grey['500Channel'], 0.16),
+                          },
+                          '& .MuiLineElement-root': { strokeWidth: 3, strokeLinecap: 'round' },
+                        }}
+                      />
+
+                      <Stack direction="row" spacing={3} justifyContent="center" sx={{ mt: 1 }}>
+                        {CHART_SERIES.map((s) => (
+                          <Stack key={s.key} direction="row" spacing={1} alignItems="center">
+                            <Box
+                              sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: s.color }}
+                            />
+                            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                              {t(`beranda.chart.${s.key}`)}
+                            </Typography>
+                          </Stack>
+                        ))}
+                      </Stack>
+                    </>
+                  )}
+                </Box>
+              </Card>
+            </>
+          )}
+
+          {/* Peraturan Warga — daftar ringkas, isi lengkapnya di halaman detail */}
           <Card
             component={m.div}
             data-share-report-motion="item"
             variants={shareReportMotionItemVariants}
-            sx={{ mt: { xs: -8.25, sm: -11.5, md: -11.75 }, position: 'relative' }}
           >
-            <ShareReportMessage
-              bare
-              icon="info-circle"
-              color="info"
-              title={t('beranda.financialsUnavailable.title')}
-              detail={t('beranda.financialsUnavailable.detail')}
+            <CardHeader
+              title={t('beranda.peraturan.title')}
+              sx={{ px: SHARE_CARD_PAD, pt: SHARE_CARD_PAD, pb: 0 }}
             />
-          </Card>
-        ) : (
-          <>
-        {/* Saldo / Hunian / Warga — overlaps the banner's lower edge */}
-        <Card
-          component={m.div}
-          data-share-report-motion="item"
-          variants={shareReportMotionItemVariants}
-          sx={{
-            // Kartu ini dua kolom (lebih pendek dari digest satu-tile di halaman
-            // lain), jadi overlap standar (SHARE_HERO_OVERLAP_MT) menariknya terlalu
-            // tinggi ke foto — separuh tingginya harus di atas tepi foto, separuh di
-            // bawah, supaya kartu benar-benar "di antara" foto dan section berikutnya.
-            mt: { xs: -8.25, sm: -11.5, md: -11.75 },
-            position: 'relative',
-            overflow: 'hidden',
-            display: 'grid',
-            // Give the saldo (blue) cell the room; warga (143) only needs a narrow column.
-            gridTemplateColumns: 'minmax(0, 1fr) minmax(88px, max-content)',
-          }}
-        >
-          <StatTile
-            component={RouterLink}
-            to={saldoHref}
-            aria-label={t('navigation.financialReport')}
-            label={t('beranda.saldoKas')}
-            // Tanpa ornamen (beda dari digest Keuangan/Tunggakan): kartu ini sudah
-            // dua kolom, ruang kanannya milik tile Warga — dot-grid di celahnya cuma
-            // jadi noise di antara dua angka.
-            sx={STAT_TILE_CLICKABLE_SX}
-          >
-            {/* Raw number — FitAmount shows the full nominal when it fits and only
-                shrinks to compact if the column is too tight. */}
-            {saldoLoading ? (
-              <Skeleton width="78%" height={40} />
-            ) : (
-              <FitAmount
-                value={keuangan?.saldoAkhir.total ?? 0}
-                variant="h2"
-                sx={STAT_AMOUNT_LG_SX}
-              />
-            )}
-          </StatTile>
 
-          {/* Simetri datang dari padding & garis atas yang sama, bukan dari lebar
-              kolom yang identik — kolom warga sengaja jauh lebih sempit. */}
-          <StatTile
-            component={RouterLink}
-            to={wargaHref}
-            aria-label={t('warga.title')}
-            label={t('beranda.warga')}
-            sx={[STAT_TILE_CLICKABLE_SX, { borderLeft: '1px dashed', borderLeftColor: 'divider' }]}
-          >
-            {wargaLoading && !tunggakan ? (
-              <Skeleton width={56} height={34} />
-            ) : (
-              <Typography
-                variant="h3"
-                noWrap
-                sx={{ fontWeight: 600, color: 'primary.main', ...STAT_AMOUNT_SX }}
-              >
-                {fNumberID(wargaTotal)}
-              </Typography>
-            )}
-          </StatTile>
-        </Card>
-
-        {/* Chart */}
-        {/* overflow/zIndex so the hover tooltip escapes the card and paints above Pengumuman */}
-        <Card
-          component={m.div}
-          data-share-report-motion="item"
-          variants={shareReportMotionItemVariants}
-          sx={{ overflow: 'visible', position: 'relative', zIndex: 2 }}
-        >
-          <CardHeader
-            title={t('beranda.chart.title')}
-            subheader={periodLabel}
-            action={
-              <ToggleButtonGroup
-                exclusive
-                size="small"
-                value={range}
-                onChange={(_, value: TrendRange | null) => {
-                  if (value) setRange(value);
-                }}
-                aria-label={t('beranda.chart.rangeLabel')}
-                sx={{ '& .MuiToggleButton-root': { px: 1.5, py: 0.5, typography: 'caption' } }}
-              >
-                <ToggleButton value="3m">{t('beranda.chart.range3m')}</ToggleButton>
-                <ToggleButton value="12m">{dayjs().year()}</ToggleButton>
-              </ToggleButtonGroup>
-            }
-            slotProps={{
-              subheader: { sx: { mt: 0.5, textTransform: 'capitalize' } },
-            }}
-            sx={{
-              px: SHARE_CARD_PAD,
-              pt: SHARE_CARD_PAD,
-              pb: 0,
-              gap: 1.5,
-              flexWrap: 'wrap',
-              '& .MuiCardHeader-action': { m: 0, ml: 'auto', alignSelf: 'center' },
-            }}
-          />
-          <Box sx={{ px: 1, pt: 1, pb: 2 }}>
-            {chartError ? (
-              <ShareReportMessage
-                bare
-                title={t('shell.loadFailed')}
-                detail={chartError}
-                onRetry={chartRefresh}
-              />
-            ) : chartLoading ? (
-              <Skeleton variant="rounded" height={240} sx={{ mx: 1 }} />
-            ) : (
-              <>
-                <LineChart
-                  height={240}
-                  skipAnimation={!!shouldReduceMotion}
-                  xAxis={[
-                    {
-                      data: points.map((point) => point.month),
-                      scaleType: 'point',
-                      valueFormatter: (month: string) => dayjs(`${month}-01`).format('MMM'),
-                      disableLine: true,
-                      disableTicks: true,
-                    },
-                  ]}
-                  // Dua sumbu: rupiah (kiri, terlihat) dan jumlah warga (disembunyikan
-                  // — skalanya beda tiga digit, kalau dipaksa satu sumbu kurva warga
-                  // menempel di garis nol). Angka persisnya tetap ada di tooltip.
-                  yAxis={[
-                    {
-                      id: 'rp',
-                      min: 0,
-                      width: 'auto',
-                      tickInterval: yAxisTicks,
-                      valueFormatter: fRupiahCompact,
-                      disableLine: true,
-                      disableTicks: true,
-                    },
-                    { id: 'warga', min: 0, position: 'none' },
-                  ]}
-                  series={CHART_SERIES.map((s) => ({
-                    id: s.key,
-                    yAxisId: s.axis,
-                    data: points.map((point) => point[s.key]),
-                    label: t(`beranda.chart.${s.key}`),
-                    color: s.color,
-                    // Kurva halus tanpa titik: bentuk trennya yang dibaca warga,
-                    // angka per bulan tetap muncul di tooltip. Satu bulan tidak
-                    // membentuk garis, jadi titiknya dimunculkan.
-                    curve: 'catmullRom',
-                    showMark: points.length < 2,
-                    valueFormatter: (v: number | null) => {
-                      if (v == null) return '';
-                      return s.axis === 'rp' ? fRupiah(v) : fNumberID(v);
-                    },
-                  }))}
-                  grid={{ horizontal: true }}
-                  slots={{ legend: () => null }}
-                  margin={{ right: 28, top: 16, bottom: 24 }}
+            <Stack divider={<Divider flexItem />} sx={{ px: SHARE_CARD_PAD, py: 0.5 }}>
+              {peraturan.map((p) => (
+                // Seluruh baris jadi target tap — di HP tautan judul saja terlalu kecil
+                <ButtonBase
+                  key={p.id}
+                  component={RouterLink}
+                  href={`${paths.share.peraturanDetail(p.id)}${query ? `?${query}` : ''}`}
                   sx={{
-                    '& .MuiChartsGrid-horizontalLine': {
-                      stroke: varAlpha(theme.vars.palette.grey['500Channel'], 0.16),
-                    },
-                    '& .MuiLineElement-root': { strokeWidth: 3, strokeLinecap: 'round' },
+                    width: 1,
+                    gap: 2,
+                    py: SHARE_ROW_PY,
+                    textAlign: 'left',
+                    alignItems: 'center',
+                    justifyContent: 'flex-start',
                   }}
-                />
-
-                <Stack direction="row" spacing={3} justifyContent="center" sx={{ mt: 1 }}>
-                  {CHART_SERIES.map((s) => (
-                    <Stack key={s.key} direction="row" spacing={1} alignItems="center">
-                      <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: s.color }} />
-                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                        {t(`beranda.chart.${s.key}`)}
-                      </Typography>
-                    </Stack>
-                  ))}
-                </Stack>
-              </>
-            )}
-          </Box>
-        </Card>
-          </>
-        )}
-
-        {/* Peraturan Warga — daftar ringkas, isi lengkapnya di halaman detail */}
-        <Card
-          component={m.div}
-          data-share-report-motion="item"
-          variants={shareReportMotionItemVariants}
-        >
-          <CardHeader
-            title={t('beranda.peraturan.title')}
-            sx={{ px: SHARE_CARD_PAD, pt: SHARE_CARD_PAD, pb: 0 }}
-          />
-
-          <Stack divider={<Divider flexItem />} sx={{ px: SHARE_CARD_PAD, py: 0.5 }}>
-            {peraturan.map((p) => (
-              // Seluruh baris jadi target tap — di HP tautan judul saja terlalu kecil
-              <ButtonBase
-                key={p.id}
-                component={RouterLink}
-                href={`${paths.share.peraturanDetail(p.id)}${query ? `?${query}` : ''}`}
-                sx={{
-                  width: 1,
-                  gap: 2,
-                  py: SHARE_ROW_PY,
-                  textAlign: 'left',
-                  alignItems: 'center',
-                  justifyContent: 'flex-start',
-                }}
-              >
-                <Box
-                  component="img"
-                  alt=""
-                  src={p.image}
-                  loading="lazy"
-                  sx={{
-                    width: 72,
-                    height: 72,
-                    flexShrink: 0,
-                    borderRadius: 1.5,
-                    objectFit: 'cover',
-                  }}
-                />
-
-                <Stack spacing={0.25} sx={{ minWidth: 0, flexGrow: 1 }}>
-                  <Typography variant="subtitle2" noWrap>
-                    {p.title}
-                  </Typography>
-                  {/* Dipotong 2 baris: isi utuhnya ada di halaman detail, jadi baris
-                      cukup jadi ringkasan yang tingginya seragam. */}
-                  <Typography
-                    variant="body2"
+                >
+                  <Box
+                    component="img"
+                    alt=""
+                    src={p.image}
+                    loading="lazy"
                     sx={{
-                      color: 'text.secondary',
-                      display: '-webkit-box',
-                      WebkitBoxOrient: 'vertical',
-                      WebkitLineClamp: 2,
-                      overflow: 'hidden',
+                      width: 72,
+                      height: 72,
+                      flexShrink: 0,
+                      borderRadius: 1.5,
+                      objectFit: 'cover',
                     }}
-                  >
-                    {p.excerpt}
-                  </Typography>
-                </Stack>
+                  />
 
-                <ShareReportIcon
-                  name="alt-arrow-right"
-                  width={18}
-                  sx={{ flexShrink: 0, color: 'text.disabled', displayPrint: 'none' }}
-                />
-              </ButtonBase>
-            ))}
-          </Stack>
-        </Card>
-      </Stack>
+                  <Stack spacing={0.25} sx={{ minWidth: 0, flexGrow: 1 }}>
+                    <Typography variant="subtitle2" noWrap>
+                      {p.title}
+                    </Typography>
+                    {/* Dipotong 2 baris: isi utuhnya ada di halaman detail, jadi baris
+                      cukup jadi ringkasan yang tingginya seragam. */}
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: 'text.secondary',
+                        display: '-webkit-box',
+                        WebkitBoxOrient: 'vertical',
+                        WebkitLineClamp: 2,
+                        overflow: 'hidden',
+                      }}
+                    >
+                      {p.excerpt}
+                    </Typography>
+                  </Stack>
+
+                  <ShareReportIcon
+                    name="alt-arrow-right"
+                    width={18}
+                    sx={{ flexShrink: 0, color: 'text.disabled', displayPrint: 'none' }}
+                  />
+                </ButtonBase>
+              ))}
+            </Stack>
+          </Card>
+        </Stack>
       )}
     </ShareReportShell>
   );

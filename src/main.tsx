@@ -32,8 +32,8 @@ import { ErrorBoundary } from './routes/components';
 // asset) — surface the real error instead of reloading forever.
 const CHUNK_RELOAD_GUARD_KEY = 'rtonline.chunk-reload-attempted';
 window.addEventListener('vite:preloadError', (event) => {
-  event.preventDefault(); // stop it from also surfacing as a thrown route error
-  if (sessionStorage.getItem(CHUNK_RELOAD_GUARD_KEY)) return; // already tried this session, don't loop
+  if (sessionStorage.getItem(CHUNK_RELOAD_GUARD_KEY)) return; // already tried once — let the error propagate to ErrorBoundary
+  event.preventDefault(); // suppress the route error only on the first attempt
   sessionStorage.setItem(CHUNK_RELOAD_GUARD_KEY, '1');
   window.location.reload();
 });

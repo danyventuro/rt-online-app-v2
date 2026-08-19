@@ -238,60 +238,17 @@ const receiptPrintStyles = {
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 // ----------------------------------------------------------------------
-// Rincian iuran ditulis sebagai rentang bulan, bukan satu baris per bulan: tunggakan
-// 14 bulan bernominal sama menghasilkan 14 baris identik yang tidak menambah informasi
-// apa pun, cuma bikin strukyya harus di-scroll. Rentangnya justru lebih gampang dicek
-// warga — tinggal dicocokkan dengan "terakhir bayar" di kepala dokumen.
+// Satu baris per bulan tunggakan: warga cocokkan tiap tagihan dengan bulan
+// persis, bukan rentang gabungan yang menyembunyikan bulan mana saja isinya.
 
 type DuesRow = { label: string; note?: string; amount: number };
 
-/** "Jul 2026" · "Feb – Jul 2026" (tahun sama, ditulis sekali) · "Jun 2025 – Jan 2026". */
-function formatMonthRange(start: dayjs.Dayjs, end: dayjs.Dayjs): string {
-  if (start.isSame(end, 'month')) return start.format('MMM YYYY');
-  const from = start.isSame(end, 'year') ? start.format('MMM') : start.format('MMM YYYY');
-  return `${from} – ${end.format('MMM YYYY')}`;
-}
-
-// Bulan berurutan dengan nominal sama dilebur jadi satu baris; tarif per bulannya turun
-// jadi sub-baris. Nominal di kanan tetap subtotal rentang, bukan tarif — lembar tagihan
-// yang barisnya tidak menjumlah ke totalnya sendiri bikin warga yang menghitung ulang
-// dapat angka lain.
-// Run diputus dua sebab: tarifnya berubah (iuran naik hasil rapat warga), atau bulannya
-// bolong. Bolong tidak boleh dijembatani — rentang yang menyeberangi bulan yang tidak
-// ditagihkan menagih warga untuk bulan yang tidak ada di daftarnya.
 function groupMonthRuns(months: { month: string; amount: number }[], t: Translate): DuesRow[] {
   const sorted = [...months].sort((a, b) => a.month.localeCompare(b.month));
-  const rows: DuesRow[] = [];
-  let i = 0;
-
-  while (i < sorted.length) {
-    const start = dayjs(`${sorted[i].month}-01`);
-    const { amount } = sorted[i];
-    let count = 1;
-
-    while (
-      i + count < sorted.length &&
-      sorted[i + count].amount === amount &&
-      dayjs(`${sorted[i + count].month}-01`).isSame(start.add(count, 'month'), 'month')
-    ) {
-      count += 1;
-    }
-
-    rows.push({
-      label: t('tunggakan.detail.monthlyItem', {
-        month: formatMonthRange(start, start.add(count - 1, 'month')),
-      }),
-      note:
-        count > 1
-          ? t('tunggakan.detail.monthlyRate', { months: count, amount: fRupiah(amount) })
-          : undefined,
-      amount: amount * count,
-    });
-
-    i += count;
-  }
-
-  return rows;
+  return sorted.map(({ month, amount }) => ({
+    label: t('tunggakan.detail.monthlyItem', { month: dayjs(`${month}-01`).format('MMM YYYY') }),
+    amount,
+  }));
 }
 
 // Baris iuran bulanan, tiga sumber berurutan dari yang paling bisa dipertanggungjawabkan.

@@ -1,8 +1,8 @@
-export { default as ShareHomePage } from './index';
-export { default as ShareWargaPage } from './warga';
-export { default as SharePeraturanPage } from './peraturan';
-export { default as ShareLaporanKeuanganPage } from './laporan-keuangan';
-export { default as ShareLaporanTunggakanPage } from './laporan-tunggakan-iuran';
+export { default as ShareHomePage } from 'src/module/report/features/share-report/pages/index';
+export { default as ShareWargaPage } from 'src/module/report/features/share-report/pages/warga';
+export { default as SharePeraturanPage } from 'src/module/report/features/share-report/pages/peraturan';
+export { default as ShareLaporanKeuanganPage } from 'src/module/report/features/share-report/pages/laporan-keuangan';
+export { default as ShareLaporanTunggakanPage } from 'src/module/report/features/share-report/pages/laporan-tunggakan-iuran';
 
 // ----------------------------------------------------------------------
 // One barrel so routes/sections/share.tsx's five lazy() calls all resolve
