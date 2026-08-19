@@ -208,6 +208,7 @@ export function ShareHomeView() {
       ? {
           name: slugProfile.nama,
           logoUrl: null,
+          bannerUrl: slugProfile.bannerUrl,
           housingName: slugProfile.nama,
           address: slugProfile.alamat,
         }
@@ -215,7 +216,7 @@ export function ShareHomeView() {
     : (keuangan?.rt ?? null);
   const heroImage = isSlugMode
     ? (slugProfile?.bannerUrl ?? undefined)
-    : (keuangan?.rt?.logoUrl ?? undefined);
+    : (keuangan?.rt?.bannerUrl ?? undefined);
   const rtName = isSlugMode
     ? (slugProfile?.nama ?? berandaSummary.rtName)
     : (keuangan?.rt?.name ?? berandaSummary.rtName);

@@ -544,7 +544,7 @@ export function LaporanTunggakanView({ token }: Props) {
   const hero = (
     <SharePhotoHeader
       {...heading}
-      image={data?.rt?.logoUrl ?? undefined}
+      image={data?.rt?.bannerUrl ?? undefined}
       action={
         <SharePhotoDownloadAction
           label={t('shell.download')}

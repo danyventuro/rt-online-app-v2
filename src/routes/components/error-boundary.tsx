@@ -42,8 +42,10 @@ export function ErrorBoundary() {
 
       <div className={errorBoundaryClasses.root}>
         <div className={errorBoundaryClasses.container}>
-          {renderErrorMessage(error)}
+          {renderErrorMessage(error, isChunkError)}
           {isChunkError && (
+            // Self-contained button string: ErrorBoundary sits at root router level outside
+            // I18nProvider to guarantee resilience when providers fail to mount.
             <button
               type="button"
               onClick={() => {
@@ -85,7 +87,19 @@ function parseStackTrace(stack?: string) {
   };
 }
 
-function renderErrorMessage(error: any) {
+function renderErrorMessage(error: any, isChunkError?: boolean) {
+  if (isChunkError) {
+    return (
+      <>
+        <h1 className={errorBoundaryClasses.title}>Gagal Memuat Halaman</h1>
+        <p className={errorBoundaryClasses.message}>
+          Koneksi internet terganggu atau modul aplikasi telah diperbarui. Silakan tekan tombol di
+          bawah untuk memuat ulang.
+        </p>
+      </>
+    );
+  }
+
   if (isRouteErrorResponse(error)) {
     return (
       <>
