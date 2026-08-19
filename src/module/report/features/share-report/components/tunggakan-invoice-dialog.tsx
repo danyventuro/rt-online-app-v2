@@ -241,9 +241,9 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 // Satu baris per bulan tunggakan: warga cocokkan tiap tagihan dengan bulan
 // persis, bukan rentang gabungan yang menyembunyikan bulan mana saja isinya.
 
-type DuesRow = { label: string; note?: string; amount: number };
+type DuesRow = { label: string; amount: number };
 
-function groupMonthRuns(months: { month: string; amount: number }[], t: Translate): DuesRow[] {
+function buildMonthlyRows(months: { month: string; amount: number }[], t: Translate): DuesRow[] {
   const sorted = [...months].sort((a, b) => a.month.localeCompare(b.month));
   return sorted.map(({ month, amount }) => ({
     label: t('tunggakan.detail.monthlyItem', { month: dayjs(`${month}-01`).format('MMM YYYY') }),
@@ -271,7 +271,7 @@ function buildDuesRows(warga: TunggakanWarga, period: string, t: Translate): Due
     monthly.length === warga.monthlyDetails.length &&
     monthly.reduce((sum, row) => sum + row.amount, 0) === warga.monthlyAmount
   ) {
-    return groupMonthRuns(monthly, t);
+    return buildMonthlyRows(monthly, t);
   }
 
   // 2. Turunan dari jangkar `lastPaymentMonth`: bulan setelah pembayaran terakhir sampai
@@ -285,7 +285,7 @@ function buildDuesRows(warga: TunggakanWarga, period: string, t: Translate): Due
 
     if (count > 0 && warga.monthlyAmount % count === 0) {
       const rate = warga.monthlyAmount / count;
-      return groupMonthRuns(
+      return buildMonthlyRows(
         Array.from({ length: count }, (_, index) => ({
           month: start.add(index, 'month').format('YYYY-MM'),
           amount: rate,
@@ -703,17 +703,10 @@ function DetailSection({ rows }: { rows: DuesRow[] }) {
               borderColor: 'divider',
             }}
           >
-            {/* Tarif per bulan jadi sub-baris, bukan kolom sendiri: dia keterangan cara
-                subtotal di kanan terbentuk, bukan angka yang ikut dijumlah. */}
             <Box sx={{ minWidth: 0 }}>
               <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
                 {row.label}
               </Typography>
-              {row.note ? (
-                <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
-                  {row.note}
-                </Typography>
-              ) : null}
             </Box>
             <Typography variant="subtitle2" sx={AMOUNT_SX}>
               {fRupiah(row.amount)}

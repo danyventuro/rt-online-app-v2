@@ -13,7 +13,8 @@ import GlobalStyles from '@mui/material/GlobalStyles';
 // (sessionStorage guard, not a counter — a second failure after a fresh
 // reload means something else is wrong, not staleness, so it should show
 // the real error instead of looping).
-const CHUNK_ERROR_RE = /Failed to fetch dynamically imported module|Importing a module script failed/;
+const CHUNK_ERROR_RE =
+  /Failed to fetch dynamically imported module|Importing a module script failed/;
 const RELOAD_GUARD_KEY = 'rtonline.chunk-reload-attempted';
 
 function isChunkLoadError(error: unknown): error is Error {
@@ -23,22 +24,48 @@ function isChunkLoadError(error: unknown): error is Error {
 export function ErrorBoundary() {
   const error = useRouteError();
   const isChunkError = isChunkLoadError(error);
+  const alreadyAttempted =
+    typeof window !== 'undefined' && Boolean(sessionStorage.getItem(RELOAD_GUARD_KEY));
 
   useEffect(() => {
     if (!isChunkError) return;
-    if (sessionStorage.getItem(RELOAD_GUARD_KEY)) return; // already tried once this session, don't loop
+    if (alreadyAttempted) return; // already tried once this session, don't loop
     sessionStorage.setItem(RELOAD_GUARD_KEY, '1');
     window.location.reload();
-  }, [isChunkError]);
+  }, [isChunkError, alreadyAttempted]);
 
-  if (isChunkError) return null; // reloading — nothing worth painting
+  if (isChunkError && !alreadyAttempted) return null; // reloading — nothing worth painting
 
   return (
     <>
       {inputGlobalStyles()}
 
       <div className={errorBoundaryClasses.root}>
-        <div className={errorBoundaryClasses.container}>{renderErrorMessage(error)}</div>
+        <div className={errorBoundaryClasses.container}>
+          {renderErrorMessage(error)}
+          {isChunkError && (
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.removeItem(RELOAD_GUARD_KEY);
+                window.location.reload();
+              }}
+              style={{
+                marginTop: 16,
+                padding: '8px 16px',
+                borderRadius: 6,
+                backgroundColor: 'var(--info-color)',
+                color: '#000',
+                border: 'none',
+                cursor: 'pointer',
+                fontWeight: 'bold',
+                alignSelf: 'flex-start',
+              }}
+            >
+              Muat Ulang Halaman
+            </button>
+          )}
+        </div>
       </div>
     </>
   );

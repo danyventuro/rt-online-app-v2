@@ -33,9 +33,9 @@ import {
 // a name that stops matching must fail loudly in review, not silently map to
 // 0/null. Change the contract doc first, then both sides.
 //
-// Fields the BE does not send yet (contract §2.2, gaps G4/G5) are read here
+// Fields the BE does not send yet (contract § 2.2, gaps G4/G5) are read here
 // anyway so they light up without an FE change once the BE ships them:
-// `iuran_isidentil`, `foto`, `pembayaran_terakhir`.
+// `iuran_isidentil`, `foto`, `pembayaran_terakhir`, `rt.bannerUrl`.
 // ----------------------------------------------------------------------
 
 // A share page falls back to the bundled demo data whenever there is no report
@@ -88,7 +88,13 @@ function mapRt(raw: unknown): ShareRt | null {
   // beranda already shows via RtProfile.bannerUrl. logoUrl carries it here so
   // laporan-keuangan/tunggakan/warga show the same banner instead of always
   // falling back to the generic static background image.
-  return { name, logoUrl: toStr(raw.bannerUrl), housingName, address };
+  const bannerUrl =
+    toStr(raw.bannerUrl) ??
+    toStr(raw.banner_url) ??
+    toStr(raw.profil_banner_url) ??
+    toStr(raw.logo_url) ??
+    toStr(raw.logoUrl);
+  return { name, logoUrl: bannerUrl, housingName, address };
 }
 
 const MONTH_ABBREV_ID: Record<string, number> = {

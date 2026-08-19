@@ -27,6 +27,10 @@ type AppProps = {
 export default function App({ children }: AppProps) {
   useScrollToTop();
 
+  useEffect(() => {
+    sessionStorage.removeItem('rtonline.chunk-reload-attempted');
+  }, []);
+
   return (
     <I18nProvider>
       <AuthProvider>
