@@ -5,6 +5,7 @@ export type ShareRt = {
   /** e.g. "RT 02 RW 01" */
   name: string;
   logoUrl: string | null;
+  bannerUrl?: string | null;
   /** e.g. "RT VENTURO" */
   housingName?: string | null;
   /** e.g. "Jl. Melati No. 123, Kota Malang" */

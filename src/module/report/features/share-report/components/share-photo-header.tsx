@@ -49,7 +49,7 @@ export function SharePhotoHeader({
         sx={{
           position: 'absolute',
           inset: 0,
-          backgroundImage: `url(${image})`,
+          backgroundImage: `url("${image.replace(/["\\\\]/g, '\\$&')}")`,
           backgroundSize: 'cover',
           backgroundPosition: { xs: '54% center', sm: 'center' },
         }}

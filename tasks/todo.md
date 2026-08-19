@@ -30,6 +30,20 @@
 - Nama dan nominal Bank BCA tidak dirender di disclosure Saldo Kas Awal/Akhir; total laporan tetap mengikuti backend.
 - Prettier, ESLint terarah, `npm run build`, dan `git diff --check` lulus.
 
+# Review PR #15
+
+- [x] Identifikasi draft PR terbaru dan diff terhadap `staging`.
+- [x] Tinjau standar proyek dan kesesuaian perilaku PR.
+- [x] Tambahkan hasil review pada PR.
+- [x] Tinjau ulang PR pada commit terbaru.
+
+## Review
+
+- Meminta perbaikan untuk error preload kedua yang masih dibungkam dan impor relatif yang melanggar konvensi alias `src/...`.
+- ESLint untuk seluruh berkas PR lulus; pemeriksaan Prettier masih gagal pada empat berkas yang diubah.
+- Perubahan banner bergantung pada PR BE #19, yang memperbarui kontrak `rt.bannerUrl` dan masih berupa draft.
+- Review ulang memastikan belum ada commit baru; dua temuan sebelumnya tetap terbuka.
+
 # Filter pencarian dan blok halaman Iuran
 
 - [x] Telusuri toolbar, state pencarian, dan sumber data blok.

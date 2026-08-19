@@ -44,8 +44,8 @@ export function ShareAuthGate({ onEnter }: { onEnter: (profile: RtProfile) => vo
       const profile = await loginRtProfile(password.trim());
       setActiveRt(profile);
       onEnter(profile);
-    } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : t('gate.invalidPassword'));
+    } catch {
+      setError(t('gate.invalidPassword'));
       setSubmitting(false);
     }
   };
@@ -53,11 +53,7 @@ export function ShareAuthGate({ onEnter }: { onEnter: (profile: RtProfile) => vo
   const hero = <SharePhotoHeader title="" />;
 
   return (
-    <ShareReportShell
-      title={shareRtFallback.housingName}
-      hero={hero}
-      nav={false}
-    >
+    <ShareReportShell title={shareRtFallback.housingName} hero={hero} nav={false}>
       <Box sx={{ mt: SHARE_HERO_OVERLAP_MT, position: 'relative', zIndex: 1 }}>
         <ShareReportMessage
           icon="lock"
