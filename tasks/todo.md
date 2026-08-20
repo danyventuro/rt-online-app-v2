@@ -74,3 +74,18 @@
 - Nilai API tetap menjadi sumber utama setelah laporan selesai dimuat, sehingga perubahan sheet berikutnya tetap tercermin pada halaman laporan.
 - Referensi identitas demo Bumi Bertakwa/RT 004/08 tidak lagi tersisa di modul share report.
 - Prettier, ESLint terarah, `npm run build`, dan `git diff --check` lulus.
+
+# RO-1910: nama profil RT kosong
+
+- [x] Telusuri alur login, redirect slug, dan pemetaan profil RT.
+- [x] Konfirmasi nama fallback produksi adalah `Bug App`.
+- [x] Samakan validasi dan fallback pada login serta lookup slug.
+- [x] Jalankan Prettier, ESLint, build, dan tinjau diff.
+- [x] Push branch RO-1910 dan buat PR pengganti ke `staging`.
+
+## Review
+
+- Login dan lookup slug kini hanya mewajibkan `id`; `nama` kosong dipetakan konsisten ke `Bug App`.
+- Prettier, ESLint terarah, `git diff --check`, dan `yarn build` lulus.
+- Repo belum memiliki test runner; kasus regresi tetap dicatat sebagai tindak lanjut non-blocking.
+- Draft PR pengganti dibuat sebagai PR #18 dari `fix/ro-1910-login-empty-profile` ke `staging`.

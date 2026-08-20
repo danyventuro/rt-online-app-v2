@@ -282,14 +282,16 @@ export async function getLaporanTunggakan(
 // RT Profile by slug — /:slug/beranda deep link (RTOnline-Express /api/rt-profile/by-slug).
 // No share_token involved; the slug itself identifies the RT row.
 
+const EMPTY_RT_PROFILE_NAME = 'Bug App';
+
 function mapRtProfile(raw: unknown, slug: string): RtProfile | null {
   if (!isObj(raw)) return null;
   const id = typeof raw.id === 'number' ? raw.id : null;
   const nama = toStr(raw.nama);
-  if (id === null || !nama) return null;
+  if (id === null) return null;
   return {
     id,
-    nama,
+    nama: nama ?? EMPTY_RT_PROFILE_NAME,
     alamat: toStr(raw.alamat),
     bannerUrl: toStr(raw.bannerUrl),
     waAdmin: toStr(raw.waAdmin),
@@ -349,11 +351,11 @@ export async function loginRtProfile(password: string): Promise<RtProfile> {
   const nama = toStr(root.nama);
   // Non-user-facing diagnostic message for error logs; share-gate.tsx presents
   // the localized t('gate.invalidPassword') to visitors on login failure.
-  if (id === null || !nama) throw new Error('rt-profile login: invalid response payload');
+  if (id === null) throw new Error('rt-profile login: invalid response payload');
 
   return {
     id,
-    nama,
+    nama: nama ?? EMPTY_RT_PROFILE_NAME,
     alamat: toStr(root.alamat),
     bannerUrl: toStr(root.bannerUrl),
     waAdmin: toStr(root.waAdmin),
