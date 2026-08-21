@@ -15,8 +15,8 @@ import { Iconify } from 'src/shared/ui/iconify';
 
 import { loginRtProfile } from '../api';
 import { shareRtFallback } from '../data/beranda';
-import { setActiveRt } from '../hooks/use-active-rt';
 import { SharePhotoHeader } from './share-photo-header';
+import { setActiveRt, markShareUnlocked } from '../hooks/use-active-rt';
 import { ShareReportShell, ShareReportMessage, SHARE_HERO_OVERLAP_MT } from './share-report-shell';
 
 // ----------------------------------------------------------------------
@@ -27,6 +27,11 @@ import { ShareReportShell, ShareReportMessage, SHARE_HERO_OVERLAP_MT } from './s
 // saja (state di share routes, refresh = gembok lagi). Sengaja tidak
 // bercabang pada `authenticated`: mode local data auto sign-in, jadi gate
 // berbasis auth tidak akan pernah kelihatan.
+//
+// Login sukses juga menandai flag sesi tab (markShareUnlocked) supaya
+// refresh halaman ber-gate tidak melempar balik ke /login — flag ini TIDAK
+// ditulis oleh jalur slug publik, jadi link /:slug/beranda tetap tidak bisa
+// membuka halaman lain.
 
 export function ShareAuthGate({ onEnter }: { onEnter: (profile: RtProfile) => void }) {
   const { t } = useTranslate('share-report');
@@ -42,6 +47,7 @@ export function ShareAuthGate({ onEnter }: { onEnter: (profile: RtProfile) => vo
     setError(null);
     try {
       const profile = await loginRtProfile(password.trim());
+      markShareUnlocked(profile);
       setActiveRt(profile);
       onEnter(profile);
     } catch {

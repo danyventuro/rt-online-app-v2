@@ -89,3 +89,18 @@
 - Prettier, ESLint terarah, `git diff --check`, dan `yarn build` lulus.
 - Repo belum memiliki test runner; kasus regresi tetap dicatat sebagai tindak lanjut non-blocking.
 - Draft PR pengganti dibuat sebagai PR #18 dari `fix/ro-1910-login-empty-profile` ke `staging`.
+
+# Sinkronisasi folder utama dengan staging
+
+- [x] Audit folder utama, worktree RO-1910, Git index, dan referensi staging secara read-only.
+- [x] Tentukan `venturo/staging` sebagai sumber terbaru tanpa menghilangkan perubahan lokal.
+- [x] Amankan perubahan lokal dan sinkronkan folder utama ke `venturo/staging`.
+- [x] Terapkan kembali perubahan lokal dan selesaikan overlap tanpa kehilangan data.
+- [x] Verifikasi branch, status, diff, dan build.
+
+## Review
+
+- Folder utama sekarang memakai branch `staging` pada commit `0e69a0e`, sama persis dengan `venturo/staging`.
+- Sembilan perubahan source lokal kembali identik dengan snapshot sebelum sinkronisasi; isi lokal dan staging pada `tasks/` sama-sama dipertahankan.
+- Temporary stash dihapus setelah pemulihan diverifikasi; seluruh isi tetap tersedia di working tree.
+- `git diff --check`, ESLint, dan `yarn build` lulus. Prettier global tetap gagal pada 473 file baseline yang tidak disentuh massal.

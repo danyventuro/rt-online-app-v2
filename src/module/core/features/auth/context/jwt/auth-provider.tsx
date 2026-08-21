@@ -3,9 +3,9 @@ import type { AuthState, SignInParams, SignUpParams, AuthContextValue } from '..
 import { useRef, useMemo, useState, useEffect, useCallback } from 'react';
 
 import { CONFIG } from 'src/shared/config';
-import { configureAxiosAuth } from 'src/shared/lib/axios';
 import { getGoogleIdToken } from 'src/shared/lib/firebase';
 import { invalidateAllCompanyCaches } from 'src/shared/lib/cache-registry';
+import { configureAxiosAuth, refreshTokensDeduped } from 'src/shared/lib/axios';
 
 import * as authApi from '../../api';
 import { AuthContext } from '../auth-context';
@@ -37,10 +37,36 @@ const INITIAL_STATE: AuthState = {
 
 const MAX_SESSION_CHECK_RETRIES = 3;
 const SESSION_CHECK_RETRY_DELAY_MS = 1500;
+const REFRESH_RETRY_DELAY_MS = 1000;
+const MAX_REFRESH_RETRIES = 2;
 
 export function AuthProvider({ children }: Props) {
   const [state, setState] = useState<AuthState>(INITIAL_STATE);
   const retryCountRef = useRef(0);
+  // Counter retry khusus 401/403 — terpisah dari retryCountRef (transien)
+  // supaya urutan error campuran tidak saling memakan jatah retry.
+  const authRetryRef = useRef(0);
+  // Handle semua setTimeout retry; dibersihkan saat provider unmount supaya
+  // tidak ada setState/clearTokens pada komponen yang sudah lepas (HMR).
+  const retryTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // Selalu menunjuk checkUserSession terbaru; diisi setelah definisinya di bawah.
+  const sessionCheckRef = useRef<() => void>(() => {});
+
+  const scheduleSessionRetry = useCallback((delayMs: number) => {
+    const id = setTimeout(() => {
+      retryTimersRef.current = retryTimersRef.current.filter((timer) => timer !== id);
+      sessionCheckRef.current();
+    }, delayMs);
+    retryTimersRef.current.push(id);
+  }, []);
+
+  useEffect(
+    () => () => {
+      retryTimersRef.current.forEach(clearTimeout);
+      retryTimersRef.current = [];
+    },
+    []
+  );
 
   const applySignOut = useCallback(() => {
     clearTokens();
@@ -63,6 +89,8 @@ export function AuthProvider({ children }: Props) {
       return null;
     }
   }, []);
+
+  const refreshRetryRef = useRef(0);
 
   const checkUserSession = useCallback(async () => {
     const accessToken = getAccessToken();
@@ -96,12 +124,34 @@ export function AuthProvider({ children }: Props) {
           applySignOut();
           return;
         }
-        const tokens = await authApi.refreshTokens(refreshToken);
-        setTokens(tokens.access_token, tokens.refresh_token);
+        try {
+          // Lewat jalur dedup yang sama dengan interceptor 401 — refresh
+          // paralel dengan rotasi one-time-use bikin sesi mati saat refresh.
+          const tokens = await refreshTokensDeduped();
+          setTokens(tokens.access_token, tokens.refresh_token);
+          refreshRetryRef.current = 0;
+        } catch (refreshError) {
+          const refreshStatus = (refreshError as { status?: number }).status;
+          // Retry refresh on transient errors (non-401) up to MAX_REFRESH_RETRIES
+          if (
+            refreshStatus !== 401 &&
+            refreshStatus !== 403 &&
+            refreshRetryRef.current < MAX_REFRESH_RETRIES
+          ) {
+            refreshRetryRef.current += 1;
+            scheduleSessionRetry(REFRESH_RETRY_DELAY_MS * refreshRetryRef.current);
+            return;
+          }
+          applySignOut();
+          return;
+        }
       }
 
       const me = await authApi.getMe();
+      // Sesi terkonfirmasi — reset kedua counter retry supaya siklus error
+      // berikutnya (mis. token expired lagi besok) dapat jatah retry penuh.
       retryCountRef.current = 0;
+      authRetryRef.current = 0;
 
       if (!me.company) {
         const targetCompanyId = await resolveActiveCompanyId();
@@ -146,12 +196,19 @@ export function AuthProvider({ children }: Props) {
       console.error('[auth] session check failed:', error);
       const status = (error as { status?: number }).status;
       if (status === 401 || status === 403) {
+        // Retry once on 401/403 — the token may have been refreshed by a
+        // concurrent interceptor between the failed getMe() and here.
+        if (authRetryRef.current < 1) {
+          authRetryRef.current += 1;
+          scheduleSessionRetry(SESSION_CHECK_RETRY_DELAY_MS);
+          return;
+        }
         applySignOut();
       } else if (retryCountRef.current < MAX_SESSION_CHECK_RETRIES) {
         // Transient error (network/server hiccup) — keep tokens and retry
         // instead of forcing a logout on a refresh blip.
         retryCountRef.current += 1;
-        setTimeout(checkUserSession, SESSION_CHECK_RETRY_DELAY_MS);
+        scheduleSessionRetry(SESSION_CHECK_RETRY_DELAY_MS);
       } else {
         // Gave up after 3 tries — tokens are untouched (not a real logout),
         // but we can't confirm the session either. AuthGuard reads this to
@@ -160,7 +217,9 @@ export function AuthProvider({ children }: Props) {
         setState((prev) => ({ ...prev, loading: false, sessionCheckFailed: true }));
       }
     }
-  }, [applySignOut, resolveActiveCompanyId]);
+  }, [applySignOut, resolveActiveCompanyId, scheduleSessionRetry]);
+
+  sessionCheckRef.current = checkUserSession;
 
   useEffect(() => {
     configureAxiosAuth({

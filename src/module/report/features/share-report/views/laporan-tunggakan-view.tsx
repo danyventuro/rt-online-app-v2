@@ -31,6 +31,7 @@ import { FitAmount } from '../components/fit-amount';
 import { WargaIdentity } from '../components/warga-identity';
 import { useShareTunggakan } from '../hooks/use-share-tunggakan';
 import { ShareReportIcon } from '../components/share-report-icon';
+import { useShareRtIdentity } from '../hooks/use-share-rt-identity';
 import { TunggakanInvoiceDialog } from '../components/tunggakan-invoice-dialog';
 import { ShareReportSkeleton as Skeleton } from '../components/share-report-skeleton';
 import {
@@ -540,11 +541,12 @@ export function LaporanTunggakanView({ token }: Props) {
     );
   };
 
-  const heading = shareRtHeading(data?.rt);
+  const rtIdentity = useShareRtIdentity(data?.rt);
+  const heading = shareRtHeading(rtIdentity);
   const hero = (
     <SharePhotoHeader
       {...heading}
-      image={data?.rt?.bannerUrl ?? undefined}
+      image={rtIdentity?.bannerUrl ?? undefined}
       action={
         <SharePhotoDownloadAction
           label={t('shell.download')}

@@ -38,6 +38,9 @@
   "shell": {
     "download": "Unduh PDF",
     "share": "Bagikan",
+    "copyLink": "Salin Link",
+    "shareWhatsApp": "Bagikan ke WhatsApp",
+    "shareMore": "Bagikan ke lainnya",
     "linkCopied": "Tautan laporan disalin",
     "linkCopyFailed": "Tautan gagal disalin. Salin manual dari kolom alamat browser.",
     "sharedVia": "Laporan ini dibagikan oleh pengurus RT melalui aplikasi RT Online.",

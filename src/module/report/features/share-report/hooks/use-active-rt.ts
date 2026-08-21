@@ -9,10 +9,14 @@ import { useState, useEffect, useCallback } from 'react';
 // bottom nav so they don't fetch/show RT id=1's data under a different RT's
 // session. sessionStorage (not React context): the gate and the pages it
 // unlocks are separate route subtrees, no shared provider between them today,
-// and "per-tab, gone on close" matches the gate's own "refresh = locked
-// again" behavior.
+// and "per-tab, gone on close" matches the gate's own per-tab behavior.
+//
+// PENTING: activeRt BUKAN penanda "lolos gate" — jalur slug publik menulisnya
+// tanpa password. Penanda buka-gate ada di isShareUnlocked()/markShareUnlocked()
+// di bawah, dan cuma ditulis oleh share-gate.tsx setelah login sukses.
 
 const KEY = 'rtonline.active_rt';
+const UNLOCK_KEY = 'rtonline.share_unlocked';
 // sessionStorage's own 'storage' event only fires in OTHER tabs — a sibling
 // component mounted in the SAME tab (e.g. ShareBottomNav sitting next to
 // ShareHomeView, which writes activeRt asynchronously after its own slug
@@ -36,6 +40,29 @@ export function setActiveRt(profile: RtProfile): void {
   } catch {
     // Private browsing / storage disabled — session just won't remember
     // across pages; pages default to "assume id=1" (see useActiveRt callers).
+  }
+}
+
+// Penanda "sesi tab ini sudah lolos gate password". Dipisah dari activeRt
+// supaya link slug publik (yang menulis activeRt tanpa password) tidak ikut
+// membuka halaman ber-gate (warga/tunggakan/keuangan). Nilainya adalah id RT
+// yang diautentikasi — begitu activeRt pindah ke RT lain (buka link slug RT
+// lain), unlock otomatis batal dan gate mengunci lagi untuk RT itu.
+export function isShareUnlocked(): boolean {
+  try {
+    const unlockedId = sessionStorage.getItem(UNLOCK_KEY);
+    const active = getActiveRt();
+    return unlockedId !== null && active !== null && unlockedId === String(active.id);
+  } catch {
+    return false;
+  }
+}
+
+export function markShareUnlocked(profile: RtProfile): void {
+  try {
+    sessionStorage.setItem(UNLOCK_KEY, String(profile.id));
+  } catch {
+    // Storage disabled — gate kembali terkunci tiap refresh; perilaku aman.
   }
 }
 

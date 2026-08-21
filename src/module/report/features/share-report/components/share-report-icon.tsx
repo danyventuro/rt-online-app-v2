@@ -54,6 +54,9 @@ const ICONS = {
     linear: 'solar:close-circle-linear',
     bold: 'solar:close-circle-bold',
   },
+  // Menu share beranda: link bundel eva + WhatsApp mdi (ditambah ke icon-sets).
+  link: { linear: 'eva:link-2-fill', bold: 'eva:link-2-fill' },
+  whatsapp: { linear: 'mdi:whatsapp', bold: 'mdi:whatsapp' },
 } as const satisfies Record<
   string,
   {
