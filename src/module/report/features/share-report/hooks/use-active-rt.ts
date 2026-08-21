@@ -45,18 +45,22 @@ export function setActiveRt(profile: RtProfile): void {
 
 // Penanda "sesi tab ini sudah lolos gate password". Dipisah dari activeRt
 // supaya link slug publik (yang menulis activeRt tanpa password) tidak ikut
-// membuka halaman ber-gate (warga/tunggakan/keuangan).
+// membuka halaman ber-gate (warga/tunggakan/keuangan). Nilainya adalah id RT
+// yang diautentikasi — begitu activeRt pindah ke RT lain (buka link slug RT
+// lain), unlock otomatis batal dan gate mengunci lagi untuk RT itu.
 export function isShareUnlocked(): boolean {
   try {
-    return sessionStorage.getItem(UNLOCK_KEY) === '1';
+    const unlockedId = sessionStorage.getItem(UNLOCK_KEY);
+    const active = getActiveRt();
+    return unlockedId !== null && active !== null && unlockedId === String(active.id);
   } catch {
     return false;
   }
 }
 
-export function markShareUnlocked(): void {
+export function markShareUnlocked(profile: RtProfile): void {
   try {
-    sessionStorage.setItem(UNLOCK_KEY, '1');
+    sessionStorage.setItem(UNLOCK_KEY, String(profile.id));
   } catch {
     // Storage disabled — gate kembali terkunci tiap refresh; perilaku aman.
   }

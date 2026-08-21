@@ -55,10 +55,13 @@ function SuspenseOutlet() {
   // Gate punya URL sendiri (/login) supaya alamat yang dibuka warga selalu
   // menunjukkan halaman yang benar-benar dibuka, bukan /beranda dipakai-ulang
   // buat konten apa pun. Flag buka-gate tersimpan di sessionStorage
-  // (isShareUnlocked) supaya refresh tidak mengunci ulang sesi yang sudah
-  // login password — flag ini cuma ditulis share-gate setelah login sukses,
-  // jadi link slug publik (yang cuma menulis activeRt) tetap tidak membuka.
-  const [revealed, setRevealed] = useState(() => isShareUnlocked());
+  // (isShareUnlocked, terikat ke id RT yang login) supaya refresh tidak
+  // mengunci ulang sesi yang sudah login password. Nilainya DINAMIS tiap
+  // render: begitu activeRt pindah RT lain lewat link slug publik, unlock
+  // batal dan halaman ber-gate mengunci lagi. `entered` cuma fallback in-memory
+  // untuk private browsing yang menolak sessionStorage.
+  const [entered, setEntered] = useState(false);
+  const revealed = entered || isShareUnlocked();
   const isLoginPath = pathname === paths.share.login;
   // /:slug/beranda is a direct, intentionally shareable link — the slug isn't
   // a secret (unlike the RT password), so it skips the gate entirely.
@@ -88,10 +91,11 @@ function SuspenseOutlet() {
       <ShareAuthGate
         onEnter={(profile) => {
           // Gate kelar buat login RT manapun — tanpa ini, RT ke-bounce balik
-          // ke /login begitu buka /laporan-keuangan dkk (gate di baris 70 gak
+          // ke /login begitu buka /laporan-keuangan dkk (gate di atas gak
           // tahu bedanya "belum pernah login" vs "sudah login RT lain"),
-          // kelihatan kayak logout tiba-tiba padahal bukan.
-          setRevealed(true);
+          // kelihatan kayak logout tiba-tiba padahal bukan. markShareUnlocked
+          // sudah dipanggil gate; state ini fallback bila storage nonaktif.
+          setEntered(true);
           // Data laporan/tunggakan/warga sekarang beneran per RT (lewat
           // activeRt.sheetId, useActiveRt sudah nyimpen profile ini) — jadi
           // `next` (deep link ke laporan-keuangan dst dari share sebelumnya)

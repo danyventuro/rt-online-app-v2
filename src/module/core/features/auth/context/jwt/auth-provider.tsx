@@ -148,7 +148,10 @@ export function AuthProvider({ children }: Props) {
       }
 
       const me = await authApi.getMe();
+      // Sesi terkonfirmasi — reset kedua counter retry supaya siklus error
+      // berikutnya (mis. token expired lagi besok) dapat jatah retry penuh.
       retryCountRef.current = 0;
+      authRetryRef.current = 0;
 
       if (!me.company) {
         const targetCompanyId = await resolveActiveCompanyId();
