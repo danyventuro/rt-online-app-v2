@@ -8,15 +8,21 @@ import type { TranslationKeyInfo } from '../types';
 
 // ponytail: glob path relatif (bukan absolute '/src/...') — Vite dev di Windows
 // mangle absolute glob jadi '../../../d:/...' dan gagal resolve. Relatif aman.
-const idBundles = import.meta.glob<Record<string, unknown>>('../../../../../locales/langs/id/*.json', {
-  eager: true,
-  import: 'default',
-});
+const idBundles = import.meta.glob<Record<string, unknown>>(
+  '../../../../../locales/langs/id/*.json',
+  {
+    eager: true,
+    import: 'default',
+  }
+);
 
-const enBundles = import.meta.glob<Record<string, unknown>>('../../../../../locales/langs/en/*.json', {
-  eager: true,
-  import: 'default',
-});
+const enBundles = import.meta.glob<Record<string, unknown>>(
+  '../../../../../locales/langs/en/*.json',
+  {
+    eager: true,
+    import: 'default',
+  }
+);
 
 function namespaceOf(filePath: string): string {
   // '/src/locales/langs/id/contacts.json' -> 'contacts'

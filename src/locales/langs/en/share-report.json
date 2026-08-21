@@ -1,4 +1,4 @@
-{
+﻿{
   "navigation": {
     "label": "Main navigation",
     "home": "Home",
@@ -37,6 +37,9 @@
   },
   "shell": {
     "download": "Download PDF",
+    "copyLink": "Copy Link",
+    "shareWhatsApp": "Share to WhatsApp",
+    "shareMore": "Share via more apps",
     "share": "Share",
     "linkCopied": "Report link copied",
     "linkCopyFailed": "Couldn't copy the link. Copy it from your browser's address bar instead.",
@@ -140,8 +143,8 @@
   "gate": {
     "title": "Sign in to view the report",
     "subtitle": "To protect residents' data, enter the password shared by the RT board.",
-    "passwordLabel": "Password",
-    "passwordPlaceholder": "Enter password",
+    "passwordLabel": "RT Account",
+    "passwordPlaceholder": "Enter RT account",
     "submit": "Enter",
     "showPassword": "Show password",
     "hidePassword": "Hide password",

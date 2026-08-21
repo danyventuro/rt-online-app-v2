@@ -26,7 +26,11 @@ export function useShareRtProfile(slug: string | null) {
     setState((prev) => ({ ...prev, loading: true, error: null }));
     try {
       const data = await getRtProfileBySlug(slug);
-      setState({ data, loading: false, error: data ? null : i18n.t('share-report:errors.loadData') });
+      setState({
+        data,
+        loading: false,
+        error: data ? null : i18n.t('share-report:errors.loadData'),
+      });
     } catch (err) {
       setState({
         data: null,

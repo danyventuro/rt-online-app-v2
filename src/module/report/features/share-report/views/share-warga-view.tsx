@@ -16,6 +16,7 @@ import { useTranslate } from 'src/locales';
 import { Label } from 'src/shared/ui/label';
 
 import { useShareTunggakan } from '../hooks/use-share-tunggakan';
+import { useShareRtIdentity } from '../hooks/use-share-rt-identity';
 import {
   ShareReportMotionItem,
   shareReportMotionItemVariants,
@@ -59,11 +60,12 @@ export function ShareWargaView({ token }: Props) {
   const shown =
     selected === ALL_TAB ? wargaAll : (bloks.find((b) => b.code === selected)?.items ?? wargaAll);
 
-  const heading = shareRtHeading(data?.rt);
+  const rtIdentity = useShareRtIdentity(data?.rt);
+  const heading = shareRtHeading(rtIdentity);
   const hero = (
     <SharePhotoHeader
       {...heading}
-      image={data?.rt?.bannerUrl ?? undefined}
+      image={rtIdentity?.bannerUrl ?? undefined}
       action={
         <SharePhotoDownloadAction
           label={t('shell.download')}

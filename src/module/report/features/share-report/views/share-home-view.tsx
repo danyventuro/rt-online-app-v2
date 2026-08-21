@@ -3,18 +3,22 @@ import type { ShareRt, TunggakanTrendPoint, LaporanTunggakanData } from '../type
 import dayjs from 'dayjs';
 import { varAlpha } from 'minimal-shared/utils';
 import { m, useReducedMotion } from 'framer-motion';
-import { useMemo, useState, useEffect } from 'react';
+import { useRef, useMemo, useState, useEffect } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
+import Menu from '@mui/material/Menu';
 import Stack from '@mui/material/Stack';
 import Divider from '@mui/material/Divider';
+import MenuItem from '@mui/material/MenuItem';
 import { useTheme } from '@mui/material/styles';
 import ButtonBase from '@mui/material/ButtonBase';
 import IconButton from '@mui/material/IconButton';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 import { LineChart } from '@mui/x-charts/LineChart';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
@@ -35,6 +39,7 @@ import { peraturan, berandaSummary } from '../data/beranda';
 import { useShareTunggakan } from '../hooks/use-share-tunggakan';
 import { useShareRtProfile } from '../hooks/use-share-rt-profile';
 import { ShareReportIcon } from '../components/share-report-icon';
+import { useShareRtIdentity } from '../hooks/use-share-rt-identity';
 import { useShareLaporanKeuangan } from '../hooks/use-share-laporan-keuangan';
 import { shareReportMotionItemVariants } from '../components/share-report-motion';
 import { shareRtHeading, SharePhotoHeader } from '../components/share-photo-header';
@@ -169,10 +174,28 @@ export function ShareHomeView() {
 
   // Warga directory pakai laporan tunggakan (bukan laporan keuangan) — jumlah
   // warga dihitung sama seperti ShareWargaView: total item di semua blok.
-  // Sengaja menunggu laporan keuangan selesai dulu, bukan fetch paralel: dua
-  // share endpoint BE yang dipanggil bersamaan pernah saling menggantung
-  // (concurrent Google Sheets read tanpa cache Redis di lokal).
-  const tunggakanParams = financialsReady && token && !loading ? { token } : null;
+  // Fetch paralel dengan stagger 200ms: dua share endpoint BE yang dipanggil
+  // bersamaan pernah saling menggantung (concurrent Google Sheets read tanpa
+  // cache Redis di lokal), jadi tunggakan ditunda sedikit agar tidak tabrakan.
+  const tunggakanReadyRef = useRef(false);
+  const [tunggakanReady, setTunggakanReady] = useState(false);
+  useEffect(() => {
+    if (financialsReady && token) {
+      if (tunggakanReadyRef.current) {
+        setTunggakanReady(true);
+        return undefined;
+      }
+      tunggakanReadyRef.current = true;
+      const timer = setTimeout(() => setTunggakanReady(true), 200);
+      return () => {
+        clearTimeout(timer);
+      };
+    }
+    tunggakanReadyRef.current = false;
+    setTunggakanReady(false);
+    return undefined;
+  }, [financialsReady, token]);
+  const tunggakanParams = tunggakanReady && token ? { token } : null;
   const {
     data: tunggakan,
     loading: wargaLoading,
@@ -203,7 +226,7 @@ export function ShareHomeView() {
   // rt_state punya "nama" identitas RT (mis. "RT 02 RW 01"), bukan nama
   // perumahan terpisah kayak kontrak laporan keuangan — jadi keduanya diisi
   // nilai yang sama di sini, itu satu-satunya field yang ada.
-  const heroRt: ShareRt | null = isSlugMode
+  const baseHeroRt: ShareRt | null = isSlugMode
     ? slugProfile
       ? {
           name: slugProfile.nama,
@@ -214,36 +237,51 @@ export function ShareHomeView() {
         }
       : null
     : (keuangan?.rt ?? null);
-  const heroImage = isSlugMode
-    ? (slugProfile?.bannerUrl ?? undefined)
-    : (keuangan?.rt?.bannerUrl ?? undefined);
+  // Profil sesi (rt_state via login/slug) menang di atas data laporan — satu
+  // sumber identitas untuk semua halaman share (nama Title Case + banner DB).
+  const heroRt = useShareRtIdentity(baseHeroRt);
+  const heroImage = heroRt?.bannerUrl ?? undefined;
   const rtName = isSlugMode
     ? (slugProfile?.nama ?? berandaSummary.rtName)
     : (keuangan?.rt?.name ?? berandaSummary.rtName);
 
-  // Tanpa navigator.share (desktop) link cuma disalin — diam-diam. Warga tidak
-  // punya cara tahu tombolnya jalan, jadi hasilnya selalu dikabari.
-  //
-  // text & url SENGAJA digabung jadi satu field (bukan dikirim terpisah ke
-  // navigator.share). Kalau dikirim terpisah, banyak target share (termasuk
-  // WhatsApp di Android) cuma nampilin salah satu — url doang, caption-nya
-  // hilang. Digabung, satu field ini pasti utuh apa pun target-nya.
-  const handleShare = () => {
+  // Menu share eksplisit: navigator.share bawaan browser sering tidak
+  // menampilkan opsi Copy Link / WhatsApp (desktop, sebagian skin Android),
+  // dan warga cuma lihat teks biasa tanpa link. Dua aksi utama dijamin
+  // selalu ada; "Lainnya…" cuma muncul kalau Web Share API tersedia.
+  const [shareAnchor, setShareAnchor] = useState<HTMLElement | null>(null);
+
+  const buildShareBody = () => {
     const url = window.location.href;
-    const shareTitle = heroRt?.housingName ?? berandaSummary.perumahan;
     // keuangan bisa null (masih loading/error, atau RT ini belum punya data
     // keuangan real — lihat financialsAvailable) — fallback ke disclaimer
     // shell yang sudah ada daripada kirim kalimat kosong.
     const shareText = keuangan ? buildShareCaption(keuangan) : t('shell.sharedVia');
-    const shareBody = `${shareText}\n${url}`;
-    if (navigator.share) {
-      navigator.share({ title: shareTitle, text: shareBody }).catch(() => {});
-      return;
-    }
+    return `${shareText}\n${url}`;
+  };
+
+  const handleCopyLink = () => {
+    setShareAnchor(null);
     navigator.clipboard
-      ?.writeText(shareBody)
+      ?.writeText(window.location.href)
       .then(() => toast.success(t('shell.linkCopied')))
       .catch(() => toast.error(t('shell.linkCopyFailed')));
+  };
+
+  const handleShareWhatsApp = () => {
+    setShareAnchor(null);
+    // Caption + URL digabung: WhatsApp otomatis meng-link URL di dalam text.
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(buildShareBody())}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+  };
+
+  const handleShareMore = () => {
+    setShareAnchor(null);
+    const shareTitle = heroRt?.housingName ?? berandaSummary.perumahan;
+    navigator.share?.({ title: shareTitle, text: buildShareBody() }).catch(() => {});
   };
 
   // Full-bleed photo banner (perumahan) + info top-left, replacing the shell's
@@ -254,8 +292,9 @@ export function ShareHomeView() {
       image={heroImage}
       action={
         <IconButton
-          onClick={handleShare}
+          onClick={(event) => setShareAnchor(event.currentTarget)}
           aria-label={t('shell.share')}
+          aria-haspopup="menu"
           sx={{
             color: 'common.white',
             bgcolor: 'rgba(255,255,255,0.16)',
@@ -269,6 +308,37 @@ export function ShareHomeView() {
     />
   );
 
+  const shareMenu = (
+    <Menu
+      anchorEl={shareAnchor}
+      open={!!shareAnchor}
+      onClose={() => setShareAnchor(null)}
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+    >
+      <MenuItem onClick={handleCopyLink}>
+        <ListItemIcon>
+          <ShareReportIcon name="link" />
+        </ListItemIcon>
+        <ListItemText>{t('shell.copyLink')}</ListItemText>
+      </MenuItem>
+      <MenuItem onClick={handleShareWhatsApp}>
+        <ListItemIcon>
+          <ShareReportIcon name="whatsapp" />
+        </ListItemIcon>
+        <ListItemText>{t('shell.shareWhatsApp')}</ListItemText>
+      </MenuItem>
+      {'share' in navigator ? (
+        <MenuItem onClick={handleShareMore}>
+          <ListItemIcon>
+            <ShareReportIcon name="share" />
+          </ListItemIcon>
+          <ListItemText>{t('shell.shareMore')}</ListItemText>
+        </MenuItem>
+      ) : null}
+    </Menu>
+  );
+
   // Slug tidak resolve ke RT manapun (link salah/dihapus) — beda dari
   // "resolve tapi bukan id=1", ini bikin seluruh halaman gak valid, bukan
   // cuma kartu saldo.
@@ -276,6 +346,7 @@ export function ShareHomeView() {
 
   return (
     <ShareReportShell title={t('beranda.title')} rtName={rtName} hero={hero}>
+      {shareMenu}
       {slugNotFound ? (
         <ShareReportMessage
           title={t('shell.invalidLink')}

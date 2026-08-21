@@ -56,7 +56,7 @@ export function useActiveRt(): RtProfile | null {
       window.removeEventListener('storage', refresh);
       window.removeEventListener(SAME_TAB_EVENT, refresh);
     };
-  }, [refresh]);
+  }, [refresh]); // kemungkinan besar ini pelaku refresh auto logout
 
   return profile;
 }

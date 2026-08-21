@@ -17,6 +17,7 @@ type RefreshHandler = (
   refreshToken: string
 ) => Promise<{ access_token: string; refresh_token: string }>;
 type UnauthorizedHandler = () => void;
+type RefreshTokens = { access_token: string; refresh_token: string };
 
 const axiosInstance = axios.create({
   baseURL: CONFIG.serverUrl,
@@ -28,7 +29,25 @@ let getRefreshTokenFn: () => string | null = () => null;
 let refreshHandler: RefreshHandler | null = null;
 let onUnauthorized: UnauthorizedHandler | null = null;
 
-let refreshPromise: Promise<string> | null = null;
+let refreshPromise: Promise<RefreshTokens> | null = null;
+
+// Satu-satunya jalur refresh token. Interceptor 401 DAN checkUserSession
+// wajib lewat sini — kalau keduanya memanggil endpoint refresh paralel dan
+// BE memakai rotasi refresh token one-time-use, panggilan kedua kena 401 dan
+// sesi dianggap mati (auto-logout saat refresh halaman / StrictMode double
+// mount). Dedup di sini menjamin cuma satu request jalan pada satu waktu.
+export function refreshTokensDeduped(): Promise<RefreshTokens> {
+  if (!refreshPromise) {
+    const refreshToken = getRefreshTokenFn();
+    if (!refreshToken || !refreshHandler) {
+      return Promise.reject(new Error('No refresh token available'));
+    }
+    refreshPromise = refreshHandler(refreshToken).finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
 
 export function configureAxiosAuth(opts: {
   getAccessToken: () => string | null;
@@ -40,6 +59,10 @@ export function configureAxiosAuth(opts: {
   getRefreshTokenFn = opts.getRefreshToken;
   refreshHandler = opts.onRefresh;
   onUnauthorized = opts.onUnauthorized;
+  // Clear any stale refresh promise from a previous session (e.g. page refresh
+  // or HMR) so the first 401 in the new session triggers a fresh token refresh
+  // instead of replaying a rejected promise.
+  refreshPromise = null;
 }
 
 axiosInstance.interceptors.request.use((config) => {
@@ -66,19 +89,11 @@ axiosInstance.interceptors.response.use(
       original._retry = true;
 
       try {
-        if (!refreshPromise) {
-          refreshPromise = refreshHandler(refreshToken)
-            .then((tokens) => tokens.access_token)
-            .finally(() => {
-              refreshPromise = null;
-            });
-        }
-
-        const newAccessToken = await refreshPromise;
+        const tokens = await refreshTokensDeduped();
         if (!original.headers) {
           original.headers = {} as InternalAxiosRequestConfig['headers'];
         }
-        original.headers.Authorization = `Bearer ${newAccessToken}`;
+        original.headers.Authorization = `Bearer ${tokens.access_token}`;
         return axiosInstance(original);
       } catch (refreshError) {
         onUnauthorized?.();

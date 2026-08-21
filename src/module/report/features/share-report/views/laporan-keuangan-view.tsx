@@ -24,6 +24,7 @@ import { fRupiah, fRupiahSigned } from 'src/shared/utils/format-number';
 
 import { FitAmount } from '../components/fit-amount';
 import { ShareReportIcon } from '../components/share-report-icon';
+import { useShareRtIdentity } from '../hooks/use-share-rt-identity';
 import { useShareLaporanKeuangan } from '../hooks/use-share-laporan-keuangan';
 import { ShareReportSkeleton as Skeleton } from '../components/share-report-skeleton';
 import {
@@ -265,11 +266,12 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
     );
   };
 
-  const heading = shareRtHeading(data?.rt);
+  const rtIdentity = useShareRtIdentity(data?.rt);
+  const heading = shareRtHeading(rtIdentity);
   const hero = (
     <SharePhotoHeader
       {...heading}
-      image={data?.rt?.bannerUrl ?? undefined}
+      image={rtIdentity?.bannerUrl ?? undefined}
       action={
         <SharePhotoDownloadAction
           label={t('shell.download')}

@@ -3,9 +3,9 @@ import type { AuthState, SignInParams, SignUpParams, AuthContextValue } from '..
 import { useRef, useMemo, useState, useEffect, useCallback } from 'react';
 
 import { CONFIG } from 'src/shared/config';
-import { configureAxiosAuth } from 'src/shared/lib/axios';
 import { getGoogleIdToken } from 'src/shared/lib/firebase';
 import { invalidateAllCompanyCaches } from 'src/shared/lib/cache-registry';
+import { configureAxiosAuth, refreshTokensDeduped } from 'src/shared/lib/axios';
 
 import * as authApi from '../../api';
 import { AuthContext } from '../auth-context';
@@ -37,6 +37,8 @@ const INITIAL_STATE: AuthState = {
 
 const MAX_SESSION_CHECK_RETRIES = 3;
 const SESSION_CHECK_RETRY_DELAY_MS = 1500;
+const REFRESH_RETRY_DELAY_MS = 1000;
+const MAX_REFRESH_RETRIES = 2;
 
 export function AuthProvider({ children }: Props) {
   const [state, setState] = useState<AuthState>(INITIAL_STATE);
@@ -63,6 +65,8 @@ export function AuthProvider({ children }: Props) {
       return null;
     }
   }, []);
+
+  const refreshRetryRef = useRef(0);
 
   const checkUserSession = useCallback(async () => {
     const accessToken = getAccessToken();
@@ -96,8 +100,27 @@ export function AuthProvider({ children }: Props) {
           applySignOut();
           return;
         }
-        const tokens = await authApi.refreshTokens(refreshToken);
-        setTokens(tokens.access_token, tokens.refresh_token);
+        try {
+          // Lewat jalur dedup yang sama dengan interceptor 401 — refresh
+          // paralel dengan rotasi one-time-use bikin sesi mati saat refresh.
+          const tokens = await refreshTokensDeduped();
+          setTokens(tokens.access_token, tokens.refresh_token);
+          refreshRetryRef.current = 0;
+        } catch (refreshError) {
+          const refreshStatus = (refreshError as { status?: number }).status;
+          // Retry refresh on transient errors (non-401) up to MAX_REFRESH_RETRIES
+          if (
+            refreshStatus !== 401 &&
+            refreshStatus !== 403 &&
+            refreshRetryRef.current < MAX_REFRESH_RETRIES
+          ) {
+            refreshRetryRef.current += 1;
+            setTimeout(checkUserSession, REFRESH_RETRY_DELAY_MS * refreshRetryRef.current);
+            return;
+          }
+          applySignOut();
+          return;
+        }
       }
 
       const me = await authApi.getMe();
@@ -146,6 +169,13 @@ export function AuthProvider({ children }: Props) {
       console.error('[auth] session check failed:', error);
       const status = (error as { status?: number }).status;
       if (status === 401 || status === 403) {
+        // Retry once on 401/403 — the token may have been refreshed by a
+        // concurrent interceptor between the failed getMe() and here.
+        if (retryCountRef.current < 1) {
+          retryCountRef.current += 1;
+          setTimeout(checkUserSession, SESSION_CHECK_RETRY_DELAY_MS);
+          return;
+        }
         applySignOut();
       } else if (retryCountRef.current < MAX_SESSION_CHECK_RETRIES) {
         // Transient error (network/server hiccup) — keep tokens and retry
