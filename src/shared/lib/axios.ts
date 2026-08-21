@@ -59,10 +59,10 @@ export function configureAxiosAuth(opts: {
   getRefreshTokenFn = opts.getRefreshToken;
   refreshHandler = opts.onRefresh;
   onUnauthorized = opts.onUnauthorized;
-  // Clear any stale refresh promise from a previous session (e.g. page refresh
-  // or HMR) so the first 401 in the new session triggers a fresh token refresh
-  // instead of replaying a rejected promise.
-  refreshPromise = null;
+  // refreshPromise SENGAJA tidak di-reset di sini: `.finally()` pada
+  // refreshTokensDeduped() sudah menjamin promise selalu dibersihkan setelah
+  // settle, dan me-reset saat in-flight (StrictMode memanggil efek ini dua
+  // kali) justru memicu dua POST refresh dengan token one-time-use yang sama.
 }
 
 axiosInstance.interceptors.request.use((config) => {

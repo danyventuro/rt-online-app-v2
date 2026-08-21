@@ -1,4 +1,4 @@
-﻿{
+{
   "navigation": {
     "label": "Main navigation",
     "home": "Home",
@@ -143,8 +143,8 @@
   "gate": {
     "title": "Sign in to view the report",
     "subtitle": "To protect residents' data, enter the password shared by the RT board.",
-    "passwordLabel": "RT Account",
-    "passwordPlaceholder": "Enter RT account",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter password",
     "submit": "Enter",
     "showPassword": "Show password",
     "hidePassword": "Hide password",

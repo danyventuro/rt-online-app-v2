@@ -7,7 +7,7 @@ import { lazy, Suspense, useState, useEffect } from 'react';
 import { paths } from 'src/routes/paths';
 
 import { CONFIG } from 'src/shared/config';
-import { getActiveRt } from 'src/module/report/features/share-report/hooks/use-active-rt';
+import { isShareUnlocked } from 'src/module/report/features/share-report/hooks/use-active-rt';
 import { ShareAuthGate } from 'src/module/report/features/share-report/components/share-gate';
 import {
   ShareReportRouteSkeleton,
@@ -54,28 +54,15 @@ function SuspenseOutlet() {
 
   // Gate punya URL sendiri (/login) supaya alamat yang dibuka warga selalu
   // menunjukkan halaman yang benar-benar dibuka, bukan /beranda dipakai-ulang
-  // buat konten apa pun. State tersimpan di sessionStorage (via getActiveRt)
-  // supaya refresh halaman atau navigasi antar tab share tidak logout.
-  const [revealed, setRevealed] = useState(() => Boolean(getActiveRt()));
+  // buat konten apa pun. Flag buka-gate tersimpan di sessionStorage
+  // (isShareUnlocked) supaya refresh tidak mengunci ulang sesi yang sudah
+  // login password — flag ini cuma ditulis share-gate setelah login sukses,
+  // jadi link slug publik (yang cuma menulis activeRt) tetap tidak membuka.
+  const [revealed, setRevealed] = useState(() => isShareUnlocked());
   const isLoginPath = pathname === paths.share.login;
   // /:slug/beranda is a direct, intentionally shareable link — the slug isn't
   // a secret (unlike the RT password), so it skips the gate entirely.
   const isSlugBerandaPath = /^\/[^/]+\/beranda$/.test(pathname) && pathname !== paths.share.root;
-
-  // Sync revealed state if an active RT is saved/changed during this tab session
-  useEffect(() => {
-    const handleRtChange = () => {
-      if (getActiveRt()) {
-        setRevealed(true);
-      }
-    };
-    window.addEventListener('rtonline:active-rt-changed', handleRtChange);
-    window.addEventListener('storage', handleRtChange);
-    return () => {
-      window.removeEventListener('rtonline:active-rt-changed', handleRtChange);
-      window.removeEventListener('storage', handleRtChange);
-    };
-  }, []);
 
   // Share reports are consumed by warga and have no language switcher, so they
   // always render in Bahasa Indonesia. (The i18n detector caches the app

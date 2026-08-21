@@ -1,5 +1,7 @@
 import type { ShareRt } from '../types';
 
+import { useSearchParams } from 'src/routes/hooks';
+
 import { useActiveRt } from './use-active-rt';
 
 // ----------------------------------------------------------------------
@@ -10,11 +12,16 @@ import { useActiveRt } from './use-active-rt';
 // (slug), jadi tanpa overlay ini header keuangan/iuran/warga bisa beda nama
 // dan gambar dengan beranda.
 //
-// rt dari response laporan tetap jadi fallback (mode ?token= tanpa sesi).
+// Overlay DILEWATI bila halaman memakai `?token=` eksplisit di URL:
+// useShareToken() memprioritaskan param itu di atas activeRt.sheetId, jadi
+// data yang tampil milik RT lain — menempelkan identitas sesi justru
+// salah-atribusi laporan.
 export function useShareRtIdentity(rt: ShareRt | null | undefined): ShareRt | null {
   const activeRt = useActiveRt();
+  const searchParams = useSearchParams();
+  const explicitToken = searchParams.get('token');
 
-  if (!activeRt) return rt ?? null;
+  if (!activeRt || explicitToken) return rt ?? null;
 
   return {
     name: activeRt.nama || rt?.name || 'RT Online',

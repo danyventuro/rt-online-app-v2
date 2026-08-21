@@ -143,8 +143,8 @@
   "gate": {
     "title": "Masuk untuk melihat laporan",
     "subtitle": "Demi keamanan data warga, masukkan password yang dibagikan pengurus RT.",
-    "passwordLabel": "Akun RT",
-    "passwordPlaceholder": "Masukkan akun RT",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Masukkan password",
     "submit": "Masuk",
     "showPassword": "Tampilkan password",
     "hidePassword": "Sembunyikan password",

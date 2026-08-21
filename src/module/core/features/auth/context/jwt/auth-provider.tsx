@@ -43,6 +43,30 @@ const MAX_REFRESH_RETRIES = 2;
 export function AuthProvider({ children }: Props) {
   const [state, setState] = useState<AuthState>(INITIAL_STATE);
   const retryCountRef = useRef(0);
+  // Counter retry khusus 401/403 — terpisah dari retryCountRef (transien)
+  // supaya urutan error campuran tidak saling memakan jatah retry.
+  const authRetryRef = useRef(0);
+  // Handle semua setTimeout retry; dibersihkan saat provider unmount supaya
+  // tidak ada setState/clearTokens pada komponen yang sudah lepas (HMR).
+  const retryTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // Selalu menunjuk checkUserSession terbaru; diisi setelah definisinya di bawah.
+  const sessionCheckRef = useRef<() => void>(() => {});
+
+  const scheduleSessionRetry = useCallback((delayMs: number) => {
+    const id = setTimeout(() => {
+      retryTimersRef.current = retryTimersRef.current.filter((timer) => timer !== id);
+      sessionCheckRef.current();
+    }, delayMs);
+    retryTimersRef.current.push(id);
+  }, []);
+
+  useEffect(
+    () => () => {
+      retryTimersRef.current.forEach(clearTimeout);
+      retryTimersRef.current = [];
+    },
+    []
+  );
 
   const applySignOut = useCallback(() => {
     clearTokens();
@@ -115,7 +139,7 @@ export function AuthProvider({ children }: Props) {
             refreshRetryRef.current < MAX_REFRESH_RETRIES
           ) {
             refreshRetryRef.current += 1;
-            setTimeout(checkUserSession, REFRESH_RETRY_DELAY_MS * refreshRetryRef.current);
+            scheduleSessionRetry(REFRESH_RETRY_DELAY_MS * refreshRetryRef.current);
             return;
           }
           applySignOut();
@@ -171,9 +195,9 @@ export function AuthProvider({ children }: Props) {
       if (status === 401 || status === 403) {
         // Retry once on 401/403 — the token may have been refreshed by a
         // concurrent interceptor between the failed getMe() and here.
-        if (retryCountRef.current < 1) {
-          retryCountRef.current += 1;
-          setTimeout(checkUserSession, SESSION_CHECK_RETRY_DELAY_MS);
+        if (authRetryRef.current < 1) {
+          authRetryRef.current += 1;
+          scheduleSessionRetry(SESSION_CHECK_RETRY_DELAY_MS);
           return;
         }
         applySignOut();
@@ -181,7 +205,7 @@ export function AuthProvider({ children }: Props) {
         // Transient error (network/server hiccup) — keep tokens and retry
         // instead of forcing a logout on a refresh blip.
         retryCountRef.current += 1;
-        setTimeout(checkUserSession, SESSION_CHECK_RETRY_DELAY_MS);
+        scheduleSessionRetry(SESSION_CHECK_RETRY_DELAY_MS);
       } else {
         // Gave up after 3 tries — tokens are untouched (not a real logout),
         // but we can't confirm the session either. AuthGuard reads this to
@@ -190,7 +214,9 @@ export function AuthProvider({ children }: Props) {
         setState((prev) => ({ ...prev, loading: false, sessionCheckFailed: true }));
       }
     }
-  }, [applySignOut, resolveActiveCompanyId]);
+  }, [applySignOut, resolveActiveCompanyId, scheduleSessionRetry]);
+
+  sessionCheckRef.current = checkUserSession;
 
   useEffect(() => {
     configureAxiosAuth({
