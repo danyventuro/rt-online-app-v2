@@ -33,13 +33,13 @@ import { fRupiah, fNumberID, fRupiahCompact } from 'src/shared/utils/format-numb
 import { parseMonth } from '../api';
 import { buildShareCaption } from '../utils';
 import { FitAmount } from '../components/fit-amount';
-import { setActiveRt } from '../hooks/use-active-rt';
 import { useShareToken } from '../hooks/use-share-token';
 import { peraturan, berandaSummary } from '../data/beranda';
 import { useShareTunggakan } from '../hooks/use-share-tunggakan';
 import { useShareRtProfile } from '../hooks/use-share-rt-profile';
 import { ShareReportIcon } from '../components/share-report-icon';
 import { useShareRtIdentity } from '../hooks/use-share-rt-identity';
+import { setActiveRt, useActiveShareSlug } from '../hooks/use-active-rt';
 import { useShareLaporanKeuangan } from '../hooks/use-share-laporan-keuangan';
 import { shareReportMotionItemVariants } from '../components/share-report-motion';
 import { shareRtHeading, SharePhotoHeader } from '../components/share-photo-header';
@@ -134,8 +134,12 @@ export function ShareHomeView() {
   const shouldReduceMotion = useReducedMotion();
   const searchParams = useSearchParams();
   const query = searchParams.toString();
-  const wargaHref = `${paths.share.warga}${query ? `?${query}` : ''}`;
-  const saldoHref = `${paths.share.laporanKeuangan}${query ? `?${query}` : ''}`;
+  // Link antar halaman dinamis membawa slug RT aktif (:slug/...) — konsisten
+  // dengan bottom nav; tanpa slug (sesi token/slug belum ada) jatuh ke rute
+  // polos yang tetap terdaftar.
+  const activeSlug = useActiveShareSlug();
+  const wargaHref = `${activeSlug ? paths.share.bySlug.warga(activeSlug) : paths.share.warga}${query ? `?${query}` : ''}`;
+  const saldoHref = `${activeSlug ? paths.share.bySlug.laporanKeuangan(activeSlug) : paths.share.laporanKeuangan}${query ? `?${query}` : ''}`;
 
   // /:slug/beranda: resolve which RT lewat slug, bukan token. Saldo/warga
   // cuma aman ditampilkan kalau RT itu beneran tersambung sheet Google
@@ -583,7 +587,7 @@ export function ShareHomeView() {
                 <ButtonBase
                   key={p.id}
                   component={RouterLink}
-                  href={`${paths.share.peraturanDetail(p.id)}${query ? `?${query}` : ''}`}
+                  href={`${activeSlug ? paths.share.bySlug.peraturanDetail(activeSlug, p.id) : paths.share.peraturanDetail(p.id)}${query ? `?${query}` : ''}`}
                   sx={{
                     width: 1,
                     gap: 2,

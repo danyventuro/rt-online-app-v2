@@ -2,6 +2,8 @@ import type { RtProfile } from '../types';
 
 import { useState, useEffect, useCallback } from 'react';
 
+import { useParams } from 'src/routes/hooks';
+
 // ----------------------------------------------------------------------
 // Which RT the current share session is looking at — set once on a
 // successful password login (share-gate.tsx) or on landing on a /:slug/beranda
@@ -86,4 +88,13 @@ export function useActiveRt(): RtProfile | null {
   }, [refresh]);
 
   return profile;
+}
+
+// Slug RT untuk membangun link antar halaman share (:slug/...). Slug di URL
+// menang (intent eksplisit); tanpa itu pakai slug sesi login. Dipakai bottom
+// nav & kartu link supaya navigasi selalu dinamis mengikuti RT yang aktif.
+export function useActiveShareSlug(): string | null {
+  const { slug } = useParams();
+  const activeRt = useActiveRt();
+  return slug ?? activeRt?.slug ?? null;
 }

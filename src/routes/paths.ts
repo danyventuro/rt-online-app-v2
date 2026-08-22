@@ -12,12 +12,15 @@ export const paths = {
     warga: '/warga',
     peraturan: '/peraturan',
     peraturanDetail: (id: string) => `/peraturan/${id}`,
-    // Deep link identifying the RT by slug instead of a share token — public,
-    // bypasses the password gate (slug isn't a secret). Only `beranda` has a
-    // slug variant; the other report routes stay unslugged (data isn't split
-    // per RT yet — see RTOnline-Express/db/schema.sql).
+    // Deep link identifying the RT by slug instead of a share token. Beranda
+    // bypasses the password gate (slug isn't a secret); halaman lain tetap
+    // ber-gate tapi URL-nya konsisten membawa slug RT aktif.
     bySlug: {
       beranda: (slug: string) => `/${slug}/beranda`,
+      laporanKeuangan: (slug: string) => `/${slug}/laporan-keuangan`,
+      laporanTunggakanIuran: (slug: string) => `/${slug}/laporan-tunggakan-iuran`,
+      warga: (slug: string) => `/${slug}/warga`,
+      peraturanDetail: (slug: string, id: string) => `/${slug}/peraturan/${id}`,
     },
   },
   auth: {

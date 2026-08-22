@@ -7,8 +7,9 @@ import { CONFIG } from 'src/shared/config';
 
 import { isLocalReport } from '../api';
 import { LOCAL_KEUANGAN_MONTHS } from '../data/local';
-import { useShareToken } from '../hooks/use-share-token';
 import { LaporanKeuanganView } from '../views/laporan-keuangan-view';
+import { useShareSessionToken } from '../hooks/use-share-session-token';
+import { ShareReportRouteSkeleton } from '../components/share-report-skeleton';
 
 // ----------------------------------------------------------------------
 
@@ -21,8 +22,9 @@ export default function Page() {
   // Sudah RT-aware: kalau ada activeRt (login password/slug), token ikut
   // sheetId RT itu — null kalau RT itu belum disambungin sheet, dan view di
   // bawah sudah menampilkan pesan "link tidak valid" buat token null (lihat
-  // use-share-token.ts).
-  const token = useShareToken();
+  // use-share-token.ts). URL :slug/... me-resolve profil fresh dari slug,
+  // jadi header & data selalu mengikuti RT di URL.
+  const { token, resolving } = useShareSessionToken();
   const rawMonth = searchParams.get('start_month');
   const startMonth = rawMonth && MONTH_RE.test(rawMonth) ? rawMonth : dayjs().format('YYYY-MM');
 
@@ -31,6 +33,9 @@ export default function Page() {
   const local = isLocalReport(token);
   const earliestMonth = local ? LOCAL_KEUANGAN_MONTHS[0] : undefined;
   const availableMonths = local ? LOCAL_KEUANGAN_MONTHS : undefined;
+
+  // Slug sedang di-fetch — tampilkan skeleton, bukan sekilas "link tidak valid".
+  if (resolving) return <ShareReportRouteSkeleton variant="financial" />;
 
   return (
     <>
