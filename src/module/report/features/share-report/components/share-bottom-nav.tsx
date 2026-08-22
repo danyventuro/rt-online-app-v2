@@ -12,9 +12,8 @@ import { usePathname, useSearchParams } from 'src/routes/hooks';
 
 import { useTranslate } from 'src/locales';
 
-import { waPakRtUrl } from '../data/beranda';
-import { useActiveRt } from '../hooks/use-active-rt';
 import { ShareReportIcon } from './share-report-icon';
+import { useActiveRt, useWaAdminUrl } from '../hooks/use-active-rt';
 
 // ----------------------------------------------------------------------
 
@@ -43,7 +42,19 @@ export function ShareBottomNav() {
   // sebelum data displit per RT (lihat RTOnline-Express/db/schema.sql).
   // Disembunyikan sekalian daripada dipajang tapi mati.
   const hasOwnData = !activeRt || !!activeRt.sheetId;
-  const homePath = activeRt?.slug ? paths.share.bySlug.beranda(activeRt.slug) : paths.share.root;
+
+  // Semua link dinamis membawa slug RT aktif (:slug/...) — ganti RT (login
+  // password lain / buka slug lain) otomatis memindahkan seluruh navigasi.
+  const slug = activeRt?.slug ?? null;
+  const homePath = slug ? paths.share.bySlug.beranda(slug) : paths.share.root;
+  // Pathname tanpa prefix :slug buat pencocokan tab aktif, jadi /x/warga tetap
+  // menyalakan tab yang sama dengan /warga.
+  const barePathname =
+    slug && pathname.startsWith(`/${slug}/`) ? pathname.slice(slug.length + 1) : pathname;
+
+  // Nomor WA dari wa_admin RT aktif (DB). Belum diisi → item disembunyikan,
+  // bukan menautkan nomor demo/lama.
+  const waUrl = useWaAdminUrl();
 
   const items: NavigationItem[] = [
     {
@@ -58,22 +69,28 @@ export function ShareBottomNav() {
       ? [
           {
             label: t('navigation.financialReport'),
-            path: paths.share.laporanKeuangan,
+            path: slug ? paths.share.bySlug.laporanKeuangan(slug) : paths.share.laporanKeuangan,
             icon: 'chart-square' as const,
           },
           {
             label: t('navigation.duesReport'),
-            path: paths.share.laporanTunggakanIuran,
+            path: slug
+              ? paths.share.bySlug.laporanTunggakanIuran(slug)
+              : paths.share.laporanTunggakanIuran,
             icon: 'bill-list' as const,
           },
         ]
       : []),
-    {
-      label: t('navigation.contactRt'),
-      path: waPakRtUrl,
-      icon: 'chat-round-dots',
-      external: true,
-    },
+    ...(waUrl
+      ? [
+          {
+            label: t('navigation.contactRt'),
+            path: waUrl,
+            icon: 'chat-round-dots' as const,
+            external: true,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -103,7 +120,8 @@ export function ShareBottomNav() {
         const active =
           !item.external &&
           (pathname === item.path ||
-            !!item.match?.some((base) => pathname === base || pathname.startsWith(`${base}/`)));
+            barePathname === item.path ||
+            !!item.match?.some((base) => barePathname === base || barePathname.startsWith(`${base}/`)));
 
         return (
           <Link

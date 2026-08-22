@@ -2,6 +2,8 @@ import type { RtProfile } from '../types';
 
 import { useState, useEffect, useCallback } from 'react';
 
+import { useParams } from 'src/routes/hooks';
+
 // ----------------------------------------------------------------------
 // Which RT the current share session is looking at — set once on a
 // successful password login (share-gate.tsx) or on landing on a /:slug/beranda
@@ -86,4 +88,23 @@ export function useActiveRt(): RtProfile | null {
   }, [refresh]);
 
   return profile;
+}
+
+// Slug RT untuk membangun link antar halaman share (:slug/...). Slug di URL
+// menang (intent eksplisit); tanpa itu pakai slug sesi login. Dipakai bottom
+// nav & kartu link supaya navigasi selalu dinamis mengikuti RT yang aktif.
+export function useActiveShareSlug(): string | null {
+  const { slug } = useParams();
+  const activeRt = useActiveRt();
+  return slug ?? activeRt?.slug ?? null;
+}
+
+// Link "Halo RT" dari wa_admin RT aktif di DB — bukan nomor hard-coded.
+// Non-digit dibuang biar aman dipakai langsung di wa.me (format internasional
+// tanpa '+'). Null berarti RT ini belum punya wa_admin: pemanggil
+// menyembunyikan tombolnya, bukan menautkan nomor RT lain.
+export function useWaAdminUrl(): string | null {
+  const activeRt = useActiveRt();
+  const wa = activeRt?.waAdmin?.replace(/\D/g, '');
+  return wa ? `https://wa.me/${wa}` : null;
 }

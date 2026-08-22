@@ -23,9 +23,9 @@ import { Label } from 'src/shared/ui/label';
 import { fRupiah } from 'src/shared/utils/format-number';
 
 import { parseMonth } from '../api';
-import { waPakRtUrl } from '../data/beranda';
 import { WargaIdentity } from './warga-identity';
 import { ShareReportIcon } from './share-report-icon';
+import { useWaAdminUrl } from '../hooks/use-active-rt';
 import { SHARE_ROW_PY, SHARE_CARD_PAD } from './share-report-shell';
 
 // ----------------------------------------------------------------------
@@ -357,6 +357,8 @@ type Props = {
 
 export function TunggakanInvoiceDialog({ warga, rt, period, onClose }: Props) {
   const { t } = useTranslate('share-report');
+  // WA admin RT sesi aktif (DB) — bukan nomor statis.
+  const waUrl = useWaAdminUrl();
   const theme = useTheme();
   const shouldReduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   // Di HP kertasnya dibesarkan mendekati seluruh layar. Sengaja BUKAN `fullScreen`:
@@ -641,16 +643,21 @@ export function TunggakanInvoiceDialog({ warga, rt, period, onClose }: Props) {
                 tombol. Tujuannya sama dengan "Halo RT" di bottom nav, tetap tanpa pesan
                 prefill supaya tidak ada data warga yang ikut ke URL WhatsApp. */}
             <Typography variant="caption" sx={{ textAlign: 'center', color: 'text.secondary' }}>
-              {t('tunggakan.detail.help')}{' '}
-              <Link
-                href={waPakRtUrl}
-                target="_blank"
-                rel="noopener"
-                underline="hover"
-                sx={{ fontWeight: 600 }}
-              >
-                {t('tunggakan.detail.helpContact')}
-              </Link>
+              {t('tunggakan.detail.help')}
+              {waUrl ? (
+                <>
+                  {' '}
+                  <Link
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener"
+                    underline="hover"
+                    sx={{ fontWeight: 600 }}
+                  >
+                    {t('tunggakan.detail.helpContact')}
+                  </Link>
+                </>
+              ) : null}
             </Typography>
 
             {/* Asal dokumen + kapan snapshot-nya diambil: dua lembar dengan angka berbeda

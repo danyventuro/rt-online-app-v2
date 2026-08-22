@@ -48,7 +48,7 @@ function SuspenseOutlet() {
     ? 'financial'
     : pathname.endsWith('/laporan-tunggakan-iuran')
       ? 'dues'
-      : pathname.startsWith(`${paths.share.peraturan}/`)
+      : /\/peraturan\//.test(pathname)
         ? 'peraturan'
         : 'home';
 
@@ -142,11 +142,17 @@ export const shareRoutes: RouteObject[] = [
     children: [
       { path: 'login', element: null },
       { path: 'beranda', element: <ShareHomePage /> },
+      // Semua halaman punya varian :slug — identitas RT ada di URL, dan
+      // datanya me-resolve fresh dari slug tersebut (useShareSessionToken).
       { path: ':slug/beranda', element: <ShareHomePage /> },
       { path: 'laporan-keuangan', element: <ShareLaporanKeuanganPage /> },
+      { path: ':slug/laporan-keuangan', element: <ShareLaporanKeuanganPage /> },
       { path: 'laporan-tunggakan-iuran', element: <ShareLaporanTunggakanPage /> },
+      { path: ':slug/laporan-tunggakan-iuran', element: <ShareLaporanTunggakanPage /> },
       { path: 'warga', element: <ShareWargaPage /> },
+      { path: ':slug/warga', element: <ShareWargaPage /> },
       { path: 'peraturan/:id', element: <SharePeraturanPage /> },
+      { path: ':slug/peraturan/:id', element: <SharePeraturanPage /> },
     ],
   },
 ];

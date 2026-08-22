@@ -1,14 +1,20 @@
 import { useTranslate } from 'src/locales';
 import { CONFIG } from 'src/shared/config';
 
-import { useShareToken } from '../hooks/use-share-token';
 import { ShareWargaView } from '../views/share-warga-view';
+import { useShareSessionToken } from '../hooks/use-share-session-token';
+import { ShareReportRouteSkeleton } from '../components/share-report-skeleton';
 
 // ----------------------------------------------------------------------
 
 export default function Page() {
   const { t } = useTranslate('share-report');
-  const token = useShareToken();
+
+  // Slug-aware: URL :slug/... me-resolve profil fresh dari slug, jadi data &
+  // header selalu mengikuti RT di URL (lihat use-share-session-token.ts).
+  const { token, resolving } = useShareSessionToken();
+
+  if (resolving) return <ShareReportRouteSkeleton variant="home" />;
 
   return (
     <>
