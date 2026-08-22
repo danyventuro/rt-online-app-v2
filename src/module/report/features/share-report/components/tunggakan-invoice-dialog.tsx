@@ -643,21 +643,16 @@ export function TunggakanInvoiceDialog({ warga, rt, period, onClose }: Props) {
                 tombol. Tujuannya sama dengan "Halo RT" di bottom nav, tetap tanpa pesan
                 prefill supaya tidak ada data warga yang ikut ke URL WhatsApp. */}
             <Typography variant="caption" sx={{ textAlign: 'center', color: 'text.secondary' }}>
-              {t('tunggakan.detail.help')}
-              {waUrl ? (
-                <>
-                  {' '}
-                  <Link
-                    href={waUrl}
-                    target="_blank"
-                    rel="noopener"
-                    underline="hover"
-                    sx={{ fontWeight: 600 }}
-                  >
-                    {t('tunggakan.detail.helpContact')}
-                  </Link>
-                </>
-              ) : null}
+              {t('tunggakan.detail.help')}{' '}
+              <Link
+                href={waUrl ?? undefined}
+                target="_blank"
+                rel="noopener"
+                underline="hover"
+                sx={{ fontWeight: 600 }}
+              >
+                {t('tunggakan.detail.helpContact')}
+              </Link>
             </Typography>
 
             {/* Asal dokumen + kapan snapshot-nya diambil: dua lembar dengan angka berbeda

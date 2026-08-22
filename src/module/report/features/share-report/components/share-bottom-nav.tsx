@@ -52,8 +52,8 @@ export function ShareBottomNav() {
   const barePathname =
     slug && pathname.startsWith(`/${slug}/`) ? pathname.slice(slug.length + 1) : pathname;
 
-  // Nomor WA dari wa_admin RT aktif (DB). Belum diisi → item disembunyikan,
-  // bukan menautkan nomor demo/lama.
+  // Nomor WA dari wa_admin RT aktif (DB); fallback nomor default bila kosong —
+  // item kontak selalu tampil.
   const waUrl = useWaAdminUrl();
 
   const items: NavigationItem[] = [
@@ -81,16 +81,12 @@ export function ShareBottomNav() {
           },
         ]
       : []),
-    ...(waUrl
-      ? [
-          {
-            label: t('navigation.contactRt'),
-            path: waUrl,
-            icon: 'chat-round-dots' as const,
-            external: true,
-          },
-        ]
-      : []),
+    {
+      label: t('navigation.contactRt'),
+      path: waUrl ?? '',
+      icon: 'chat-round-dots',
+      external: true,
+    },
   ];
 
   return (
