@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 
 import { useParams } from 'src/routes/hooks';
 
+import { berandaSummary } from '../data/beranda';
+
 // ----------------------------------------------------------------------
 // Which RT the current share session is looking at — set once on a
 // successful password login (share-gate.tsx) or on landing on a /:slug/beranda
@@ -101,10 +103,10 @@ export function useActiveShareSlug(): string | null {
 
 // Link "Halo RT" dari wa_admin RT aktif di DB — bukan nomor hard-coded.
 // Non-digit dibuang biar aman dipakai langsung di wa.me (format internasional
-// tanpa '+'). Null berarti RT ini belum punya wa_admin: pemanggil
-// menyembunyikan tombolnya, bukan menautkan nomor RT lain.
+// tanpa '+'). Kalau RT ini belum punya wa_admin, jatuh ke nomor default lama
+// supaya tombol kontak TIDAK PERNAH hilang dari navigasi.
 export function useWaAdminUrl(): string | null {
   const activeRt = useActiveRt();
-  const wa = activeRt?.waAdmin?.replace(/\D/g, '');
-  return wa ? `https://wa.me/${wa}` : null;
+  const wa = activeRt?.waAdmin?.replace(/\D/g, '') || berandaSummary.waPakRt;
+  return `https://wa.me/${wa}`;
 }
