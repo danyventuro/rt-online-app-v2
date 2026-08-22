@@ -11,7 +11,6 @@ import Typography from '@mui/material/Typography';
 import { CONFIG } from 'src/shared/config';
 
 import { downloadAsPdf } from '../utils';
-import { shareRtFallback } from '../data/beranda';
 import { ShareReportIcon } from './share-report-icon';
 
 // ----------------------------------------------------------------------
@@ -106,19 +105,22 @@ export function SharePhotoHeader({
 // ----------------------------------------------------------------------
 
 // Semua halaman share menampilkan identitas RT yang sama — warga tidak perlu
-// baca judul berbeda tiap pindah tab. rt dari BE menang; beranda & gate (belum
-// punya data) jatuh ke data lokal.
+// baca judul berbeda tiap pindah tab. rt dari BE menang; kalau belum ada data
+// sama sekali (masih loading / RT tanpa profil), judul jatuh ke label netral —
+// BUKAN nama demo (RT VENTURO dkk), supaya sesi nyata tidak pernah menampilkan
+// identitas RT lain sebelum data profil tiba. Alamat tanpa sumber tidak
+// dirender, bukan diisi contoh.
 export function shareRtHeading(rt?: ShareRt | null) {
   return {
-    title: rt?.housingName || shareRtFallback.housingName,
-    subtitle: (
+    title: rt?.housingName || rt?.name || 'RT Online',
+    subtitle: rt?.address ? (
       <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 0.5, opacity: 0.9 }}>
         <ShareReportIcon name="map-point" width={18} sx={{ flexShrink: 0 }} />
         <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-          {rt?.address || shareRtFallback.address}
+          {rt.address}
         </Typography>
       </Stack>
-    ),
+    ) : undefined,
   };
 }
 
