@@ -98,3 +98,13 @@ export function useActiveShareSlug(): string | null {
   const activeRt = useActiveRt();
   return slug ?? activeRt?.slug ?? null;
 }
+
+// Link "Halo RT" dari wa_admin RT aktif di DB — bukan nomor hard-coded.
+// Non-digit dibuang biar aman dipakai langsung di wa.me (format internasional
+// tanpa '+'). Null berarti RT ini belum punya wa_admin: pemanggil
+// menyembunyikan tombolnya, bukan menautkan nomor RT lain.
+export function useWaAdminUrl(): string | null {
+  const activeRt = useActiveRt();
+  const wa = activeRt?.waAdmin?.replace(/\D/g, '');
+  return wa ? `https://wa.me/${wa}` : null;
+}

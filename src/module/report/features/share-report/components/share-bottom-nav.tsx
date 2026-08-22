@@ -12,9 +12,8 @@ import { usePathname, useSearchParams } from 'src/routes/hooks';
 
 import { useTranslate } from 'src/locales';
 
-import { waPakRtUrl } from '../data/beranda';
-import { useActiveRt } from '../hooks/use-active-rt';
 import { ShareReportIcon } from './share-report-icon';
+import { useActiveRt, useWaAdminUrl } from '../hooks/use-active-rt';
 
 // ----------------------------------------------------------------------
 
@@ -53,6 +52,10 @@ export function ShareBottomNav() {
   const barePathname =
     slug && pathname.startsWith(`/${slug}/`) ? pathname.slice(slug.length + 1) : pathname;
 
+  // Nomor WA dari wa_admin RT aktif (DB). Belum diisi → item disembunyikan,
+  // bukan menautkan nomor demo/lama.
+  const waUrl = useWaAdminUrl();
+
   const items: NavigationItem[] = [
     {
       label: t('navigation.home'),
@@ -78,12 +81,16 @@ export function ShareBottomNav() {
           },
         ]
       : []),
-    {
-      label: t('navigation.contactRt'),
-      path: waPakRtUrl,
-      icon: 'chat-round-dots',
-      external: true,
-    },
+    ...(waUrl
+      ? [
+          {
+            label: t('navigation.contactRt'),
+            path: waUrl,
+            icon: 'chat-round-dots' as const,
+            external: true,
+          },
+        ]
+      : []),
   ];
 
   return (
