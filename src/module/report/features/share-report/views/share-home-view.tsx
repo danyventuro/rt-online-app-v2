@@ -241,9 +241,9 @@ export function ShareHomeView() {
   // sumber identitas untuk semua halaman share (nama Title Case + banner DB).
   const heroRt = useShareRtIdentity(baseHeroRt);
   const heroImage = heroRt?.bannerUrl ?? undefined;
-  const rtName = isSlugMode
-    ? (slugProfile?.nama ?? berandaSummary.rtName)
-    : (keuangan?.rt?.name ?? berandaSummary.rtName);
+  // Satu rantai saja: identitas yang sudah digabung (sesi login/slug menang
+  // di atas data laporan). Fallback demo paling belakang, khusus mode lokal.
+  const rtName = heroRt?.name ?? berandaSummary.rtName;
 
   // Menu share eksplisit: navigator.share bawaan browser sering tidak
   // menampilkan opsi Copy Link / WhatsApp (desktop, sebagian skin Android),

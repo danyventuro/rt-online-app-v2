@@ -101,9 +101,19 @@ function SuspenseOutlet() {
           // `next` (deep link ke laporan-keuangan dst dari share sebelumnya)
           // dihormati buat RT manapun, bukan cuma RT utama lagi. Tanpa `next`,
           // default ke /:slug/beranda RT itu sendiri supaya header-nya benar.
+          //
+          // `token` DIJATUHKAN dari `next`: sesi yang baru login menentukan RT
+          // (activeRt.sheetId). Kalau token lama dari link share ikut terbawa,
+          // useShareToken memprioritaskannya dan header/data selamanya
+          // milik RT lama — persis bug "login password lain, header tidak
+          // berubah". Param lain (start_month dkk) tetap dipertahankan.
           const next = searchParams.get('next');
           if (next) {
-            router.replace(next);
+            const [nextPath, nextQuery] = next.split('?');
+            const nextParams = new URLSearchParams(nextQuery);
+            nextParams.delete('token');
+            const cleanQuery = nextParams.toString();
+            router.replace(cleanQuery ? `${nextPath}?${cleanQuery}` : nextPath);
             return;
           }
           router.replace(
@@ -114,8 +124,13 @@ function SuspenseOutlet() {
     );
   }
 
+  // Key ikutkan query string: setelah gate menjatuhkan `token=` dari URL,
+  // halaman yang sama-path harus di-remount supaya hook fetch membaca ulang
+  // token dari sesi (activeRt.sheetId), bukan mempertahankan data RT lama.
+  const routeKey = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
+
   return (
-    <Suspense key={pathname} fallback={<ShareReportRouteSkeleton variant={skeletonVariant} />}>
+    <Suspense key={routeKey} fallback={<ShareReportRouteSkeleton variant={skeletonVariant} />}>
       <Outlet />
     </Suspense>
   );
