@@ -137,7 +137,6 @@ export function ShareHomeView() {
   // dengan bottom nav; tanpa slug (sesi token/slug belum ada) jatuh ke rute
   // polos yang tetap terdaftar.
   const activeSlug = useActiveShareSlug();
-  const wargaHref = `${activeSlug ? paths.share.bySlug.warga(activeSlug) : paths.share.warga}${query ? `?${query}` : ''}`;
   const saldoHref = `${activeSlug ? paths.share.bySlug.laporanKeuangan(activeSlug) : paths.share.laporanKeuangan}${query ? `?${query}` : ''}`;
 
   // /:slug/beranda: resolve which RT lewat slug, bukan token. Saldo/warga
@@ -414,14 +413,8 @@ export function ShareHomeView() {
                 {/* Simetri datang dari padding & garis atas yang sama, bukan dari lebar
               kolom yang identik — kolom warga sengaja jauh lebih sempit. */}
                 <StatTile
-                  component={RouterLink}
-                  to={wargaHref}
-                  aria-label={t('warga.title')}
                   label={t('beranda.warga')}
-                  sx={[
-                    STAT_TILE_CLICKABLE_SX,
-                    { borderLeft: '1px dashed', borderLeftColor: 'divider' },
-                  ]}
+                  sx={{ borderLeft: '1px dashed', borderLeftColor: 'divider' }}
                 >
                   {wargaLoading && !tunggakan ? (
                     <Skeleton width={56} height={34} />
