@@ -31,7 +31,6 @@ import { toast } from 'src/shared/ui/snackbar';
 import { fRupiah, fNumberID, fRupiahCompact } from 'src/shared/utils/format-number';
 
 import { parseMonth } from '../api';
-import { buildShareCaption } from '../utils';
 import { FitAmount } from '../components/fit-amount';
 import { useShareToken } from '../hooks/use-share-token';
 import { peraturan, berandaSummary } from '../data/beranda';
@@ -255,19 +254,12 @@ export function ShareHomeView() {
   // selalu ada; "Lainnya…" cuma muncul kalau Web Share API tersedia.
   const [shareAnchor, setShareAnchor] = useState<HTMLElement | null>(null);
 
-  const buildShareBody = () => {
-    const url = window.location.href;
-    // keuangan bisa null (masih loading/error, atau RT ini belum punya data
-    // keuangan real — lihat financialsAvailable) — fallback ke disclaimer
-    // shell yang sudah ada daripada kirim kalimat kosong.
-    const shareText = keuangan ? buildShareCaption(keuangan) : t('shell.sharedVia');
-    return `${shareText}\n${url}`;
-  };
+  const buildShareBody = () => t('shell.shareMessage', { url: window.location.href });
 
   const handleCopyLink = () => {
     setShareAnchor(null);
     navigator.clipboard
-      ?.writeText(window.location.href)
+      ?.writeText(buildShareBody())
       .then(() => toast.success(t('shell.linkCopied')))
       .catch(() => toast.error(t('shell.linkCopyFailed')));
   };
