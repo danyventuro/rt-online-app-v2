@@ -266,12 +266,13 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
     );
   };
 
-  const rtIdentity = useShareRtIdentity(data?.rt);
+  const { rt: rtIdentity, loading: identityLoading } = useShareRtIdentity(data?.rt, !!token && loading);
   const heading = shareRtHeading(rtIdentity);
   const hero = (
     <SharePhotoHeader
       {...heading}
-      image={rtIdentity?.bannerUrl ?? undefined}
+      image={rtIdentity?.bannerUrl}
+      loading={identityLoading}
       action={
         <SharePhotoDownloadAction
           label={t('shell.download')}

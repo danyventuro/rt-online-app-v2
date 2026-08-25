@@ -31,10 +31,11 @@ import { toast } from 'src/shared/ui/snackbar';
 import { fRupiah, fNumberID, fRupiahCompact } from 'src/shared/utils/format-number';
 
 import { parseMonth } from '../api';
+import { berandaSummary } from '../data/beranda';
 import { FitAmount } from '../components/fit-amount';
 import { useShareToken } from '../hooks/use-share-token';
-import { peraturan, berandaSummary } from '../data/beranda';
 import { useShareTunggakan } from '../hooks/use-share-tunggakan';
+import { useSharePeraturan } from '../hooks/use-share-peraturan';
 import { useShareRtProfile } from '../hooks/use-share-rt-profile';
 import { ShareReportIcon } from '../components/share-report-icon';
 import { useShareRtIdentity } from '../hooks/use-share-rt-identity';
@@ -206,6 +207,10 @@ export function ShareHomeView() {
   } = useShareTunggakan(tunggakanParams);
   const wargaTotal = tunggakan?.bloks.reduce((sum, b) => sum + b.items.length, 0) ?? 0;
 
+  // Peraturan warga: endpoint publik sendiri (tanpa share token), jadi tidak
+  // ikut menunggu resolusi slug/token seperti kartu saldo & grafik.
+  const { data: peraturanList, loading: peraturanLoading } = useSharePeraturan();
+
   const [range, setRange] = useState<TrendRange>('3m');
   const points = useMemo(
     () => buildTunggakanTrend(tunggakan, TREND_RANGE_MONTHS[range]),
@@ -241,8 +246,10 @@ export function ShareHomeView() {
     : (keuangan?.rt ?? null);
   // Profil sesi (rt_state via login/slug) menang di atas data laporan — satu
   // sumber identitas untuk semua halaman share (nama Title Case + banner DB).
-  const heroRt = useShareRtIdentity(baseHeroRt);
-  const heroImage = heroRt?.bannerUrl ?? undefined;
+  const { rt: heroRt, loading: heroLoading } = useShareRtIdentity(
+    baseHeroRt,
+    isSlugMode ? slugProfileLoading : !!token && saldoLoading
+  );
   // Satu rantai saja: identitas yang sudah digabung (sesi login/slug menang
   // di atas data laporan). Fallback demo paling belakang, khusus mode lokal.
   const rtName = heroRt?.name ?? berandaSummary.rtName;
@@ -284,7 +291,8 @@ export function ShareHomeView() {
   const hero = (
     <SharePhotoHeader
       {...shareRtHeading(heroRt)}
-      image={heroImage}
+      image={heroRt?.bannerUrl}
+      loading={heroLoading}
       action={
         <IconButton
           onClick={(event) => setShareAnchor(event.currentTarget)}
@@ -566,64 +574,111 @@ export function ShareHomeView() {
               sx={{ px: SHARE_CARD_PAD, pt: SHARE_CARD_PAD, pb: 0 }}
             />
 
-            <Stack divider={<Divider flexItem />} sx={{ px: SHARE_CARD_PAD, py: 0.5 }}>
-              {peraturan.map((p) => (
-                // Seluruh baris jadi target tap — di HP tautan judul saja terlalu kecil
-                <ButtonBase
-                  key={p.id}
-                  component={RouterLink}
-                  href={`${activeSlug ? paths.share.bySlug.peraturanDetail(activeSlug, p.id) : paths.share.peraturanDetail(p.id)}${query ? `?${query}` : ''}`}
-                  sx={{
-                    width: 1,
-                    gap: 2,
-                    py: SHARE_ROW_PY,
-                    textAlign: 'left',
-                    alignItems: 'center',
-                    justifyContent: 'flex-start',
-                  }}
-                >
-                  <Box
-                    component="img"
-                    alt=""
-                    src={p.image}
-                    loading="lazy"
-                    sx={{
-                      width: 72,
-                      height: 72,
-                      flexShrink: 0,
-                      borderRadius: 1.5,
-                      objectFit: 'cover',
-                    }}
-                  />
-
-                  <Stack spacing={0.25} sx={{ minWidth: 0, flexGrow: 1 }}>
-                    <Typography variant="subtitle2" noWrap>
-                      {p.title}
-                    </Typography>
-                    {/* Dipotong 2 baris: isi utuhnya ada di halaman detail, jadi baris
-                      cukup jadi ringkasan yang tingginya seragam. */}
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        color: 'text.secondary',
-                        display: '-webkit-box',
-                        WebkitBoxOrient: 'vertical',
-                        WebkitLineClamp: 2,
-                        overflow: 'hidden',
-                      }}
-                    >
-                      {p.excerpt}
-                    </Typography>
+            {peraturanLoading ? (
+              <Stack divider={<Divider flexItem />} sx={{ px: SHARE_CARD_PAD, py: 0.5 }}>
+                {[0, 1, 2].map((row) => (
+                  <Stack
+                    key={row}
+                    direction="row"
+                    sx={{ py: SHARE_ROW_PY, gap: 2, alignItems: 'center' }}
+                  >
+                    <Skeleton variant="rounded" width={72} height={72} sx={{ flexShrink: 0 }} />
+                    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                      <Skeleton width="78%" height={22} />
+                      <Skeleton width="100%" height={16} />
+                    </Box>
                   </Stack>
+                ))}
+              </Stack>
+            ) : peraturanList.length === 0 ? (
+              <ShareReportMessage
+                bare
+                icon="info-circle"
+                color="info"
+                title={t('beranda.peraturan.empty')}
+                detail={t('beranda.peraturan.emptyDetail')}
+              />
+            ) : (
+              <Stack divider={<Divider flexItem />} sx={{ px: SHARE_CARD_PAD, py: 0.5 }}>
+                {peraturanList.map((p) => (
+                  // Seluruh baris jadi target tap — di HP tautan judul saja terlalu kecil
+                  <ButtonBase
+                    key={p.id}
+                    component={RouterLink}
+                    href={`${activeSlug ? paths.share.bySlug.peraturanDetail(activeSlug, p.id) : paths.share.peraturanDetail(p.id)}${query ? `?${query}` : ''}`}
+                    sx={{
+                      width: 1,
+                      gap: 2,
+                      py: SHARE_ROW_PY,
+                      textAlign: 'left',
+                      alignItems: 'center',
+                      justifyContent: 'flex-start',
+                    }}
+                  >
+                    {p.imageUrl ? (
+                      <Box
+                        component="img"
+                        alt=""
+                        src={p.imageUrl}
+                        loading="lazy"
+                        sx={{
+                          width: 72,
+                          height: 72,
+                          flexShrink: 0,
+                          borderRadius: 1.5,
+                          objectFit: 'cover',
+                        }}
+                      />
+                    ) : (
+                      // Peraturan tanpa sampul: petak netral, bukan foto stok.
+                      <Stack
+                        aria-hidden
+                        sx={{
+                          width: 72,
+                          height: 72,
+                          flexShrink: 0,
+                          borderRadius: 1.5,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: 'primary.main',
+                          bgcolor: varAlpha(theme.vars.palette.primary.mainChannel, 0.08),
+                        }}
+                      >
+                        <ShareReportIcon name="bill-list" width={28} />
+                      </Stack>
+                    )}
 
-                  <ShareReportIcon
-                    name="alt-arrow-right"
-                    width={18}
-                    sx={{ flexShrink: 0, color: 'text.disabled', displayPrint: 'none' }}
-                  />
-                </ButtonBase>
-              ))}
-            </Stack>
+                    <Stack spacing={0.25} sx={{ minWidth: 0, flexGrow: 1 }}>
+                      <Typography variant="subtitle2" noWrap>
+                        {p.title}
+                      </Typography>
+                      {/* Dipotong 2 baris: isi utuhnya ada di halaman detail, jadi baris
+                      cukup jadi ringkasan yang tingginya seragam. */}
+                      {p.summary ? (
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            color: 'text.secondary',
+                            display: '-webkit-box',
+                            WebkitBoxOrient: 'vertical',
+                            WebkitLineClamp: 2,
+                            overflow: 'hidden',
+                          }}
+                        >
+                          {p.summary}
+                        </Typography>
+                      ) : null}
+                    </Stack>
+
+                    <ShareReportIcon
+                      name="alt-arrow-right"
+                      width={18}
+                      sx={{ flexShrink: 0, color: 'text.disabled', displayPrint: 'none' }}
+                    />
+                  </ButtonBase>
+                ))}
+              </Stack>
+            )}
           </Card>
         </Stack>
       )}

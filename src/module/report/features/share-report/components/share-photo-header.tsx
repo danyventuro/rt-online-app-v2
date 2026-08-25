@@ -4,6 +4,7 @@ import type { ShareRt } from '../types';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
+import Skeleton from '@mui/material/Skeleton';
 import Container from '@mui/material/Container';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
@@ -15,14 +16,25 @@ import { ShareReportIcon } from './share-report-icon';
 
 // ----------------------------------------------------------------------
 
+// Banner "RT ini belum punya foto": ilustrasi kampung yang sudah dipakai header
+// default shell (share-report-shell.tsx) di atas primary.main — netral, milik
+// sendiri, dan TIDAK pernah salah dikira foto perumahan warga.
+const EMPTY_BANNER = `${CONFIG.assetsDir}/assets/background/header-background.png`;
+
 type SharePhotoHeaderProps = {
   title: ReactNode;
   subtitle?: ReactNode;
   leadingAction?: ReactNode;
   action?: ReactNode;
   controls?: ReactNode;
-  /** Foto latar — default foto perumahan; halaman detail peraturan memakai fotonya sendiri. */
-  image?: string;
+  /** Foto latar RT/peraturan. `null`/undefined = tidak punya foto → empty state. */
+  image?: string | null;
+  /**
+   * True selama foto RT belum diketahui. Waktu itu banner TIDAK menampilkan foto
+   * apa pun (blok primary.main + shimmer) — foto stok yang lalu berganti jadi
+   * banner RT asli bikin warga mengira sedang melihat RT orang lain.
+   */
+  loading?: boolean;
 };
 
 export function SharePhotoHeader({
@@ -31,8 +43,11 @@ export function SharePhotoHeader({
   leadingAction,
   action,
   controls,
-  image = `${CONFIG.assetsDir}/assets/background/perumahan.jpg`,
+  image,
+  loading = false,
 }: SharePhotoHeaderProps) {
+  const photo = loading ? null : image || null;
+
   return (
     <Box
       component="header"
@@ -43,25 +58,62 @@ export function SharePhotoHeader({
         bgcolor: 'primary.main',
       }}
     >
-      <Box
-        aria-hidden
-        sx={{
-          position: 'absolute',
-          inset: 0,
-          backgroundImage: `url("${image.replace(/["\\\\]/g, '\\$&')}")`,
-          backgroundSize: 'cover',
-          backgroundPosition: { xs: '54% center', sm: 'center' },
-        }}
-      />
-      <Box
-        aria-hidden
-        sx={{
-          position: 'absolute',
-          inset: 0,
-          background:
-            'linear-gradient(90deg, rgba(8,25,42,0.72) 0%, rgba(8,25,42,0.42) 45%, rgba(8,25,42,0.12) 100%), linear-gradient(180deg, rgba(0,0,0,0.22) 0%, transparent 55%, rgba(0,0,0,0.28) 100%)',
-        }}
-      />
+      {loading ? (
+        <Skeleton
+          aria-hidden
+          variant="rectangular"
+          animation="wave"
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            height: 'auto',
+            bgcolor: 'rgba(255,255,255,0.12)',
+            '@media (prefers-reduced-motion: reduce)': {
+              '&::after': { animation: 'none' },
+            },
+          }}
+        />
+      ) : (
+        <Box
+          aria-hidden
+          sx={
+            photo
+              ? {
+                  position: 'absolute',
+                  inset: 0,
+                  backgroundImage: `url("${photo.replace(/["\\\\]/g, '\\$&')}")`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: { xs: '54% center', sm: 'center' },
+                }
+              : {
+                  // Ilustrasi duduk di kanan bawah dan memudar ke kiri, jadi judul
+                  // RT di kiri tetap terbaca tanpa perlu gradient gelap.
+                  position: 'absolute',
+                  inset: 0,
+                  left: { xs: '18%', sm: '40%' },
+                  bottom: { xs: -20, sm: -28, md: -36 },
+                  backgroundImage: `url("${EMPTY_BANNER}")`,
+                  backgroundRepeat: 'no-repeat',
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'right bottom',
+                  opacity: 0.9,
+                  maskImage: 'linear-gradient(to left, #000 55%, transparent)',
+                  WebkitMaskImage: 'linear-gradient(to left, #000 55%, transparent)',
+                }
+          }
+        />
+      )}
+      {photo ? (
+        <Box
+          aria-hidden
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            background:
+              'linear-gradient(90deg, rgba(8,25,42,0.72) 0%, rgba(8,25,42,0.42) 45%, rgba(8,25,42,0.12) 100%), linear-gradient(180deg, rgba(0,0,0,0.22) 0%, transparent 55%, rgba(0,0,0,0.28) 100%)',
+          }}
+        />
+      ) : null}
 
       <Container
         maxWidth="lg"

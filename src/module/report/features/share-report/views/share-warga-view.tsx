@@ -60,12 +60,13 @@ export function ShareWargaView({ token }: Props) {
   const shown =
     selected === ALL_TAB ? wargaAll : (bloks.find((b) => b.code === selected)?.items ?? wargaAll);
 
-  const rtIdentity = useShareRtIdentity(data?.rt);
+  const { rt: rtIdentity, loading: identityLoading } = useShareRtIdentity(data?.rt, !!token && loading);
   const heading = shareRtHeading(rtIdentity);
   const hero = (
     <SharePhotoHeader
       {...heading}
-      image={rtIdentity?.bannerUrl ?? undefined}
+      image={rtIdentity?.bannerUrl}
+      loading={identityLoading}
       action={
         <SharePhotoDownloadAction
           label={t('shell.download')}

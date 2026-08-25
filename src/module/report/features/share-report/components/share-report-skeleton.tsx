@@ -68,6 +68,7 @@ export function ShareReportRouteSkeleton({ variant }: { variant: ShareReportSkel
       }}
     >
       <SharePhotoHeader
+        loading
         title={<ShareReportSkeleton inverse width={280} height={48} sx={{ maxWidth: '62vw' }} />}
         subtitle={
           <ShareReportSkeleton inverse width={210} height={22} sx={{ mt: 0.5, maxWidth: '48vw' }} />
@@ -264,19 +265,17 @@ function FinancialRouteSkeleton() {
   );
 }
 
-function PeraturanRouteSkeleton() {
-  // Bentuk sama dengan halaman baca peraturan: satu kartu teks yang menimpa banner
+// Dipakai juga oleh halaman baca peraturan selagi daftarnya diambil dari BE.
+export function PeraturanRouteSkeleton() {
+  // Bentuk sama dengan halaman baca peraturan: satu kartu yang menimpa banner
   return (
     <Card sx={{ mt: { xs: -8, sm: -9, md: -11 }, position: 'relative', zIndex: 1 }}>
       <Stack spacing={2} sx={{ px: SHARE_CARD_PAD, py: { xs: 3, sm: 4 } }}>
-        {[0, 1, 2].map((section) => (
-          <Box key={section}>
-            <ShareReportSkeleton width="46%" height={26} sx={{ mb: 1.5 }} />
-            {[0, 1, 2, 3].map((line) => (
-              <ShareReportSkeleton key={line} width={line === 3 ? '64%' : '100%'} height={18} />
-            ))}
-          </Box>
-        ))}
+        <Box>
+          <ShareReportSkeleton width="100%" height={18} />
+          <ShareReportSkeleton width="64%" height={18} />
+        </Box>
+        <ShareReportSkeleton variant="rounded" sx={{ height: { xs: '60dvh', sm: '70dvh' } }} />
       </Stack>
     </Card>
   );

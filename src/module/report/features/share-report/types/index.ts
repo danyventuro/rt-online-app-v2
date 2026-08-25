@@ -106,6 +106,24 @@ export type LaporanTunggakanParams = {
 };
 
 // ----------------------------------------------------------------------
+// Peraturan Warga — GET /api/peraturan (publik, tanpa share token). Isinya
+// dokumen PDF milik RT; FE cuma menampilkannya, tidak pernah merender HTML BE.
+
+export type Peraturan = {
+  /** Dipakai apa adanya sebagai segmen URL halaman detail. */
+  id: string;
+  title: string;
+  /** Ringkasan singkat — teks biasa, bukan HTML. */
+  summary: string | null;
+  /** PDF peraturan; selalu ada (kontrak BE). */
+  fileUrl: string;
+  /** Banner halaman detail. Null = RT belum unggah, header pakai empty state. */
+  imageUrl: string | null;
+  /** Berlaku sejak — ISO date (YYYY-MM-DD). */
+  effectiveFrom: string | null;
+};
+
+// ----------------------------------------------------------------------
 // RT Profile — resolved via /:slug/beranda public link (GET /api/rt-profile/by-slug).
 // `sheetId` is the RT's actual data token (== share_token used by
 // /laporan-keuangan and /laporan-tunggakan-iuran): non-null means this RT is

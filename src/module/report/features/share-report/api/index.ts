@@ -1,5 +1,6 @@
 import type {
   ShareRt,
+  Peraturan,
   RtProfile,
   KeuanganLine,
   TunggakanBlok,
@@ -276,6 +277,43 @@ export async function getLaporanTunggakan(
     period: parseMonth(toStr(root.periode)),
     bloks: toArray(root.items).map(mapTunggakanBlok).filter(isPresent),
   };
+}
+
+// ----------------------------------------------------------------------
+// Peraturan Warga — GET /api/peraturan (publik, tanpa share_token).
+// Payload `{ data: [...] }`, jadi tidak lewat unwrapRoot() yang cuma menerima
+// objek. Peraturan tanpa judul atau tanpa PDF dibuang: kartunya akan mengarah
+// ke halaman baca yang kosong.
+
+function mapPeraturan(raw: unknown): Peraturan | null {
+  if (!isObj(raw)) return null;
+  const id = typeof raw.id === 'number' ? String(raw.id) : toStr(raw.id);
+  const title = toStr(raw.judul) ?? toStr(raw.title);
+  const fileUrl = toStr(raw.file_url) ?? toStr(raw.fileUrl);
+  if (!id || !title || !fileUrl) return null;
+
+  return {
+    id,
+    title,
+    summary: toStr(raw.ringkasan) ?? toStr(raw.summary),
+    fileUrl,
+    imageUrl: toStr(raw.image_url) ?? toStr(raw.imageUrl),
+    effectiveFrom: toStr(raw.berlaku_sejak) ?? toStr(raw.berlakuSejak),
+  };
+}
+
+export async function getPeraturan(): Promise<Peraturan[]> {
+  // Tanpa BE laporan (build demo) daftarnya kosong, BUKAN contoh bawaan —
+  // peraturan karangan yang tampil seolah milik RT ini lebih berbahaya
+  // daripada daftar kosong.
+  if (!CONFIG.reportServerUrl) return [];
+
+  const res = await axios.get<unknown>(
+    endpoints.report.peraturan,
+    withoutAuthRefresh({ baseURL: CONFIG.reportServerUrl })
+  );
+  const root = isObj(res.data) ? res.data.data : res.data;
+  return toArray(root).map(mapPeraturan).filter(isPresent);
 }
 
 // ----------------------------------------------------------------------

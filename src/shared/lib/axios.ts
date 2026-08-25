@@ -190,5 +190,10 @@ export const endpoints = {
       bySlug: '/api/rt-profile/by-slug',
       login: '/api/rt-profile/login',
     },
+    // Peraturan warga — publik (tanpa JWT), host yang sama dengan `rtProfile`.
+    // Daftar peraturan + link PDF-nya. BE men-scope hasilnya per RT; tanpa
+    // `?share_token=<sheetId>` ia jatuh ke RT utama (id=1), dan itu yang
+    // dipakai sekarang. Begitu ada RT kedua, token-nya wajib ikut dikirim.
+    peraturan: '/api/peraturan',
   },
 } as const;

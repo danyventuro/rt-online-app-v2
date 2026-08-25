@@ -22,7 +22,9 @@
     },
     "peraturan": {
       "title": "Community Rules",
-      "berlaku": "Effective {{date}}"
+      "berlaku": "Effective {{date}}",
+      "empty": "No rules yet",
+      "emptyDetail": "The RT committee has not uploaded any rules. Please check back later."
     },
     "financialsUnavailable": {
       "title": "Data not available yet",
@@ -33,7 +35,9 @@
     "title": "Community Rules",
     "back": "Home",
     "notFound": "Rule not found",
-    "notFoundDetail": "The rule you are looking for is no longer available. Go back to the home page to see the rules currently in effect."
+    "notFoundDetail": "The rule you are looking for is no longer available. Go back to the home page to see the rules currently in effect.",
+    "viewerHint": "Cannot read the PDF here?",
+    "openFile": "Open in a new tab"
   },
   "shell": {
     "download": "Download PDF",

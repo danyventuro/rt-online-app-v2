@@ -16,18 +16,32 @@ import { useActiveRt } from './use-active-rt';
 // useShareToken() memprioritaskan param itu di atas activeRt.sheetId, jadi
 // data yang tampil milik RT lain — menempelkan identitas sesi justru
 // salah-atribusi laporan.
-export function useShareRtIdentity(rt: ShareRt | null | undefined): ShareRt | null {
+//
+// `loading` yang dikembalikan = "banner RT ini belum diketahui" — dipakai
+// SharePhotoHeader untuk membedakan 'masih memuat' (jangan tampilkan foto apa
+// pun) dari 'sudah dimuat, RT memang tidak punya banner' (empty state image).
+// Profil sesi sudah ada di sessionStorage sejak render pertama, jadi begitu
+// activeRt terbaca banner-nya sudah pasti — tidak perlu menunggu laporan.
+// Pemanggil mengirim `loading` yang SUDAH dijaga token (`!!token && loading`):
+// tanpa token fetch-nya tidak pernah jalan dan loading-nya tidak pernah turun.
+export function useShareRtIdentity(
+  rt: ShareRt | null | undefined,
+  loading = false
+): { rt: ShareRt | null; loading: boolean } {
   const activeRt = useActiveRt();
   const searchParams = useSearchParams();
   const explicitToken = searchParams.get('token');
 
-  if (!activeRt || explicitToken) return rt ?? null;
+  if (!activeRt || explicitToken) return { rt: rt ?? null, loading: loading && !rt };
 
   return {
-    name: activeRt.nama || rt?.name || 'RT Online',
-    logoUrl: null,
-    bannerUrl: activeRt.bannerUrl ?? rt?.bannerUrl ?? null,
-    housingName: activeRt.nama || rt?.housingName || null,
-    address: activeRt.alamat ?? rt?.address ?? null,
+    rt: {
+      name: activeRt.nama || rt?.name || 'RT Online',
+      logoUrl: null,
+      bannerUrl: activeRt.bannerUrl ?? rt?.bannerUrl ?? null,
+      housingName: activeRt.nama || rt?.housingName || null,
+      address: activeRt.alamat ?? rt?.address ?? null,
+    },
+    loading: false,
   };
 }

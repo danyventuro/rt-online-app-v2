@@ -22,7 +22,9 @@
     },
     "peraturan": {
       "title": "Peraturan Warga",
-      "berlaku": "Berlaku sejak {{date}}"
+      "berlaku": "Berlaku sejak {{date}}",
+      "empty": "Belum ada peraturan",
+      "emptyDetail": "Pengurus RT belum mengunggah peraturan. Cek lagi nanti ya."
     },
     "financialsUnavailable": {
       "title": "Data belum tersedia",
@@ -33,7 +35,9 @@
     "title": "Peraturan Warga",
     "back": "Beranda",
     "notFound": "Peraturan tidak ditemukan",
-    "notFoundDetail": "Peraturan yang Anda cari sudah tidak tersedia. Kembali ke beranda untuk melihat peraturan yang berlaku."
+    "notFoundDetail": "Peraturan yang Anda cari sudah tidak tersedia. Kembali ke beranda untuk melihat peraturan yang berlaku.",
+    "viewerHint": "Tidak bisa membaca PDF di sini?",
+    "openFile": "Buka di tab baru"
   },
   "shell": {
     "download": "Unduh PDF",
