@@ -47,15 +47,19 @@ export function AdminPeraturanView() {
     void refresh();
   }, [refresh]);
 
-  const handleSave = async (payload: { judul: string; kategori: string; file: File | null; existingUrl?: string }) => {
+  const handleSave = async (payload: { judul: string; kategori: string; file: File | null; image: File | null; ringkasan: string; berlaku_sejak: string; existingUrl?: string; existingImageUrl?: string }) => {
     let fileUrl = payload.existingUrl || '';
     if (payload.file) {
       fileUrl = await api.uploadPeraturanFile(payload.file, rtId);
     }
+    let imageUrl = payload.existingImageUrl || '';
+    if (payload.image) {
+      imageUrl = await api.uploadPeraturanImage(payload.image, rtId);
+    }
     if (editing) {
-      await api.updatePeraturan(editing.id, { judul: payload.judul, file_url: fileUrl, kategori: payload.kategori });
+      await api.updatePeraturan(editing.id, { judul: payload.judul, file_url: fileUrl, image_url: imageUrl, ringkasan: payload.ringkasan, kategori: payload.kategori, berlaku_sejak: payload.berlaku_sejak });
     } else {
-      await api.createPeraturan({ judul: payload.judul, file_url: fileUrl, kategori: payload.kategori, rtId });
+      await api.createPeraturan({ judul: payload.judul, file_url: fileUrl, image_url: imageUrl, ringkasan: payload.ringkasan, kategori: payload.kategori, berlaku_sejak: payload.berlaku_sejak, rtId });
     }
     await refresh();
   };
@@ -82,9 +86,9 @@ export function AdminPeraturanView() {
       <Card>
         {loading ? (
           <Table>
-            <TableHeadCustom headCells={[{ id: 'judul', label: 'Judul' }, { id: 'kategori', label: 'Kategori' }, { id: 'file', label: 'File' }, { id: 'aksi', label: '', width: 120 }]} />
+            <TableHeadCustom headCells={[{ id: 'judul', label: 'Judul' }, { id: 'kategori', label: 'Kategori' }, { id: 'file', label: 'File' }, { id: 'gambar', label: 'Gambar' }, { id: 'aksi', label: '', width: 120 }]} />
             <TableBody>
-              <TableSkeleton rowCount={5} cellCount={4} />
+              <TableSkeleton rowCount={5} cellCount={5} />
             </TableBody>
           </Table>
         ) : error ? (
@@ -100,7 +104,7 @@ export function AdminPeraturanView() {
           </Box>
         ) : (
           <Table>
-            <TableHeadCustom headCells={[{ id: 'judul', label: 'Judul' }, { id: 'kategori', label: 'Kategori' }, { id: 'file', label: 'File' }, { id: 'aksi', label: '', width: 120 }]} />
+            <TableHeadCustom headCells={[{ id: 'judul', label: 'Judul' }, { id: 'kategori', label: 'Kategori' }, { id: 'file', label: 'File' }, { id: 'gambar', label: 'Gambar' }, { id: 'aksi', label: '', width: 120 }]} />
             <TableBody>
               {items.map((row) => (
                 <TableRow key={row.id} hover>
@@ -111,6 +115,20 @@ export function AdminPeraturanView() {
                       <Button size="small" onClick={() => window.open(row.file_url, '_blank')}>
                         Buka PDF
                       </Button>
+                    ) : (
+                      '-'
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {row.image_url ? (
+                      <Box
+                        component="img"
+                        src={row.image_url}
+                        alt="Preview"
+                        sx={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}
+                        onClick={() => window.open(row.image_url, '_blank')}
+                        style={{ cursor: 'pointer' }}
+                      />
                     ) : (
                       '-'
                     )}

@@ -5,9 +5,13 @@ export type Peraturan = {
   id: number;
   judul: string;
   file_url: string;
+  image_url?: string;
+  ringkasan?: string;
   kategori?: string;
   rt_id: number;
   created_at: string;
+  updated_at?: string;
+  berlaku_sejak?: string;
 };
 
 function baseUrl(): string {
@@ -37,20 +41,20 @@ export async function listPeraturan(rtId?: number | null): Promise<Peraturan[]> 
   return json?.data ?? [];
 }
 
-export async function createPeraturan(payload: { judul: string; file_url: string; kategori?: string; rtId?: number | null }): Promise<Peraturan> {
+export async function createPeraturan(payload: { judul: string; file_url: string; image_url?: string; ringkasan?: string; kategori?: string; berlaku_sejak?: string; rtId?: number | null }): Promise<Peraturan> {
   const base = ensureBase();
   const url = `${base}/api/peraturan${payload.rtId ? `?rtId=${payload.rtId}` : ''}`;
   const res = await fetch(url, {
     method: 'POST',
     headers: authHeaders(),
-    body: JSON.stringify({ judul: payload.judul, file_url: payload.file_url, kategori: payload.kategori }),
+    body: JSON.stringify({ judul: payload.judul, file_url: payload.file_url, image_url: payload.image_url, ringkasan: payload.ringkasan, kategori: payload.kategori, berlaku_sejak: payload.berlaku_sejak }),
   });
   const json = (await res.json().catch(() => null)) as { data?: Peraturan; message?: string } | null;
   if (!res.ok) throw new Error(json?.message || `Gagal buat ${res.status}`);
   return json?.data as Peraturan;
 }
 
-export async function updatePeraturan(id: number, payload: { judul?: string; file_url?: string; kategori?: string }): Promise<Peraturan> {
+export async function updatePeraturan(id: number, payload: { judul?: string; file_url?: string; image_url?: string; ringkasan?: string; kategori?: string; berlaku_sejak?: string }): Promise<Peraturan> {
   const base = ensureBase();
   const url = `${base}/api/peraturan/${id}`;
   const res = await fetch(url, {
@@ -86,4 +90,8 @@ export async function uploadPeraturanFile(file: File, rtId?: number | null): Pro
   const fileId = json?.data?.id;
   if (fileId) return `${base}/api/files/${fileId}`;
   return json?.fileUrl || json?.url || '';
+}
+
+export async function uploadPeraturanImage(file: File, rtId?: number | null): Promise<string> {
+  return uploadPeraturanFile(file, rtId);
 }
