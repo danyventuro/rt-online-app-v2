@@ -18,6 +18,7 @@ import { useTranslate } from 'src/locales';
 
 import { berandaSummary } from '../data/beranda';
 import { useActiveShareSlug } from '../hooks/use-active-rt';
+import { usePeraturanFile } from '../hooks/use-peraturan-file';
 import { ShareReportIcon } from '../components/share-report-icon';
 import { SharePhotoHeader } from '../components/share-photo-header';
 import { PeraturanRouteSkeleton } from '../components/share-report-skeleton';
@@ -47,6 +48,9 @@ export function PeraturanDetailView({ peraturan, loading = false, error, onRetry
   // Kembali ke beranda RT yang sama (slug aktif), bukan selalu beranda polos.
   const activeSlug = useActiveShareSlug();
   const berandaHref = `${activeSlug ? paths.share.bySlug.beranda(activeSlug) : paths.share.root}${query ? `?${query}` : ''}`;
+  // Dipanggil sebelum early return di bawah — urutan hook tidak boleh berubah
+  // antar render (peraturan null saat masih loading).
+  const embedUrl = usePeraturanFile(peraturan?.fileUrl ?? null);
 
   const backButton = (
     <IconButton
@@ -133,23 +137,28 @@ export function PeraturanDetailView({ peraturan, loading = false, error, onRetry
             </Typography>
           ) : null}
 
-          {/* Viewer PDF bawaan browser. BE mengirim Content-Type application/pdf
-              + nosniff, jadi tampil inline. Tinggi pakai dvh biar di HP masih
-              menyisakan ruang untuk header dan tautan cadangan di bawahnya. */}
-          <Box
-            component="iframe"
-            src={peraturan.fileUrl}
-            title={peraturan.title}
-            sx={{
-              width: 1,
-              height: { xs: '60dvh', sm: '70dvh' },
-              minHeight: 360,
-              border: 0,
-              borderRadius: 1,
-              bgcolor: 'background.neutral',
-              '@media print': { display: 'none' },
-            }}
-          />
+          {/* Viewer PDF bawaan browser. Sumbernya blob: URL, BUKAN fileUrl API —
+              lihat usePeraturanFile(): proxy API mengirim X-Frame-Options
+              SAMEORIGIN, jadi menyematkan URL-nya langsung diblokir browser.
+              Selama blob belum siap (atau gagal diunduh) frame tidak dirender
+              dan warga tetap punya tautan "buka file" di bawah. Tinggi pakai
+              dvh biar di HP masih menyisakan ruang untuk header dan tautan. */}
+          {embedUrl ? (
+            <Box
+              component="iframe"
+              src={embedUrl}
+              title={peraturan.title}
+              sx={{
+                width: 1,
+                height: { xs: '60dvh', sm: '70dvh' },
+                minHeight: 360,
+                border: 0,
+                borderRadius: 1,
+                bgcolor: 'background.neutral',
+                '@media print': { display: 'none' },
+              }}
+            />
+          ) : null}
 
           {/* Sebagian browser HP menolak menampilkan PDF di dalam iframe —
               tautan ini satu-satunya jalan keluar warga, jadi selalu ada. */}

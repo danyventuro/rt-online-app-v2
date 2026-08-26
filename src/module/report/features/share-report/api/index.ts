@@ -280,7 +280,7 @@ export async function getLaporanTunggakan(
 }
 
 // ----------------------------------------------------------------------
-// Peraturan Warga — GET /api/peraturan (publik, tanpa share_token).
+// Peraturan Warga — GET /api/peraturan?share_token=<sheetId> (publik, tanpa JWT).
 // Payload `{ data: [...] }`, jadi tidak lewat unwrapRoot() yang cuma menerima
 // objek. Peraturan tanpa judul atau tanpa PDF dibuang: kartunya akan mengarah
 // ke halaman baca yang kosong.
@@ -302,18 +302,52 @@ function mapPeraturan(raw: unknown): Peraturan | null {
   };
 }
 
-export async function getPeraturan(): Promise<Peraturan[]> {
+export async function getPeraturan(token: string | null): Promise<Peraturan[]> {
   // Tanpa BE laporan (build demo) daftarnya kosong, BUKAN contoh bawaan —
   // peraturan karangan yang tampil seolah milik RT ini lebih berbahaya
   // daripada daftar kosong.
-  if (!CONFIG.reportServerUrl) return [];
+  //
+  // `share_token` WAJIB ikut: tanpa itu BE jatuh ke RT utama (id=1), jadi RT
+  // mana pun yang dibuka warga akan menampilkan peraturan milik RT lain —
+  // kebocoran lintas-RT yang sama dengan yang dijaga endpoint share lainnya.
+  if (isLocalReport(token)) return [];
 
   const res = await axios.get<unknown>(
     endpoints.report.peraturan,
-    withoutAuthRefresh({ baseURL: CONFIG.reportServerUrl })
+    withoutAuthRefresh({ baseURL: CONFIG.reportServerUrl, params: { share_token: token } })
   );
   const root = isObj(res.data) ? res.data.data : res.data;
   return toArray(root).map(mapPeraturan).filter(isPresent);
+}
+
+// Berkas PDF-nya diambil sebagai blob, BUKAN dipasang langsung sebagai src
+// <iframe>. Proxy di depan API mengirim `X-Frame-Options: SAMEORIGIN`, dan FE
+// ada di origin lain (rtonline-v2 vs rtonline-api-v2), jadi framing langsung
+// diblokir browser. Lewat blob: URL berkasnya jadi same-origin sehingga XFO
+// tidak berlaku; yang mengizinkan pengambilannya adalah CORS, dan API sudah
+// mengirim `Access-Control-Allow-Origin` untuk origin FE.
+//
+// SENGAJA `fetch` polos, BUKAN instance axios bersama. Interceptor request
+// instance itu menempelkan `Authorization: Bearer <jwt>` ke SETIAP request tanpa
+// melihat origin tujuan (shared/lib/axios.ts), dan withoutAuthRefresh() cuma
+// mematikan retry 401 — header tidak disentuhnya. Dua akibatnya:
+//   1. JWT sesi dashboard (milik CONFIG.serverUrl) ikut terkirim ke host lain,
+//      yang alamatnya datang dari kolom `file_url` BE — bukan konstanta FE.
+//   2. Authorization bukan header simple, jadi GET-nya berubah jadi preflight.
+// `fetch` tanpa kredensial menghindari keduanya; berkasnya memang publik.
+//
+// Origin `fileUrl` dikunci ke CONFIG.reportServerUrl: mapPeraturan() tidak
+// memvalidasi scheme/host, jadi tanpa penjaga ini payload BE yang salah (atau
+// dikompromikan) bisa mengarahkan permintaan warga ke host mana pun.
+export async function getPeraturanFile(fileUrl: string): Promise<Blob> {
+  const base = CONFIG.reportServerUrl;
+  if (!base || new URL(fileUrl, base).origin !== new URL(base).origin) {
+    throw new Error(`file_url di luar origin API laporan: ${fileUrl}`);
+  }
+
+  const res = await fetch(fileUrl, { credentials: 'omit' });
+  if (!res.ok) throw new Error(`Gagal mengunduh berkas peraturan (${res.status})`);
+  return res.blob();
 }
 
 // ----------------------------------------------------------------------
