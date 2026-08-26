@@ -64,13 +64,13 @@ export function AdminProfilView() {
       try {
         if (!CONFIG.reportServerUrl || CONFIG.useLocalData) {
           const demo: RtProfile = {
-            id: entry?.id ?? 1,
-            nama: entry?.nama ?? 'RT Demo',
-            alamat: entry?.alamat ?? 'Jl. Demo No. 1',
-            bannerUrl: entry?.bannerUrl ?? '',
-            sheetId: entry?.sheetId ?? CONFIG.reportToken ?? '',
-            slug: entry?.slug ?? slug ?? '',
-            waAdmin: entry?.waAdmin ?? '',
+            id: 1,
+            nama: 'RT Demo',
+            alamat: 'Jl. Demo No. 1',
+            bannerUrl: '',
+            sheetId: CONFIG.reportToken ?? '',
+            slug: slug ?? 'demo',
+            waAdmin: '',
           };
           if (!cancelled) {
             setForm({ nama: demo.nama, alamat: demo.alamat, bannerUrl: demo.bannerUrl });
@@ -81,7 +81,7 @@ export function AdminProfilView() {
           }
         } else {
           const base = CONFIG.reportServerUrl.replace(/\/$/, '');
-          const url = `${base}/api/rt-profile/by-slug?slug=${encodeURIComponent(slug || entry?.slug || '')}`;
+          const url = `${base}/api/rt-profile/by-slug?slug=${encodeURIComponent(slug || '')}`;
           const res = await fetch(url);
           const json = (await res.json().catch(() => null)) as { data?: RtProfile } | null;
           const data = json?.data;
@@ -91,15 +91,6 @@ export function AdminProfilView() {
             setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '' });
             setSheetId(data.sheetId || '');
             if (data.bannerUrl) setBannerPreview(data.bannerUrl);
-            setEntry({
-              id: data.id,
-              nama: data.nama || '',
-              alamat: data.alamat || '',
-              bannerUrl: data.bannerUrl || '',
-              waAdmin: data.waAdmin || '',
-              slug: data.slug || slug || '',
-              sheetId: data.sheetId || null,
-            });
             setLoading(false);
           }
         }
@@ -114,7 +105,7 @@ export function AdminProfilView() {
     return () => {
       cancelled = true;
     };
-  }, [isLoggedIn, slug, entry, setEntry]);
+  }, [isLoggedIn, slug]);
 
   const onPickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
