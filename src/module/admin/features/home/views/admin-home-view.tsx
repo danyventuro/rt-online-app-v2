@@ -1,4 +1,4 @@
-import { useParams } from 'react-router';
+import { useParams, useNavigate } from 'react-router';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -12,14 +12,20 @@ import { useAdminAuth } from '../../auth/hooks/use-admin-auth';
 
 export function AdminHomeView() {
   const { slug } = useParams() as { slug?: string };
-  const { entry } = useAdminAuth(slug);
+  const navigate = useNavigate();
+  const { entry, logout } = useAdminAuth(slug);
 
   const sheetId = entry?.sheetId || '';
   const sheetLink = sheetId ? `https://docs.google.com/spreadsheets/d/${sheetId}` : null;
 
+  const handleLogout = () => {
+    logout();
+    navigate(slug ? paths.share.bySlug.beranda(slug) : paths.share.root);
+  };
+
   return (
     <Stack spacing={2}>
-      <Card sx={{ p: 2 }}>
+      <Card sx={{ p: 2, border: '1px solid', borderColor: 'divider', boxShadow: 'none' }}>
         <Typography variant="subtitle1" fontWeight={700}>
           {entry?.nama || 'RT'}
         </Typography>
@@ -44,12 +50,12 @@ export function AdminHomeView() {
         )}
       </Card>
 
-      <Card sx={{ p: 1 }}>
-        <Stack spacing={0.5}>
+      <Card sx={{ border: '1px solid', borderColor: 'divider', boxShadow: 'none', overflow: 'hidden' }}>
+        <Stack spacing={0}>
           <Button
             component={RouterLink}
             href={slug ? paths.admin.profil(slug) : '#'}
-            sx={{ justifyContent: 'space-between' }}
+            sx={{ justifyContent: 'space-between', borderBottom: '1px solid', borderColor: 'divider', borderRadius: 0, px: 2, py: 1.5 }}
             endIcon={<span>›</span>}
           >
             <Box sx={{ textAlign: 'left' }}>
@@ -62,7 +68,7 @@ export function AdminHomeView() {
           <Button
             component={RouterLink}
             href={slug ? paths.admin.whatsapp(slug) : '#'}
-            sx={{ justifyContent: 'space-between' }}
+            sx={{ justifyContent: 'space-between', borderBottom: '1px solid', borderColor: 'divider', borderRadius: 0, px: 2, py: 1.5 }}
             endIcon={<span>›</span>}
           >
             <Box sx={{ textAlign: 'left' }}>
@@ -75,7 +81,7 @@ export function AdminHomeView() {
           <Button
             component={RouterLink}
             href={slug ? paths.admin.paket(slug) : '#'}
-            sx={{ justifyContent: 'space-between' }}
+            sx={{ justifyContent: 'space-between', borderBottom: '1px solid', borderColor: 'divider', borderRadius: 0, px: 2, py: 1.5 }}
             endIcon={<span>›</span>}
           >
             <Box sx={{ textAlign: 'left' }}>
@@ -88,7 +94,7 @@ export function AdminHomeView() {
           <Button
             component={RouterLink}
             href={slug ? paths.admin.peraturan(slug) : '#'}
-            sx={{ justifyContent: 'space-between' }}
+            sx={{ justifyContent: 'space-between', borderRadius: 0, px: 2, py: 1.5 }}
             endIcon={<span>›</span>}
           >
             <Box sx={{ textAlign: 'left' }}>
@@ -101,7 +107,7 @@ export function AdminHomeView() {
         </Stack>
       </Card>
 
-      <Card sx={{ p: 2, bgcolor: 'background.neutral' }}>
+      <Card sx={{ p: 2, bgcolor: 'grey.50', border: '1px solid', borderColor: 'divider', boxShadow: 'none' }}>
         <Stack spacing={1}>
           <Typography variant="caption" color="text.secondary">
             PAKET AKTIF — Free
@@ -119,6 +125,20 @@ export function AdminHomeView() {
           </Button>
         </Stack>
       </Card>
+
+      <Button
+        variant="contained"
+        fullWidth
+        onClick={handleLogout}
+        sx={{
+          bgcolor: 'primary.main',
+          color: 'common.white',
+          py: 1.2,
+          '&:hover': { bgcolor: 'primary.dark' },
+        }}
+      >
+        Keluar dari Akun
+      </Button>
     </Stack>
   );
 }

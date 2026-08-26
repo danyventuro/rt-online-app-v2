@@ -7,6 +7,7 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import TableRow from '@mui/material/TableRow';
 import TableBody from '@mui/material/TableBody';
@@ -76,30 +77,34 @@ export function AdminPeraturanView() {
 
   return (
     <Stack spacing={2}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="h6">Peraturan Warga</Typography>
-        <Button variant="contained" onClick={() => { setEditing(null); setDialogOpen(true); }}>
-          Tambah
-        </Button>
-      </Box>
+      <Card sx={{ border: '1px solid', borderColor: 'divider', boxShadow: 'none', overflow: 'hidden' }}>
+        <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Typography variant="subtitle1" fontWeight={700}>
+            Peraturan Warga
+          </Typography>
+          <Button
+            variant="contained"
+            size="small"
+            onClick={() => { setEditing(null); setDialogOpen(true); }}
+            sx={{ bgcolor: 'primary.main', '&:hover': { bgcolor: 'primary.dark' } }}
+          >
+            Tambah
+          </Button>
+        </Box>
 
-      <Card>
-        {loading ? (
+        {error ? (
+          <Box sx={{ p: 2 }}>
+            <Alert severity="error" action={<Button size="small" onClick={refresh}>Coba lagi</Button>}>{error}</Alert>
+          </Box>
+        ) : loading ? (
           <Table>
             <TableHeadCustom headCells={[{ id: 'judul', label: 'Judul' }, { id: 'kategori', label: 'Kategori' }, { id: 'file', label: 'File' }, { id: 'gambar', label: 'Gambar' }, { id: 'aksi', label: '', width: 120 }]} />
             <TableBody>
               <TableSkeleton rowCount={5} cellCount={5} />
             </TableBody>
           </Table>
-        ) : error ? (
-          <Box sx={{ p: 3, textAlign: 'center' }}>
-            <Typography color="error">{error}</Typography>
-            <Button onClick={refresh} sx={{ mt: 1 }}>
-              Coba lagi
-            </Button>
-          </Box>
         ) : items.length === 0 ? (
-          <Box sx={{ p: 3, textAlign: 'center' }}>
+          <Box sx={{ p: 4, textAlign: 'center' }}>
             <Typography color="text.secondary">Belum ada peraturan</Typography>
           </Box>
         ) : (
@@ -125,16 +130,15 @@ export function AdminPeraturanView() {
                         component="img"
                         src={row.image_url}
                         alt="Preview"
-                        sx={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}
+                        sx={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 1, border: '1px solid', borderColor: 'divider', cursor: 'pointer' }}
                         onClick={() => window.open(row.image_url, '_blank')}
-                        style={{ cursor: 'pointer' }}
                       />
                     ) : (
                       '-'
                     )}
                   </TableCell>
                   <TableCell>
-                    <Stack direction="row" spacing={1}>
+                    <Stack direction="row" spacing={0.5}>
                       <Button size="small" onClick={() => { setEditing(row); setDialogOpen(true); }}>
                         Edit
                       </Button>

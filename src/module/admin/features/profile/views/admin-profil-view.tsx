@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Accordion from '@mui/material/Accordion';
@@ -147,7 +148,6 @@ export function AdminProfilView() {
   const onSave = async () => {
     setError(null);
     setToast(null);
-    // diff
     const diff: Record<string, string> = {};
     const namaTrim = form.nama.trim();
     const alamatTrim = form.alamat.trim();
@@ -169,7 +169,6 @@ export function AdminProfilView() {
     setSaving(true);
     try {
       if (!CONFIG.reportServerUrl || CONFIG.useLocalData) {
-        // demo: update local entry
         const newEntry = {
           id: entry?.id ?? 1,
           nama: (diff.nama as string) ?? awal.nama,
@@ -242,38 +241,42 @@ export function AdminProfilView() {
 
   return (
     <Stack spacing={2}>
-      <Card sx={{ p: 2 }}>
-        <Typography variant="overline" color="text.secondary">
-          Ubah Data RT
-        </Typography>
-        <Stack spacing={2} sx={{ mt: 1 }}>
-          <TextField
-            label="Nama RT"
-            value={form.nama}
-            onChange={(e) => setForm((s) => ({ ...s, nama: e.target.value }))}
-            fullWidth
-            size="small"
-          />
-          <TextField
-            label="Alamat"
-            value={form.alamat}
-            onChange={(e) => setForm((s) => ({ ...s, alamat: e.target.value }))}
-            fullWidth
-            size="small"
-            multiline
-            minRows={2}
-          />
-
-          <Box>
-            <Typography variant="caption" color="text.secondary">
+      <Card sx={{ border: '1px solid', borderColor: 'divider', boxShadow: 'none', overflow: 'hidden' }}>
+        <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+          <Typography variant="subtitle1" fontWeight={700}>
+            Ubah Data RT
+          </Typography>
+        </Box>
+        <Stack spacing={0}>
+          <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+            <TextField
+              label="Nama RT"
+              value={form.nama}
+              onChange={(e) => setForm((s) => ({ ...s, nama: e.target.value }))}
+              fullWidth
+              size="small"
+            />
+          </Box>
+          <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+            <TextField
+              label="Alamat"
+              value={form.alamat}
+              onChange={(e) => setForm((s) => ({ ...s, alamat: e.target.value }))}
+              fullWidth
+              size="small"
+              multiline
+              minRows={2}
+            />
+          </Box>
+          <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+            <Typography variant="caption" color="text.secondary" display="block" mb={1}>
               Foto Latar (Banner)
             </Typography>
             <Box
               sx={{
-                mt: 1,
                 height: 140,
-                borderRadius: 2,
-                bgcolor: 'background.neutral',
+                borderRadius: 1,
+                bgcolor: 'grey.50',
                 border: '1px dashed',
                 borderColor: 'divider',
                 display: 'flex',
@@ -295,55 +298,52 @@ export function AdminProfilView() {
               Ganti Foto
               <input type="file" hidden accept="image/jpeg,image/png" onChange={onPickFile} />
             </Button>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
               Format JPG/PNG, maksimal 5 MB.
             </Typography>
           </Box>
-
-          <TextField
-            label="Sheet ID"
-            value={sheetId}
-            InputProps={{
-              readOnly: true,
-              endAdornment: sheetId ? (
-                <Button
-                  size="small"
-                  onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${sheetId}`, '_blank')}
-                >
-                  Buka
-                </Button>
-              ) : null,
-            }}
-            fullWidth
-            size="small"
-          />
-          <Accordion variant="outlined">
-            <AccordionSummary expandIcon={<span>⌄</span>}>
-              <Typography variant="caption">Cara dapatkan Sheet ID</Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-              <Typography variant="caption" color="text.secondary">
-                Buka Google Sheets → lihat URL: https://docs.google.com/spreadsheets/d/<b>SheetID</b>/edit — salin bagian SheetID. Pastikan sheet sudah di-share ke service account bot sebagai Editor.
-              </Typography>
-            </AccordionDetails>
-          </Accordion>
+          <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+            <TextField
+              label="Sheet ID"
+              value={sheetId}
+              InputProps={{
+                readOnly: true,
+                endAdornment: sheetId ? (
+                  <Button
+                    size="small"
+                    onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${sheetId}`, '_blank')}
+                  >
+                    Buka
+                  </Button>
+                ) : null,
+              }}
+              fullWidth
+              size="small"
+            />
+            <Accordion variant="outlined" sx={{ mt: 1 }}>
+              <AccordionSummary expandIcon={<span>⌄</span>}>
+                <Typography variant="caption">Cara dapatkan Sheet ID</Typography>
+              </AccordionSummary>
+              <AccordionDetails>
+                <Typography variant="caption" color="text.secondary">
+                  Buka Google Sheets → lihat URL: https://docs.google.com/spreadsheets/d/<b>SheetID</b>/edit — salin bagian SheetID. Pastikan sheet sudah di-share ke service account bot sebagai Editor.
+                </Typography>
+              </AccordionDetails>
+            </Accordion>
+          </Box>
+          <Box sx={{ p: 2, bgcolor: 'grey.50' }}>
+            {error ? (
+              <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>
+            ) : null}
+            {toast ? (
+              <Alert severity="success" sx={{ mb: 1 }}>{toast}</Alert>
+            ) : null}
+            <Button variant="contained" fullWidth onClick={onSave} disabled={saving} sx={{ bgcolor: 'primary.main', '&:hover': { bgcolor: 'primary.dark' } }}>
+              {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
+            </Button>
+          </Box>
         </Stack>
       </Card>
-
-      {error ? (
-        <Typography variant="body2" color="error">
-          {error}
-        </Typography>
-      ) : null}
-      {toast ? (
-        <Typography variant="body2" color="success.main">
-          {toast}
-        </Typography>
-      ) : null}
-
-      <Button variant="contained" fullWidth onClick={onSave} disabled={saving} sx={{ bgcolor: 'primary.main' }}>
-        {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
-      </Button>
     </Stack>
   );
 }
