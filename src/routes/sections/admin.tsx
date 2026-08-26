@@ -10,6 +10,7 @@ const AdminHomePage = lazy(() => import('src/module/admin/features/home/pages/ad
 const AdminProfilPage = lazy(() => import('src/module/admin/features/profile/pages/admin-profil-page'));
 const AdminWhatsappPage = lazy(() => import('src/module/admin/features/whatsapp/pages/admin-whatsapp-page'));
 const AdminPaketPage = lazy(() => import('src/module/admin/features/paket/pages/admin-paket-page'));
+const AdminPeraturanPage = lazy(() => import('src/module/admin/features/peraturan/pages/admin-peraturan-page'));
 
 function SuspenseOutlet() {
   return (
@@ -41,6 +42,7 @@ export const adminRoutes: RouteObject[] = [
           { path: 'profil', element: <Suspense fallback={null}><AdminProfilPage /></Suspense> },
           { path: 'whatsapp', element: <Suspense fallback={null}><AdminWhatsappPage /></Suspense> },
           { path: 'paket', element: <Suspense fallback={null}><AdminPaketPage /></Suspense> },
+          { path: 'peraturan', element: <Suspense fallback={null}><AdminPeraturanPage /></Suspense> },
         ],
       },
     ],

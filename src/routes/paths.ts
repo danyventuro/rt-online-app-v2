@@ -29,6 +29,7 @@ export const paths = {
     profil: (slug: string) => `/${slug}/admin/profil`,
     whatsapp: (slug: string) => `/${slug}/admin/whatsapp`,
     paket: (slug: string) => `/${slug}/admin/paket`,
+    peraturan: (slug: string) => `/${slug}/admin/peraturan`,
   },
   auth: {
     jwt: {

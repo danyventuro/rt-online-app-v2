@@ -81,16 +81,16 @@ export function useAdminAuth(slug?: string) {
   const isLoggedIn = !!stored && (!slug || stored.slug === slug);
 
   const login = useCallback(
-    async (password: string): Promise<{ ok: boolean; message?: string; entry?: AdminEntry }> => {
-      if (!password?.trim()) return { ok: false, message: 'Password wajib diisi.' };
-      // Demo mode tanpa BE
+    async (phone: string, password: string): Promise<{ ok: boolean; message?: string; entry?: AdminEntry }> => {
+      if (!phone?.trim() || !password?.trim()) return { ok: false, message: 'No. HP dan Password wajib diisi.' };
+      // Demo mode tanpa BE — validasi phone vs demo (abaikan)
       if (!CONFIG.reportServerUrl || CONFIG.useLocalData) {
         const demo: AdminEntry = {
           id: 1,
           nama: 'RT Demo',
           alamat: 'Jl. Demo No. 1',
           bannerUrl: '',
-          waAdmin: '',
+          waAdmin: phone.replace(/\D/g, ''),
           slug: slug || 'demo',
           sheetId: CONFIG.reportToken || 'demo-sheet',
         };
@@ -104,7 +104,7 @@ export function useAdminAuth(slug?: string) {
         const res = await fetch(`${base}/api/rt-profile/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password }),
+          body: JSON.stringify({ phone, password }),
         });
         const json = (await res.json().catch(() => null)) as { data?: AdminEntry; message?: string; success?: boolean } | null;
         if (!res.ok) {

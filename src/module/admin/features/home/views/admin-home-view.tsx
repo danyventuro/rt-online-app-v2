@@ -96,6 +96,19 @@ export function AdminHomeView() {
                 </Typography>
               </Box>
             </Button>
+            <Button
+              component={RouterLink}
+              to={slug ? paths.admin.peraturan(slug) : '#'}
+              sx={{ justifyContent: 'space-between' }}
+              endIcon={<span>›</span>}
+            >
+              <Box sx={{ textAlign: 'left' }}>
+                <Typography variant="subtitle2">Peraturan Warga</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Kelola peraturan & tata tertib warga
+                </Typography>
+              </Box>
+            </Button>
           </Stack>
         </Card>
 
