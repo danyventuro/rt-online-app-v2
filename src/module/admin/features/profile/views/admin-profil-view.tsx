@@ -6,7 +6,6 @@ import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
-import Container from '@mui/material/Container';
 import Accordion from '@mui/material/Accordion';
 import Typography from '@mui/material/Typography';
 import AccordionSummary from '@mui/material/AccordionSummary';
@@ -27,7 +26,6 @@ type RtProfile = {
   slug: string;
   waAdmin: string;
 };
-
 
 
 export function AdminProfilView() {
@@ -225,142 +223,127 @@ export function AdminProfilView() {
 
   if (!isLoggedIn) {
     return (
-      <Container maxWidth="sm" sx={{ py: 6 }}>
-        <Card sx={{ p: 3, textAlign: 'center' }}>
-          <Typography>Belum login pengurus.</Typography>
-          <Button sx={{ mt: 2 }} variant="contained" onClick={() => navigate(slug ? paths.admin.login(slug) : paths.share.root)}>
-            Masuk
-          </Button>
-        </Card>
-      </Container>
+      <Stack spacing={2} sx={{ py: 6, textAlign: 'center' }}>
+        <Typography>Belum login pengurus.</Typography>
+        <Button sx={{ mt: 2 }} variant="contained" onClick={() => { logout(); navigate(slug ? paths.admin.login(slug) : paths.share.root); }}>
+          Masuk
+        </Button>
+      </Stack>
     );
   }
 
   if (loading) {
     return (
-      <Container maxWidth="sm" sx={{ py: 4 }}>
+      <Stack spacing={2} sx={{ py: 4, textAlign: 'center' }}>
         <Typography>Memuat profil...</Typography>
-      </Container>
+      </Stack>
     );
   }
 
   return (
-    <Container maxWidth="sm" sx={{ py: 3 }}>
-      <Stack spacing={2}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Button onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>←</Button>
-          <Typography variant="h6" sx={{ flexGrow: 1, textAlign: 'center' }}>
-            Pengaturan Profil
-          </Typography>
-          <Box sx={{ width: 64 }} />
-        </Box>
+    <Stack spacing={2}>
+      <Card sx={{ p: 2 }}>
+        <Typography variant="overline" color="text.secondary">
+          Ubah Data RT
+        </Typography>
+        <Stack spacing={2} sx={{ mt: 1 }}>
+          <TextField
+            label="Nama RT"
+            value={form.nama}
+            onChange={(e) => setForm((s) => ({ ...s, nama: e.target.value }))}
+            fullWidth
+            size="small"
+          />
+          <TextField
+            label="Alamat"
+            value={form.alamat}
+            onChange={(e) => setForm((s) => ({ ...s, alamat: e.target.value }))}
+            fullWidth
+            size="small"
+            multiline
+            minRows={2}
+          />
 
-        <Card sx={{ p: 2 }}>
-          <Typography variant="overline" color="text.secondary">
-            Ubah Data RT
-          </Typography>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField
-              label="Nama RT"
-              value={form.nama}
-              onChange={(e) => setForm((s) => ({ ...s, nama: e.target.value }))}
-              fullWidth
-              size="small"
-            />
-            <TextField
-              label="Alamat"
-              value={form.alamat}
-              onChange={(e) => setForm((s) => ({ ...s, alamat: e.target.value }))}
-              fullWidth
-              size="small"
-              multiline
-              minRows={2}
-            />
-
-            <Box>
-              <Typography variant="caption" color="text.secondary">
-                Foto Latar (Banner)
-              </Typography>
-              <Box
-                sx={{
-                  mt: 1,
-                  height: 140,
-                  borderRadius: 2,
-                  bgcolor: 'background.neutral',
-                  border: '1px dashed',
-                  borderColor: 'divider',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  overflow: 'hidden',
-                  position: 'relative',
-                }}
-              >
-                {bannerPreview ? (
-                  <Box component="img" src={bannerPreview} alt="Banner" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  <Typography variant="caption" color="text.secondary">
-                    Belum ada foto latar
-                  </Typography>
-                )}
-              </Box>
-              <Button component="label" variant="outlined" fullWidth sx={{ mt: 1 }} size="small">
-                Ganti Foto
-                <input type="file" hidden accept="image/jpeg,image/png" onChange={onPickFile} />
-              </Button>
-              <Typography variant="caption" color="text.secondary">
-                Format JPG/PNG, maksimal 5 MB.
-              </Typography>
-            </Box>
-
-            <TextField
-              label="Sheet ID"
-              value={sheetId}
-              InputProps={{
-                readOnly: true,
-                endAdornment: sheetId ? (
-                  <Button
-                    size="small"
-                    onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${sheetId}`, '_blank')}
-                  >
-                    Buka
-                  </Button>
-                ) : null,
+          <Box>
+            <Typography variant="caption" color="text.secondary">
+              Foto Latar (Banner)
+            </Typography>
+            <Box
+              sx={{
+                mt: 1,
+                height: 140,
+                borderRadius: 2,
+                bgcolor: 'background.neutral',
+                border: '1px dashed',
+                borderColor: 'divider',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+                position: 'relative',
               }}
-              fullWidth
-              size="small"
-            />
-            <Accordion variant="outlined">
-              <AccordionSummary expandIcon={<span>⌄</span>}>
-                <Typography variant="caption">Cara dapatkan Sheet ID</Typography>
-              </AccordionSummary>
-              <AccordionDetails>
+            >
+              {bannerPreview ? (
+                <Box component="img" src={bannerPreview} alt="Banner" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
                 <Typography variant="caption" color="text.secondary">
-                  Buka Google Sheets → lihat URL: https://docs.google.com/spreadsheets/d/<b>SheetID</b>/edit — salin bagian SheetID. Pastikan sheet sudah di-share ke service account bot sebagai Editor.
+                  Belum ada foto latar
                 </Typography>
-              </AccordionDetails>
-            </Accordion>
-          </Stack>
-        </Card>
+              )}
+            </Box>
+            <Button component="label" variant="outlined" fullWidth sx={{ mt: 1 }} size="small">
+              Ganti Foto
+              <input type="file" hidden accept="image/jpeg,image/png" onChange={onPickFile} />
+            </Button>
+            <Typography variant="caption" color="text.secondary">
+              Format JPG/PNG, maksimal 5 MB.
+            </Typography>
+          </Box>
 
-        {error ? (
-          <Typography variant="body2" color="error">
-            {error}
-          </Typography>
-        ) : null}
-        {toast ? (
-          <Typography variant="body2" color="success.main">
-            {toast}
-          </Typography>
-        ) : null}
+          <TextField
+            label="Sheet ID"
+            value={sheetId}
+            InputProps={{
+              readOnly: true,
+              endAdornment: sheetId ? (
+                <Button
+                  size="small"
+                  onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${sheetId}`, '_blank')}
+                >
+                  Buka
+                </Button>
+              ) : null,
+            }}
+            fullWidth
+            size="small"
+          />
+          <Accordion variant="outlined">
+            <AccordionSummary expandIcon={<span>⌄</span>}>
+              <Typography variant="caption">Cara dapatkan Sheet ID</Typography>
+            </AccordionSummary>
+            <AccordionDetails>
+              <Typography variant="caption" color="text.secondary">
+                Buka Google Sheets → lihat URL: https://docs.google.com/spreadsheets/d/<b>SheetID</b>/edit — salin bagian SheetID. Pastikan sheet sudah di-share ke service account bot sebagai Editor.
+              </Typography>
+            </AccordionDetails>
+          </Accordion>
+        </Stack>
+      </Card>
 
-        <Button variant="contained" fullWidth onClick={onSave} disabled={saving} sx={{ bgcolor: 'primary.main' }}>
-          {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
-        </Button>
-        <Button variant="text" color="error" onClick={() => { logout(); navigate(slug ? paths.share.bySlug.beranda(slug) : paths.share.root); }}>
-          Keluar dari Akun
-        </Button>
-      </Stack>
-    </Container>
+      {error ? (
+        <Typography variant="body2" color="error">
+          {error}
+        </Typography>
+      ) : null}
+      {toast ? (
+        <Typography variant="body2" color="success.main">
+          {toast}
+        </Typography>
+      ) : null}
+
+      <Button variant="contained" fullWidth onClick={onSave} disabled={saving} sx={{ bgcolor: 'primary.main' }}>
+        {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
+      </Button>
+    </Stack>
   );
 }

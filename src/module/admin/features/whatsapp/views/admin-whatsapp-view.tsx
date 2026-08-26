@@ -5,7 +5,6 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 
 import { paths } from 'src/routes/paths';
@@ -30,86 +29,67 @@ export function AdminWhatsappView() {
 
   if (isConnected) {
     return (
-      <Container maxWidth="sm" sx={{ py: 3 }}>
-        <Stack spacing={2}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Button onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>←</Button>
-            <Typography variant="h6" sx={{ flexGrow: 1, textAlign: 'center' }}>
-              Sambungkan WhatsApp
-            </Typography>
-            <Box sx={{ width: 64 }} />
-          </Box>
-          <Card sx={{ p: 3, textAlign: 'center' }}>
-            <Typography variant="subtitle1" color="success.main">
-              Terhubung ke WhatsApp
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              Nomor {entry?.waAdmin} terhubung. Notifikasi akan terkirim otomatis.
-            </Typography>
-            <Button sx={{ mt: 2 }} onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>
-              Kembali ke Menu
-            </Button>
-          </Card>
-        </Stack>
-      </Container>
+      <Stack spacing={2}>
+        <Card sx={{ p: 3, textAlign: 'center' }}>
+          <Typography variant="subtitle1" color="success.main">
+            Terhubung ke WhatsApp
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            Nomor {entry?.waAdmin} terhubung. Notifikasi akan terkirim otomatis.
+          </Typography>
+          <Button sx={{ mt: 2 }} onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>
+            Kembali ke Menu
+          </Button>
+        </Card>
+      </Stack>
     );
   }
 
   return (
-    <Container maxWidth="sm" sx={{ py: 3 }}>
-      <Stack spacing={2}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Button onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>←</Button>
-          <Typography variant="h6" sx={{ flexGrow: 1, textAlign: 'center' }}>
-            Sambungkan WhatsApp
-          </Typography>
-          <Box sx={{ width: 64 }} />
+    <Stack spacing={2}>
+      <Card sx={{ p: 3, textAlign: 'center' }}>
+        <Box
+          sx={{
+            width: 64,
+            height: 64,
+            borderRadius: '50%',
+            bgcolor: 'background.neutral',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            mx: 'auto',
+            mb: 2,
+          }}
+        >
+          <Typography variant="h4">📱</Typography>
         </Box>
-
-        <Card sx={{ p: 3, textAlign: 'center' }}>
-          <Box
-            sx={{
-              width: 64,
-              height: 64,
-              borderRadius: '50%',
-              bgcolor: 'background.neutral',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              mx: 'auto',
-              mb: 2,
-            }}
-          >
-            <Typography variant="h4">📱</Typography>
-          </Box>
-          <Typography variant="subtitle1">Belum Terhubung ke WhatsApp</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Sambungkan nomor WhatsApp RT supaya notifikasi infaq & wakaf bisa terkirim otomatis ke donatur.
-          </Typography>
-          <Button
-            variant="contained"
-            fullWidth
-            sx={{ mt: 2 }}
-            onClick={() => {
-              setPhase('connecting');
-              if (timerRef.current) clearTimeout(timerRef.current);
-              timerRef.current = setTimeout(() => setPhase('connected'), 1500);
-            }}
-            disabled={phase === 'connecting'}
-          >
-            {phase === 'connecting' ? 'Menghubungkan...' : 'Mulai Hubungkan'}
-          </Button>
-          {phase === 'connected' ? (
-            <Typography variant="caption" color="success.main" sx={{ mt: 1, display: 'block' }}>
-              Simulasi terhubung — integrasi hubung.id menyusul di BE.
-            </Typography>
-          ) : null}
-        </Card>
-
-        <Button variant="text" onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>
-          Kembali ke Menu
+        <Typography variant="subtitle1">Belum Terhubung ke WhatsApp</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          Sambungkan nomor WhatsApp RT supaya notifikasi infaq & wakaf bisa terkirim otomatis ke donatur.
+        </Typography>
+        <Button
+          variant="contained"
+          fullWidth
+          sx={{ mt: 2 }}
+          onClick={() => {
+            setPhase('connecting');
+            if (timerRef.current) clearTimeout(timerRef.current);
+            timerRef.current = setTimeout(() => setPhase('connected'), 1500);
+          }}
+          disabled={phase === 'connecting'}
+        >
+          {phase === 'connecting' ? 'Menghubungkan...' : 'Mulai Hubungkan'}
         </Button>
-      </Stack>
-    </Container>
+        {phase === 'connected' ? (
+          <Typography variant="caption" color="success.main" sx={{ mt: 1, display: 'block' }}>
+            Simulasi terhubung — integrasi hubung.id menyusul di BE.
+          </Typography>
+        ) : null}
+      </Card>
+
+      <Button variant="text" onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>
+        Kembali ke Menu
+      </Button>
+    </Stack>
   );
 }
