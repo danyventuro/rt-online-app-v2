@@ -90,6 +90,7 @@ export function AdminLoginPage() {
             </Box>
 
             <TextField
+              label="No. HP"
               placeholder="No. HP"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
@@ -97,10 +98,11 @@ export function AdminLoginPage() {
               fullWidth
               size="small"
               type="tel"
+              inputProps={{ 'aria-label': 'No. HP' }}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <Box component="span" sx={{ fontSize: 18 }}>
+                    <Box component="span" sx={{ fontSize: 18 }} aria-hidden>
                       📞
                     </Box>
                   </InputAdornment>
@@ -109,6 +111,7 @@ export function AdminLoginPage() {
               sx={{ bgcolor: 'background.neutral', borderRadius: 1 }}
             />
             <TextField
+              label="Password"
               placeholder="Password"
               type={showPw ? 'text' : 'password'}
               value={password}
@@ -116,18 +119,24 @@ export function AdminLoginPage() {
               required
               fullWidth
               size="small"
+              inputProps={{ 'aria-label': 'Password' }}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <Box component="span" sx={{ fontSize: 18 }}>
+                    <Box component="span" sx={{ fontSize: 18 }} aria-hidden>
                       🔒
                     </Box>
                   </InputAdornment>
                 ),
                 endAdornment: (
                   <InputAdornment position="end">
-                    <IconButton size="small" onClick={() => setShowPw((v) => !v)} edge="end">
-                      <Box component="span" sx={{ fontSize: 16 }}>
+                    <IconButton
+                      size="small"
+                      onClick={() => setShowPw((v) => !v)}
+                      edge="end"
+                      aria-label={showPw ? 'Sembunyikan password' : 'Tampilkan password'}
+                    >
+                      <Box component="span" sx={{ fontSize: 16 }} aria-hidden>
                         {showPw ? '🙈' : '👁️'}
                       </Box>
                     </IconButton>

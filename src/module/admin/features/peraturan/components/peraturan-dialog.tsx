@@ -32,7 +32,7 @@ export function PeraturanDialog({ open, onClose, onSave, initial }: Props) {
   useEffect(() => {
     if (open) {
       setJudul(initial?.judul ?? '');
-      setKategori((initial as unknown as { kategori?: string })?.kategori ?? 'Kebersihan');
+      setKategori(initial?.kategori ?? 'Kebersihan');
       setFile(null);
       setError(null);
     }
@@ -60,7 +60,7 @@ export function PeraturanDialog({ open, onClose, onSave, initial }: Props) {
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth TransitionProps={{ enter: 200, exit: 120 } as never}>
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth TransitionProps={{ timeout: { enter: 200, exit: 120 } }}>
       <DialogTitle>{initial ? 'Edit Peraturan' : 'Tambah Peraturan'}</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2} sx={{ pt: 1 }}>

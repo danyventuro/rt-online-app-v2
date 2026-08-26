@@ -17,8 +17,17 @@ type AdminEntry = {
 type Stored = {
   slug: string;
   entry: AdminEntry;
+  password: string;
   at: number;
 };
+
+function normalizePhone(phone: string): string {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  if (digits.startsWith('62')) return digits;
+  return digits;
+}
 
 function readStored(): Stored | null {
   try {
@@ -33,8 +42,16 @@ function readStored(): Stored | null {
 }
 
 function writeStored(data: Stored | null) {
-  if (!data) localStorage.removeItem(STORAGE_KEY);
-  else localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  if (!data) {
+    localStorage.removeItem(STORAGE_KEY);
+    cachedRaw = null;
+    cachedParsed = null;
+  } else {
+    const raw = JSON.stringify(data);
+    localStorage.setItem(STORAGE_KEY, raw);
+    cachedRaw = raw;
+    cachedParsed = data;
+  }
 }
 
 const listeners = new Set<() => void>();
@@ -83,18 +100,18 @@ export function useAdminAuth(slug?: string) {
   const login = useCallback(
     async (phone: string, password: string): Promise<{ ok: boolean; message?: string; entry?: AdminEntry }> => {
       if (!phone?.trim() || !password?.trim()) return { ok: false, message: 'No. HP dan Password wajib diisi.' };
-      // Demo mode tanpa BE — validasi phone vs demo (abaikan)
+      const normPhone = normalizePhone(phone);
       if (!CONFIG.reportServerUrl || CONFIG.useLocalData) {
         const demo: AdminEntry = {
           id: 1,
           nama: 'RT Demo',
           alamat: 'Jl. Demo No. 1',
           bannerUrl: '',
-          waAdmin: phone.replace(/\D/g, ''),
+          waAdmin: normPhone,
           slug: slug || 'demo',
           sheetId: CONFIG.reportToken || 'demo-sheet',
         };
-        const data: Stored = { slug: slug || 'demo', entry: demo, at: Date.now() };
+        const data: Stored = { slug: slug || 'demo', entry: demo, password, at: Date.now() };
         writeStored(data);
         notify();
         return { ok: true, entry: demo };
@@ -104,7 +121,7 @@ export function useAdminAuth(slug?: string) {
         const res = await fetch(`${base}/api/rt-profile/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone, password }),
+          body: JSON.stringify({ phone: normPhone, password }),
         });
         const json = (await res.json().catch(() => null)) as { data?: AdminEntry; message?: string; success?: boolean } | null;
         if (!res.ok) {
@@ -113,9 +130,8 @@ export function useAdminAuth(slug?: string) {
         }
         const entry = json?.data as AdminEntry | undefined;
         if (!entry) return { ok: false, message: 'Respons login tidak lengkap.' };
-        // Normalisasi slug dari entry atau param
         const finalSlug = entry.slug || slug || '';
-        const data: Stored = { slug: finalSlug, entry, at: Date.now() };
+        const data: Stored = { slug: finalSlug, entry, password, at: Date.now() };
         writeStored(data);
         notify();
         return { ok: true, entry };
@@ -134,10 +150,14 @@ export function useAdminAuth(slug?: string) {
   const setEntry = useCallback((entry: AdminEntry) => {
     const cur = readStored();
     if (!cur) return;
-    // no-op jika sama (hindari write + re-render tiap poll)
     if (JSON.stringify(cur.entry) === JSON.stringify(entry)) return;
     writeStored({ ...cur, entry, at: Date.now() });
     notify();
+  }, []);
+
+  const getPassword = useCallback((): string | null => {
+    const cur = readStored();
+    return cur?.password ?? null;
   }, []);
 
   return {
@@ -147,5 +167,6 @@ export function useAdminAuth(slug?: string) {
     login,
     logout,
     setEntry,
+    getPassword,
   };
 }

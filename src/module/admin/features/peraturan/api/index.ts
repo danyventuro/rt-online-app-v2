@@ -9,17 +9,31 @@ export type Peraturan = {
   created_at: string;
 };
 
-const SECRET_KEY = 'rtonline_admin_secret';
+const ADMIN_KEY = 'rtonline_admin';
 
 function baseUrl(): string {
   return (CONFIG.reportServerUrl || '').replace(/\/$/, '');
 }
 
 function authHeaders(): Record<string, string> {
-  const secret = localStorage.getItem(SECRET_KEY) || (import.meta.env.VITE_WEBHOOK_SECRET as string) || '';
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (secret) h['X-Webhook-Secret'] = secret;
+  try {
+    const raw = localStorage.getItem(ADMIN_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { password?: string; entry?: { password?: string } };
+      const pwd = (parsed as { password?: string }).password || '';
+      if (pwd) h['X-Webhook-Secret'] = pwd;
+    }
+  } catch {
+    void 0;
+  }
   return h;
+}
+
+function ensureBase(): string {
+  const base = baseUrl();
+  if (!base || CONFIG.useLocalData) throw new Error('Server belum dikonfigurasi');
+  return base;
 }
 
 export async function listPeraturan(rtId?: number | null): Promise<Peraturan[]> {
@@ -33,7 +47,7 @@ export async function listPeraturan(rtId?: number | null): Promise<Peraturan[]> 
 }
 
 export async function createPeraturan(payload: { judul: string; file_url: string; kategori?: string; rtId?: number | null }): Promise<Peraturan> {
-  const base = baseUrl();
+  const base = ensureBase();
   const url = `${base}/api/peraturan${payload.rtId ? `?rtId=${payload.rtId}` : ''}`;
   const res = await fetch(url, {
     method: 'POST',
@@ -46,7 +60,7 @@ export async function createPeraturan(payload: { judul: string; file_url: string
 }
 
 export async function updatePeraturan(id: number, payload: { judul?: string; file_url?: string; kategori?: string }): Promise<Peraturan> {
-  const base = baseUrl();
+  const base = ensureBase();
   const url = `${base}/api/peraturan/${id}`;
   const res = await fetch(url, {
     method: 'PUT',
@@ -59,7 +73,7 @@ export async function updatePeraturan(id: number, payload: { judul?: string; fil
 }
 
 export async function deletePeraturan(id: number): Promise<void> {
-  const base = baseUrl();
+  const base = ensureBase();
   const url = `${base}/api/peraturan/${id}`;
   const res = await fetch(url, { method: 'DELETE', headers: authHeaders() });
   const json = (await res.json().catch(() => null)) as { message?: string } | null;
@@ -71,11 +85,19 @@ export async function uploadPeraturanFile(file: File, rtId?: number | null): Pro
   if (!base || CONFIG.useLocalData) return URL.createObjectURL(file);
   const fd = new FormData();
   fd.append('file', file);
-  const secret = localStorage.getItem(SECRET_KEY) || (import.meta.env.VITE_WEBHOOK_SECRET as string) || '';
-  const headers: Record<string, string> = {};
-  if (secret) headers['X-Webhook-Secret'] = secret;
+  // pakai password admin yang tersimpan di rtonline_admin (per-admin), bukan shared secret global
+  const h: Record<string, string> = {};
+  try {
+    const raw = localStorage.getItem(ADMIN_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { password?: string };
+      if (parsed.password) h['X-Webhook-Secret'] = parsed.password;
+    }
+  } catch {
+    void 0;
+  }
   const url = `${base}/api/files${rtId ? `?rtId=${rtId}` : ''}`;
-  const res = await fetch(url, { method: 'POST', headers, body: fd });
+  const res = await fetch(url, { method: 'POST', headers: h, body: fd });
   const json = (await res.json().catch(() => null)) as { data?: { id: string }; fileUrl?: string; url?: string; message?: string } | null;
   if (!res.ok) throw new Error(json?.message || `Upload gagal ${res.status}`);
   const fileId = json?.data?.id;

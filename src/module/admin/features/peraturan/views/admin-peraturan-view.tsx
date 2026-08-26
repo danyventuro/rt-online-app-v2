@@ -83,7 +83,12 @@ export function AdminPeraturanView() {
 
         <Card>
           {loading ? (
-            <TableSkeleton />
+            <Table>
+              <TableHeadCustom headCells={[{ id: 'judul', label: 'Judul' }, { id: 'kategori', label: 'Kategori' }, { id: 'file', label: 'File' }, { id: 'aksi', label: '', width: 120 }]} />
+              <TableBody>
+                <TableSkeleton rowCount={5} cellCount={4} />
+              </TableBody>
+            </Table>
           ) : error ? (
             <Box sx={{ p: 3, textAlign: 'center' }}>
               <Typography color="error">{error}</Typography>
@@ -102,7 +107,7 @@ export function AdminPeraturanView() {
                 {items.map((row) => (
                   <TableRow key={row.id} hover>
                     <TableCell>{row.judul}</TableCell>
-                    <TableCell>{(row as unknown as { kategori?: string }).kategori || '-'}</TableCell>
+                    <TableCell>{row.kategori || '-'}</TableCell>
                     <TableCell>
                       {row.file_url ? (
                         <Button size="small" onClick={() => window.open(row.file_url, '_blank')}>
@@ -117,7 +122,7 @@ export function AdminPeraturanView() {
                         <Button size="small" onClick={() => { setEditing(row); setDialogOpen(true); }}>
                           Edit
                         </Button>
-                        <IconButton size="small" color="error" onClick={() => handleDelete(row.id)}>
+                        <IconButton size="small" color="error" onClick={() => handleDelete(row.id)} aria-label={`Hapus ${row.judul}`}>
                           🗑️
                         </IconButton>
                       </Stack>
