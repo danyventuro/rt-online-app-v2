@@ -10,6 +10,8 @@ import Container from '@mui/material/Container';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 
+import { Iconify } from 'src/shared/ui/iconify';
+
 export type AdminLayoutProps = {
   children: ReactNode;
   title?: string;
@@ -37,43 +39,88 @@ export function AdminLayout({
   };
 
   return (
-    <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', bgcolor: 'grey.100' }}>
-      {/* Header - Primary Blue */}
-      <Box sx={{ bgcolor: 'primary.main', boxShadow: 2, position: 'sticky', top: 0, zIndex: 10 }}>
-        <Container maxWidth="sm" sx={{ display: 'flex', alignItems: 'center', py: 1.5, px: 2 }}>
+    <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', bgcolor: '#F8FAFC' }}>
+      {/* Header */}
+      <Box
+        component="header"
+        sx={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 100,
+          bgcolor: '#2563EB',
+          borderBottom: '1px solid rgba(255,255,255,0.1)',
+        }}
+      >
+        <Container
+          maxWidth={false}
+          sx={{
+            maxWidth: { xs: '100%', md: '960px' },
+            mx: 'auto',
+            display: 'flex',
+            alignItems: 'center',
+            height: { xs: '56px', md: '64px' },
+            px: { xs: 2, md: 3 },
+          }}
+        >
           {showBackButton && (
             <Tooltip title="Kembali">
               <IconButton
                 onClick={handleBack}
+                aria-label="Kembali"
                 sx={{
                   color: 'common.white',
-                  '&:hover': { bgcolor: 'rgba(255,255,255,0.15)' },
+                  width: 44,
+                  height: 44,
+                  borderRadius: 2,
+                  mr: 1,
+                  '&:hover': { bgcolor: 'rgba(255,255,255,0.12)' },
+                  '&:active': { bgcolor: 'rgba(255,255,255,0.18)' },
                 }}
               >
-                ←
+                <Iconify icon="solar:alt-arrow-left-bold" width={22} />
               </IconButton>
             </Tooltip>
           )}
+
           <Box sx={{ flexGrow: 1, textAlign: 'center' }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, color: 'common.white' }}>
+            <Typography
+              variant="h6"
+              sx={{
+                fontWeight: 700,
+                color: 'common.white',
+                fontSize: { xs: 16, md: 18 },
+                lineHeight: 1.3,
+              }}
+            >
               {title}
             </Typography>
-            {subtitle && (
-              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.85)' }}>
-                {subtitle}
-              </Typography>
-            )}
           </Box>
-          {showBackButton ? <Box sx={{ width: 48 }} /> : <Box sx={{ width: 48 }} />}
+
+          {showBackButton ? <Box sx={{ width: 44 }} /> : <Box sx={{ width: 44 }} />}
         </Container>
       </Box>
 
       {/* Content */}
-      <Container maxWidth="sm" sx={{ flex: 1, py: 3, px: { xs: 2, sm: 3 } }}>
-        <Stack spacing={0}>
-          {children}
-        </Stack>
-      </Container>
+      <Box
+        component="main"
+        sx={{
+          flex: 1,
+          py: { xs: 2, md: 3 },
+          px: { xs: 2, md: 3 },
+        }}
+      >
+        <Container
+          maxWidth={false}
+          sx={{
+            maxWidth: { xs: '100%', md: '960px' },
+            mx: 'auto',
+          }}
+        >
+          <Stack spacing={0}>
+            {children}
+          </Stack>
+        </Container>
+      </Box>
     </Box>
   );
 }
