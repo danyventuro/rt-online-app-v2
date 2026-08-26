@@ -5,6 +5,7 @@ import { Navigate } from 'react-router';
 
 import { paths } from 'src/routes/paths';
 
+import { adminRoutes } from './admin';
 import { authRoutes } from './auth';
 import { shareRoutes } from './share';
 import { dashboardRoutes } from './dashboard';
@@ -19,6 +20,9 @@ export const routesSection: RouteObject[] = [
 
   // Auth
   ...authRoutes,
+
+  // Admin RT (per-tenant, guard per slug)
+  ...adminRoutes,
 
   // Public share reports (token-based, no auth)
   ...shareRoutes,

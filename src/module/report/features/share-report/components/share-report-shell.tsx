@@ -10,10 +10,15 @@ import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 import GlobalStyles from '@mui/material/GlobalStyles';
 
+import { useParams } from 'src/routes/hooks';
+import { RouterLink } from 'src/routes/components';
+import { paths } from 'src/routes/paths';
+
 import { useTranslate } from 'src/locales';
 import { CONFIG } from 'src/shared/config';
 
 import { downloadAsPdf } from '../utils';
+import { useActiveShareSlug } from '../hooks/use-active-rt';
 import { ShareBottomNav } from './share-bottom-nav';
 import { ShareReportIcon } from './share-report-icon';
 import { ShareReportFirstLoad, ShareReportMotionItem } from './share-report-motion';
@@ -70,6 +75,9 @@ export function ShareReportShell({
   children,
 }: ShareReportShellProps) {
   const { t } = useTranslate('share-report');
+  const { slug: paramSlug } = useParams() as { slug?: string };
+  const activeSlug = useActiveShareSlug();
+  const adminSlug = paramSlug || activeSlug || 'perum-bumi-palapa';
 
   return (
     <Box
@@ -269,6 +277,15 @@ export function ShareReportShell({
           <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
             {t('shell.sharedVia')}
           </Typography>
+          <Button
+            component={RouterLink}
+            href={paths.admin.login(adminSlug)}
+            variant="text"
+            size="small"
+            sx={{ color: 'text.disabled', textTransform: 'none' }}
+          >
+            Masuk Pengurus
+          </Button>
         </Stack>
       </Container>
 
