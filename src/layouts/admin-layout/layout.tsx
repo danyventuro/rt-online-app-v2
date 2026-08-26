@@ -37,50 +37,39 @@ export function AdminLayout({
   };
 
   return (
-    <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', bgcolor: 'common.white' }}>
+    <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', bgcolor: 'grey.100' }}>
       {/* Header - Primary Blue */}
-      <Box
-        sx={{
-          bgcolor: 'primary.main',
-          px: 2,
-          py: 1.5,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          boxShadow: 2,
-          position: 'relative',
-          zIndex: 10,
-        }}
-      >
-        {showBackButton && (
-          <Tooltip title="Kembali">
-            <IconButton
-              onClick={handleBack}
-              sx={{
-                color: 'common.white',
-                '&:hover': { bgcolor: 'rgba(255,255,255,0.15)' },
-              }}
-            >
-              ←
-            </IconButton>
-          </Tooltip>
-        )}
-        <Box sx={{ flexGrow: 1, textAlign: 'center' }}>
-          <Typography variant="h6" sx={{ fontWeight: 700, color: 'common.white' }}>
-            {title}
-          </Typography>
-          {subtitle && (
-            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.85)' }}>
-              {subtitle}
-            </Typography>
+      <Box sx={{ bgcolor: 'primary.main', boxShadow: 2, position: 'sticky', top: 0, zIndex: 10 }}>
+        <Container maxWidth="sm" sx={{ display: 'flex', alignItems: 'center', py: 1.5, px: 2 }}>
+          {showBackButton && (
+            <Tooltip title="Kembali">
+              <IconButton
+                onClick={handleBack}
+                sx={{
+                  color: 'common.white',
+                  '&:hover': { bgcolor: 'rgba(255,255,255,0.15)' },
+                }}
+              >
+                ←
+              </IconButton>
+            </Tooltip>
           )}
-        </Box>
-        {showBackButton && <Box sx={{ width: 48 }} />}
-        {!showBackButton && <Box sx={{ width: 48 }} />}
+          <Box sx={{ flexGrow: 1, textAlign: 'center' }}>
+            <Typography variant="h6" sx={{ fontWeight: 700, color: 'common.white' }}>
+              {title}
+            </Typography>
+            {subtitle && (
+              <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.85)' }}>
+                {subtitle}
+              </Typography>
+            )}
+          </Box>
+          {showBackButton ? <Box sx={{ width: 48 }} /> : <Box sx={{ width: 48 }} />}
+        </Container>
       </Box>
 
       {/* Content */}
-      <Container maxWidth="sm" sx={{ flex: 1, py: 3 }}>
+      <Container maxWidth="sm" sx={{ flex: 1, py: 3, px: { xs: 2, sm: 3 } }}>
         <Stack spacing={0}>
           {children}
         </Stack>
