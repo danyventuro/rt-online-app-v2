@@ -157,7 +157,7 @@ export function useAdminAuth(slug?: string) {
     const cur = readStored();
     if (!cur) return;
     if (JSON.stringify(cur.entry) === JSON.stringify(entry)) return;
-    writeStored({ ...cur, entry, at: Date.now() });
+    writeStored({ ...cur, entry, at: cur.at });
     notify();
   }, []);
 
@@ -165,11 +165,6 @@ export function useAdminAuth(slug?: string) {
     const cur = readStored();
     return cur?.token ?? null;
   }, []);
-
-export function getAdminToken(): string | null {
-  const data = readStored();
-  return data?.token ?? null;
-}
 
   return {
     isLoggedIn,
@@ -179,6 +174,10 @@ export function getAdminToken(): string | null {
     logout,
     setEntry,
     getToken,
-    getPassword: getToken,
   };
+}
+
+export function getAdminToken(): string | null {
+  const data = readStored();
+  return data?.token ?? null;
 }
