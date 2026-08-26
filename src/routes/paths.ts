@@ -23,6 +23,13 @@ export const paths = {
       peraturanDetail: (slug: string, id: string) => `/${slug}/peraturan/${id}`,
     },
   },
+  admin: {
+    login: (slug: string) => `/${slug}/admin/login`,
+    home: (slug: string) => `/${slug}/admin`,
+    profil: (slug: string) => `/${slug}/admin/profil`,
+    whatsapp: (slug: string) => `/${slug}/admin/whatsapp`,
+    paket: (slug: string) => `/${slug}/admin/paket`,
+  },
   auth: {
     jwt: {
       signIn: `${ROOTS.AUTH}/jwt/sign-in`,
