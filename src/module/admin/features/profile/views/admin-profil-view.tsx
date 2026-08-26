@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 
 import Box from '@mui/material/Box';
@@ -6,13 +6,14 @@ import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
 import Container from '@mui/material/Container';
 import Accordion from '@mui/material/Accordion';
+import Typography from '@mui/material/Typography';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
 
 import { paths } from 'src/routes/paths';
+
 import { CONFIG } from 'src/shared/config';
 
 import { useAdminAuth } from '../../auth/hooks/use-admin-auth';
@@ -51,14 +52,13 @@ export function AdminProfilView() {
   const [sheetId, setSheetId] = useState<string>('');
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
-  const authFetchRef = useRef<() => void>(() => {});
 
   const rtId = entry?.id ?? null;
 
   useEffect(() => {
-    if (!isLoggedIn) return;
+    if (!isLoggedIn) return undefined;
     let cancelled = false;
-    const fetchProfile = async () => {
+    const fetchProfile = async (): Promise<void> => {
       setLoading(true);
       setError(null);
       try {
@@ -79,30 +79,29 @@ export function AdminProfilView() {
             if (demo.bannerUrl) setBannerPreview(demo.bannerUrl);
             setLoading(false);
           }
-          return;
-        }
-        const base = CONFIG.reportServerUrl.replace(/\/$/, '');
-        const url = `${base}/api/rt-profile/by-slug?slug=${encodeURIComponent(slug || entry?.slug || '')}`;
-        const res = await fetch(url);
-        const json = (await res.json().catch(() => null)) as { data?: RtProfile } | null;
-        const data = json?.data;
-        if (!data) throw new Error('Profil tidak ditemukan');
-        if (!cancelled) {
-          setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '' });
-          setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '' });
-          setSheetId(data.sheetId || '');
-          if (data.bannerUrl) setBannerPreview(data.bannerUrl);
-          // sync entry biar AdminHome tidak basi
-          setEntry({
-            id: data.id,
-            nama: data.nama || '',
-            alamat: data.alamat || '',
-            bannerUrl: data.bannerUrl || '',
-            waAdmin: data.waAdmin || '',
-            slug: data.slug || slug || '',
-            sheetId: data.sheetId || null,
-          });
-          setLoading(false);
+        } else {
+          const base = CONFIG.reportServerUrl.replace(/\/$/, '');
+          const url = `${base}/api/rt-profile/by-slug?slug=${encodeURIComponent(slug || entry?.slug || '')}`;
+          const res = await fetch(url);
+          const json = (await res.json().catch(() => null)) as { data?: RtProfile } | null;
+          const data = json?.data;
+          if (!data) throw new Error('Profil tidak ditemukan');
+          if (!cancelled) {
+            setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '' });
+            setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '' });
+            setSheetId(data.sheetId || '');
+            if (data.bannerUrl) setBannerPreview(data.bannerUrl);
+            setEntry({
+              id: data.id,
+              nama: data.nama || '',
+              alamat: data.alamat || '',
+              bannerUrl: data.bannerUrl || '',
+              waAdmin: data.waAdmin || '',
+              slug: data.slug || slug || '',
+              sheetId: data.sheetId || null,
+            });
+            setLoading(false);
+          }
         }
       } catch (e) {
         if (!cancelled) {
@@ -111,7 +110,7 @@ export function AdminProfilView() {
         }
       }
     };
-    fetchProfile();
+    void fetchProfile();
     return () => {
       cancelled = true;
     };
@@ -137,31 +136,23 @@ export function AdminProfilView() {
   const uploadBannerIfNeeded = async (): Promise<string | null> => {
     if (!bannerFile) return form.bannerUrl || null;
     if (!CONFIG.reportServerUrl || CONFIG.useLocalData) {
-      // demo: pakai preview url
       return bannerPreview;
     }
-    try {
-      const base = CONFIG.reportServerUrl.replace(/\/$/, '');
-      const fd = new FormData();
-      fd.append('file', bannerFile);
-      // secret dari localStorage admin_secret atau VITE_WEBHOOK_SECRET
-      const secret = localStorage.getItem(STORAGE_SECRET) || (import.meta.env.VITE_WEBHOOK_SECRET as string) || '';
-      const headers: Record<string, string> = {};
-      if (secret) headers['X-Webhook-Secret'] = secret;
-      // rt_id query agar file ter-scope ke RT yang benar
-      const url = `${base}/api/files${rtId ? `?rtId=${rtId}` : ''}`;
-      const res = await fetch(url, { method: 'POST', headers, body: fd });
-      const json = (await res.json().catch(() => null)) as { data?: { id: string }; fileUrl?: string; url?: string } | null;
-      if (!res.ok) throw new Error((json as { message?: string })?.message || `Upload gagal ${res.status}`);
-      // BE mengembalikan {data:{id}} dan file diakses via GET /api/files/:id ; kita pakai URL langsung
-      const fileId = (json as { data?: { id: string } })?.data?.id;
-      if (fileId) return `${base}/api/files/${fileId}`;
-      const fileUrl = (json as { fileUrl?: string; url?: string })?.fileUrl || (json as { url?: string })?.url;
-      if (fileUrl) return fileUrl;
-      throw new Error('Upload tidak mengembalikan URL');
-    } catch (e) {
-      throw e;
-    }
+    const base = CONFIG.reportServerUrl.replace(/\/$/, '');
+    const fd = new FormData();
+    fd.append('file', bannerFile);
+    const secret = localStorage.getItem(STORAGE_SECRET) || (import.meta.env.VITE_WEBHOOK_SECRET as string) || '';
+    const headers: Record<string, string> = {};
+    if (secret) headers['X-Webhook-Secret'] = secret;
+    const url = `${base}/api/files${rtId ? `?rtId=${rtId}` : ''}`;
+    const res = await fetch(url, { method: 'POST', headers, body: fd });
+    const json = (await res.json().catch(() => null)) as { data?: { id: string }; fileUrl?: string; url?: string; message?: string } | null;
+    if (!res.ok) throw new Error(json?.message || `Upload gagal ${res.status}`);
+    const fileId = json?.data?.id;
+    if (fileId) return `${base}/api/files/${fileId}`;
+    const fileUrl = json?.fileUrl || json?.url;
+    if (fileUrl) return fileUrl;
+    throw new Error('Upload tidak mengembalikan URL');
   };
 
   const onSave = async () => {
@@ -266,7 +257,7 @@ export function AdminProfilView() {
     <Container maxWidth="sm" sx={{ py: 3 }}>
       <Stack spacing={2}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Button onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>{'←'}</Button>
+          <Button onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>←</Button>
           <Typography variant="h6" sx={{ flexGrow: 1, textAlign: 'center' }}>
             Pengaturan Profil
           </Typography>

@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useParams } from 'react-router';
+import { Outlet, Navigate, useParams } from 'react-router';
 
 import { paths } from 'src/routes/paths';
 

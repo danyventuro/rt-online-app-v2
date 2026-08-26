@@ -37,7 +37,7 @@ function writeStored(data: Stored | null) {
   else localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
 
-let listeners = new Set<() => void>();
+const listeners = new Set<() => void>();
 function subscribe(cb: () => void) {
   listeners.add(cb);
   const handler = (e: StorageEvent) => {

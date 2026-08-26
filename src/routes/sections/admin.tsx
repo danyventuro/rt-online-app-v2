@@ -1,7 +1,7 @@
 import type { RouteObject } from 'react-router';
 
-import { lazy, Suspense } from 'react';
 import { Outlet } from 'react-router';
+import { lazy, Suspense } from 'react';
 
 import { AdminGuard } from 'src/module/admin/features/auth/guard/admin-guard';
 

@@ -5,8 +5,8 @@ import { Navigate } from 'react-router';
 
 import { paths } from 'src/routes/paths';
 
-import { adminRoutes } from './admin';
 import { authRoutes } from './auth';
+import { adminRoutes } from './admin';
 import { shareRoutes } from './share';
 import { dashboardRoutes } from './dashboard';
 

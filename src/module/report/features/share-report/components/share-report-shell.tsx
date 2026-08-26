@@ -10,17 +10,17 @@ import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 import GlobalStyles from '@mui/material/GlobalStyles';
 
+import { paths } from 'src/routes/paths';
 import { useParams } from 'src/routes/hooks';
 import { RouterLink } from 'src/routes/components';
-import { paths } from 'src/routes/paths';
 
 import { useTranslate } from 'src/locales';
 import { CONFIG } from 'src/shared/config';
 
 import { downloadAsPdf } from '../utils';
-import { useActiveShareSlug } from '../hooks/use-active-rt';
 import { ShareBottomNav } from './share-bottom-nav';
 import { ShareReportIcon } from './share-report-icon';
+import { useActiveShareSlug } from '../hooks/use-active-rt';
 import { ShareReportFirstLoad, ShareReportMotionItem } from './share-report-motion';
 
 // ----------------------------------------------------------------------

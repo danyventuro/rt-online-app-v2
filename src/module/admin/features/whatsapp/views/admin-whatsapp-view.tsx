@@ -1,12 +1,12 @@
-import { useState, useRef, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import Typography from '@mui/material/Typography';
 import Container from '@mui/material/Container';
+import Typography from '@mui/material/Typography';
 
 import { paths } from 'src/routes/paths';
 
@@ -33,7 +33,7 @@ export function AdminWhatsappView() {
       <Container maxWidth="sm" sx={{ py: 3 }}>
         <Stack spacing={2}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Button onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>{'←'}</Button>
+            <Button onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>←</Button>
             <Typography variant="h6" sx={{ flexGrow: 1, textAlign: 'center' }}>
               Sambungkan WhatsApp
             </Typography>
@@ -59,7 +59,7 @@ export function AdminWhatsappView() {
     <Container maxWidth="sm" sx={{ py: 3 }}>
       <Stack spacing={2}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Button onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>{'←'}</Button>
+          <Button onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>←</Button>
           <Typography variant="h6" sx={{ flexGrow: 1, textAlign: 'center' }}>
             Sambungkan WhatsApp
           </Typography>

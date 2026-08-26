@@ -6,15 +6,16 @@ import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
-import Typography from '@mui/material/Typography';
 import Container from '@mui/material/Container';
+import Typography from '@mui/material/Typography';
 import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { paths } from 'src/routes/paths';
 
-import { PAKET_HARGA, DURASI, hitungTotal, hitungDiskon, formatRupiah, buildPaketRingkasan, type PaketKey, type DurasiKey } from 'src/module/admin/utils/paket-rt';
+import { DURASI, PAKET_HARGA, hitungTotal, hitungDiskon, formatRupiah, type PaketKey, type DurasiKey, buildPaketRingkasan } from 'src/module/admin/utils/paket-rt';
+
 import { useAdminAuth } from '../../auth/hooks/use-admin-auth';
 
 export function AdminPaketView() {
@@ -53,7 +54,7 @@ export function AdminPaketView() {
     <Container maxWidth="sm" sx={{ py: 3 }}>
       <Stack spacing={2}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Button onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>{'←'}</Button>
+          <Button onClick={() => navigate(slug ? paths.admin.home(slug) : paths.share.root)}>←</Button>
           <Typography variant="h6" sx={{ flexGrow: 1, textAlign: 'center' }}>
             Pilih Paket
           </Typography>
