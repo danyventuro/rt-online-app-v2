@@ -1,4 +1,5 @@
 import { CONFIG } from 'src/shared/config';
+import { getAdminToken } from 'src/module/admin/features/auth/hooks/use-admin-auth';
 
 export type Peraturan = {
   id: number;
@@ -9,24 +10,14 @@ export type Peraturan = {
   created_at: string;
 };
 
-const ADMIN_KEY = 'rtonline_admin';
-
 function baseUrl(): string {
   return (CONFIG.reportServerUrl || '').replace(/\/$/, '');
 }
 
 function authHeaders(): Record<string, string> {
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
-  try {
-    const raw = localStorage.getItem(ADMIN_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as { password?: string; entry?: { password?: string } };
-      const pwd = (parsed as { password?: string }).password || '';
-      if (pwd) h['X-Webhook-Secret'] = pwd;
-    }
-  } catch {
-    void 0;
-  }
+  const token = getAdminToken();
+  if (token) h.Authorization = `Bearer ${token}`;
   return h;
 }
 
@@ -85,17 +76,9 @@ export async function uploadPeraturanFile(file: File, rtId?: number | null): Pro
   if (!base || CONFIG.useLocalData) return URL.createObjectURL(file);
   const fd = new FormData();
   fd.append('file', file);
-  // pakai password admin yang tersimpan di rtonline_admin (per-admin), bukan shared secret global
   const h: Record<string, string> = {};
-  try {
-    const raw = localStorage.getItem(ADMIN_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as { password?: string };
-      if (parsed.password) h['X-Webhook-Secret'] = parsed.password;
-    }
-  } catch {
-    void 0;
-  }
+  const token = getAdminToken();
+  if (token) h.Authorization = `Bearer ${token}`;
   const url = `${base}/api/files${rtId ? `?rtId=${rtId}` : ''}`;
   const res = await fetch(url, { method: 'POST', headers: h, body: fd });
   const json = (await res.json().catch(() => null)) as { data?: { id: string }; fileUrl?: string; url?: string; message?: string } | null;

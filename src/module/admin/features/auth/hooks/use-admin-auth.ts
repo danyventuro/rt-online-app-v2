@@ -17,9 +17,11 @@ type AdminEntry = {
 type Stored = {
   slug: string;
   entry: AdminEntry;
-  password: string;
+  token: string;
   at: number;
 };
+
+const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function normalizePhone(phone: string): string {
   const digits = String(phone || '').replace(/\D/g, '');
@@ -35,6 +37,8 @@ function readStored(): Stored | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Stored;
     if (!parsed?.slug || !parsed?.entry) return null;
+    // Expire setelah 7 hari (issue #100060) + paksa logout sesi lama tanpa token (issue #100061)
+    if (!parsed.token || !parsed.at || Date.now() - parsed.at > TOKEN_TTL_MS) return null;
     return parsed;
   } catch {
     return null;
@@ -81,7 +85,7 @@ function getSnapshot(): Stored | null {
   }
   try {
     const parsed = JSON.parse(raw) as Stored;
-    if (!parsed?.slug || !parsed?.entry) {
+    if (!parsed?.slug || !parsed?.entry || !parsed.token || !parsed.at || Date.now() - parsed.at > TOKEN_TTL_MS) {
       cachedParsed = null;
       return null;
     }
@@ -111,7 +115,7 @@ export function useAdminAuth(slug?: string) {
           slug: slug || 'demo',
           sheetId: CONFIG.reportToken || 'demo-sheet',
         };
-        const data: Stored = { slug: slug || 'demo', entry: demo, password, at: Date.now() };
+        const data: Stored = { slug: slug || 'demo', entry: demo, token: `demo-${Date.now()}`, at: Date.now() };
         writeStored(data);
         notify();
         return { ok: true, entry: demo };
@@ -123,15 +127,17 @@ export function useAdminAuth(slug?: string) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ phone: normPhone, password }),
         });
-        const json = (await res.json().catch(() => null)) as { data?: AdminEntry; message?: string; success?: boolean } | null;
+        const json = (await res.json().catch(() => null)) as { data?: AdminEntry; token?: string; message?: string; success?: boolean } | null;
         if (!res.ok) {
           const msg = json?.message || `Gagal login (${res.status})`;
           return { ok: false, message: msg };
         }
         const entry = json?.data as AdminEntry | undefined;
+        const token = json?.token as string | undefined;
         if (!entry) return { ok: false, message: 'Respons login tidak lengkap.' };
+        if (!token) return { ok: false, message: 'Token tidak ada di respons login.' };
         const finalSlug = entry.slug || slug || '';
-        const data: Stored = { slug: finalSlug, entry, password, at: Date.now() };
+        const data: Stored = { slug: finalSlug, entry, token, at: Date.now() };
         writeStored(data);
         notify();
         return { ok: true, entry };
@@ -155,10 +161,15 @@ export function useAdminAuth(slug?: string) {
     notify();
   }, []);
 
-  const getPassword = useCallback((): string | null => {
+  const getToken = useCallback((): string | null => {
     const cur = readStored();
-    return cur?.password ?? null;
+    return cur?.token ?? null;
   }, []);
+
+export function getAdminToken(): string | null {
+  const data = readStored();
+  return data?.token ?? null;
+}
 
   return {
     isLoggedIn,
@@ -167,6 +178,7 @@ export function useAdminAuth(slug?: string) {
     login,
     logout,
     setEntry,
-    getPassword,
+    getToken,
+    getPassword: getToken,
   };
 }

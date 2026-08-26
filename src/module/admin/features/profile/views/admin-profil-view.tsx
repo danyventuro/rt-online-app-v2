@@ -16,7 +16,7 @@ import { paths } from 'src/routes/paths';
 
 import { CONFIG } from 'src/shared/config';
 
-import { useAdminAuth } from '../../auth/hooks/use-admin-auth';
+import { useAdminAuth, getAdminToken } from '../../auth/hooks/use-admin-auth';
 
 type RtProfile = {
   id: number | null;
@@ -28,7 +28,7 @@ type RtProfile = {
   waAdmin: string;
 };
 
-const STORAGE_SECRET = 'rtonline_admin_secret';
+
 
 export function AdminProfilView() {
   const { slug } = useParams() as { slug?: string };
@@ -132,9 +132,9 @@ export function AdminProfilView() {
     const base = CONFIG.reportServerUrl.replace(/\/$/, '');
     const fd = new FormData();
     fd.append('file', bannerFile);
-    const secret = localStorage.getItem(STORAGE_SECRET) || (import.meta.env.VITE_WEBHOOK_SECRET as string) || '';
+    const token = getAdminToken() || '';
     const headers: Record<string, string> = {};
-    if (secret) headers['X-Webhook-Secret'] = secret;
+    if (token) headers.Authorization = `Bearer ${token}`;
     const url = `${base}/api/files${rtId ? `?rtId=${rtId}` : ''}`;
     const res = await fetch(url, { method: 'POST', headers, body: fd });
     const json = (await res.json().catch(() => null)) as { data?: { id: string }; fileUrl?: string; url?: string; message?: string } | null;
@@ -189,9 +189,9 @@ export function AdminProfilView() {
         return;
       }
       const base = CONFIG.reportServerUrl.replace(/\/$/, '');
-      const secret = localStorage.getItem(STORAGE_SECRET) || (import.meta.env.VITE_WEBHOOK_SECRET as string) || '';
+      const token = getAdminToken() || '';
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (secret) headers['X-Webhook-Secret'] = secret;
+      if (token) headers.Authorization = `Bearer ${token}`;
       const url = `${base}/api/rt-profile${rtId ? `?id=${rtId}` : ''}`;
       const res = await fetch(url, {
         method: 'PUT',
