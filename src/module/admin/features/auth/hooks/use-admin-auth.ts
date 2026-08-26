@@ -52,8 +52,28 @@ function subscribe(cb: () => void) {
 function notify() {
   listeners.forEach((cb) => cb());
 }
-function getSnapshot() {
-  return readStored();
+let cachedRaw: string | null = null;
+let cachedParsed: Stored | null = null;
+function getSnapshot(): Stored | null {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw === cachedRaw) return cachedParsed;
+  cachedRaw = raw;
+  if (!raw) {
+    cachedParsed = null;
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(raw) as Stored;
+    if (!parsed?.slug || !parsed?.entry) {
+      cachedParsed = null;
+      return null;
+    }
+    cachedParsed = parsed;
+    return parsed;
+  } catch {
+    cachedParsed = null;
+    return null;
+  }
 }
 
 export function useAdminAuth(slug?: string) {
