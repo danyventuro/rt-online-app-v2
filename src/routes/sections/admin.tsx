@@ -8,6 +8,8 @@ import { AdminGuard } from 'src/module/admin/features/auth/guard/admin-guard';
 const AdminLoginPage = lazy(() => import('src/module/admin/features/auth/pages/admin-login-page'));
 const AdminHomePage = lazy(() => import('src/module/admin/features/home/pages/admin-home-page'));
 const AdminProfilPage = lazy(() => import('src/module/admin/features/profile/pages/admin-profil-page'));
+const AdminWhatsappPage = lazy(() => import('src/module/admin/features/whatsapp/pages/admin-whatsapp-page'));
+const AdminPaketPage = lazy(() => import('src/module/admin/features/paket/pages/admin-paket-page'));
 
 function SuspenseOutlet() {
   return (
@@ -37,6 +39,8 @@ export const adminRoutes: RouteObject[] = [
         children: [
           { index: true, element: <Suspense fallback={null}><AdminHomePage /></Suspense> },
           { path: 'profil', element: <Suspense fallback={null}><AdminProfilPage /></Suspense> },
+          { path: 'whatsapp', element: <Suspense fallback={null}><AdminWhatsappPage /></Suspense> },
+          { path: 'paket', element: <Suspense fallback={null}><AdminPaketPage /></Suspense> },
         ],
       },
     ],

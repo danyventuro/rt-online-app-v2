@@ -70,31 +70,52 @@ export function AdminHomeView() {
                 </Typography>
               </Box>
             </Button>
-            <Box sx={{ px: 2, py: 1, opacity: 0.5 }}>
-              <Typography variant="subtitle2">Sambungkan WhatsApp</Typography>
-              <Typography variant="caption" color="text.secondary">
-                Hubungkan WhatsApp RT via QR (segera di RO-1923)
-              </Typography>
-            </Box>
-            <Box sx={{ px: 2, py: 1, opacity: 0.5 }}>
-              <Typography variant="subtitle2">Paket</Typography>
-              <Typography variant="caption" color="text.secondary">
-                Auto Payment Rp 5.000 & Chatbot WA Rp 15.000 (segera)
-              </Typography>
-            </Box>
+            <Button
+              component={RouterLink}
+              to={slug ? paths.admin.whatsapp(slug) : '#'}
+              sx={{ justifyContent: 'space-between' }}
+              endIcon={<span>›</span>}
+            >
+              <Box sx={{ textAlign: 'left' }}>
+                <Typography variant="subtitle2">Sambungkan WhatsApp</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Hubungkan WhatsApp RT via QR atau kode pairing
+                </Typography>
+              </Box>
+            </Button>
+            <Button
+              component={RouterLink}
+              to={slug ? paths.admin.paket(slug) : '#'}
+              sx={{ justifyContent: 'space-between' }}
+              endIcon={<span>›</span>}
+            >
+              <Box sx={{ textAlign: 'left' }}>
+                <Typography variant="subtitle2">Paket</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Auto Payment Rp 5.000 & Chatbot WA Rp 15.000
+                </Typography>
+              </Box>
+            </Button>
           </Stack>
         </Card>
 
         <Card sx={{ p: 2, bgcolor: 'background.neutral' }}>
-          <Typography variant="caption" color="text.secondary">
-            PAKET AKTIF — Free
-          </Typography>
-          <Typography variant="body2" sx={{ mt: 1 }}>
-            Kelola data di Google Sheets — Catat keuangan di spreadsheet RT sendiri, tersinkron otomatis tiap menit.
-          </Typography>
-          <Typography variant="body2" sx={{ mt: 1 }}>
-            Halaman transparansi publik — Jamaah bisa melihat saldo, arus kas, daftar warga.
-          </Typography>
+          <Stack spacing={1}>
+            <Typography variant="caption" color="text.secondary">
+              PAKET AKTIF — Free
+            </Typography>
+            <Typography variant="body2">Kelola data di Google Sheets — Catat keuangan di spreadsheet RT sendiri, tersinkron otomatis tiap menit.</Typography>
+            <Typography variant="body2">Halaman transparansi publik — Jamaah bisa melihat saldo, arus kas, daftar warga.</Typography>
+            <Button
+              component={RouterLink}
+              to={slug ? paths.admin.paket(slug) : '#'}
+              size="small"
+              endIcon={<span>↗</span>}
+              sx={{ alignSelf: 'flex-start', mt: 1 }}
+            >
+              Tingkatkan paket
+            </Button>
+          </Stack>
         </Card>
 
         <Button
