@@ -207,9 +207,15 @@ export function ShareHomeView() {
   } = useShareTunggakan(tunggakanParams);
   const wargaTotal = tunggakan?.bloks.reduce((sum, b) => sum + b.items.length, 0) ?? 0;
 
-  // Peraturan warga: endpoint publik sendiri (tanpa share token), jadi tidak
-  // ikut menunggu resolusi slug/token seperti kartu saldo & grafik.
-  const { data: peraturanList, loading: peraturanLoading } = useSharePeraturan();
+  // Peraturan warga: endpoint publik sendiri, tapi tetap di-scope per RT lewat
+  // share_token yang sama dengan kartu saldo & grafik — tanpa itu BE membalas
+  // peraturan RT utama, bukan RT yang sedang dibuka.
+  // Guard `financialsReady` sama dengan kartu saldo & warga di atas: RT
+  // profil-only (belum disambung sheet) dan slug yang masih di-resolve tidak
+  // memicu fetch, jadi kartunya tidak berkedip ke empty state dulu.
+  const { data: peraturanList, loading: peraturanLoading } = useSharePeraturan(
+    financialsReady ? token : null
+  );
 
   const [range, setRange] = useState<TrendRange>('3m');
   const points = useMemo(

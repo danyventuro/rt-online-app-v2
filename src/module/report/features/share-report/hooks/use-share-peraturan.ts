@@ -17,13 +17,20 @@ type State = {
 
 const INITIAL: State = { data: [], loading: true, error: null };
 
-export function useSharePeraturan() {
+export function useSharePeraturan(token: string | null) {
   const [state, setState] = useState<State>(INITIAL);
 
   const load = useCallback(async () => {
+    // Token belum resolve (mode slug: profil RT masih di-fetch) — JANGAN
+    // panggil BE dan JANGAN sentuh state. getPeraturan(null) balik [] seketika,
+    // loading jadi false, dan kartu di beranda berkedip ke "belum ada
+    // peraturan" sebelum token datang. Pola sama dengan useShareTunggakan():
+    // biarkan loading bertahan sampai pemanggil mengirim token.
+    if (!token) return;
+
     setState((prev) => ({ ...prev, loading: true, error: null }));
     try {
-      const data = await getPeraturan();
+      const data = await getPeraturan(token);
       setState({ data, loading: false, error: null });
     } catch (err) {
       setState({
@@ -35,7 +42,7 @@ export function useSharePeraturan() {
             : i18n.t('share-report:errors.loadData'),
       });
     }
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     load();

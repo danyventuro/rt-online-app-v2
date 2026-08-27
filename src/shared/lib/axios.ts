@@ -65,9 +65,35 @@ export function configureAxiosAuth(opts: {
   // kali) justru memicu dua POST refresh dengan token one-time-use yang sama.
 }
 
+// Origin yang berhak menerima JWT sesi ini. `serverUrl` kosong (build tanpa BE
+// dashboard) -> origin aplikasi sendiri, supaya URL relatif tetap dapat token
+// seperti sebelumnya.
+function originTepercaya(): string {
+  try {
+    return new URL(CONFIG.serverUrl || window.location.origin, window.location.origin).origin;
+  } catch {
+    return window.location.origin;
+  }
+}
+
+function originTujuan(config: InternalAxiosRequestConfig): string | null {
+  try {
+    const base = config.baseURL || CONFIG.serverUrl || window.location.origin;
+    return new URL(config.url ?? '', new URL(base, window.location.origin)).origin;
+  } catch {
+    return null;
+  }
+}
+
 axiosInstance.interceptors.request.use((config) => {
   const token = getAccessTokenFn();
-  if (token && !config.headers.Authorization) {
+  // JWT ini milik backend dashboard (CONFIG.serverUrl). Instance yang sama juga
+  // dipakai endpoint share publik dengan `baseURL: CONFIG.reportServerUrl` —
+  // host BERBEDA. Tanpa penjagaan origin di sini, kredensial sesi pengurus ikut
+  // terkirim ke host itu setiap kali warga yang kebetulan login membuka halaman
+  // share, dan Authorization (header non-simple) juga memaksa preflight CORS
+  // yang tidak perlu. Header yang sudah diisi pemanggil TIDAK disentuh.
+  if (token && !config.headers.Authorization && originTujuan(config) === originTepercaya()) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
@@ -191,9 +217,9 @@ export const endpoints = {
       login: '/api/rt-profile/login',
     },
     // Peraturan warga — publik (tanpa JWT), host yang sama dengan `rtProfile`.
-    // Daftar peraturan + link PDF-nya. BE men-scope hasilnya per RT; tanpa
-    // `?share_token=<sheetId>` ia jatuh ke RT utama (id=1), dan itu yang
-    // dipakai sekarang. Begitu ada RT kedua, token-nya wajib ikut dikirim.
+    // Daftar peraturan + link PDF-nya. BE men-scope hasilnya per RT lewat
+    // `?share_token=<sheetId>`; tanpa itu ia jatuh ke RT utama (id=1) dan
+    // menampilkan peraturan RT lain. Token dikirim di getPeraturan().
     peraturan: '/api/peraturan',
   },
 } as const;
