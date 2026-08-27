@@ -6,26 +6,35 @@
 export const adminTokens = {
   colors: {
     primary: {
-      main: '#2563EB',
-      hover: '#1D4ED8',
-      light: '#EFF6FF',
-      border: '#BFDBFE',
+      main: '#3878B8',
+      hover: '#235789',
+      light: '#DCEBF9',
+      border: '#88B2DD',
     },
-    background: '#F8FAFC',
+    background: '#F4F6F8',
     surface: '#FFFFFF',
     text: {
-      primary: '#0F172A',
-      secondary: '#64748B',
+      primary: '#1C252E',
+      secondary: '#637381',
+      disabled: '#919EAB',
     },
-    border: '#E2E8F0',
+    border: 'rgba(145,158,171,0.20)',
     success: {
-      main: '#16A34A',
-      bg: '#F0FDF4',
+      main: '#22C55E',
+      bg: '#D3FCD2',
     },
-    warning: '#F59E0B',
+    warning: '#FFAB00',
     danger: {
-      main: '#EF4444',
-      bg: '#FEF2F2',
+      main: '#FF5630',
+      bg: '#FFE9D5',
+    },
+    info: {
+      main: '#00B8D9',
+      bg: '#CAFDF5',
+    },
+    chart: {
+      pemasukan: '#4C6FFF',
+      pengeluaran: '#F5A524',
     },
   },
   borderRadius: {

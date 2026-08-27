@@ -211,8 +211,8 @@ export function AdminProfilView() {
 
   if (!isLoggedIn) {
     return (
-      <Card sx={{ p: 4, textAlign: 'center', borderRadius: 3, border: '1px solid', borderColor: 'grey.200' }}>
-        <Typography sx={{ color: '#64748B', mb: 2 }}>Belum login pengurus.</Typography>
+      <Card sx={{ p: 4, textAlign: 'center', borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+        <Typography sx={{ color: 'text.secondary', mb: 2 }}>Belum login pengurus.</Typography>
         <Button variant="contained" onClick={() => navigate(slug ? paths.admin.login(slug) : paths.share.root)} sx={{ textTransform: 'none' }}>
           Masuk
         </Button>
@@ -223,7 +223,7 @@ export function AdminProfilView() {
   if (loading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-        <CircularProgress sx={{ color: '#2563EB' }} />
+        <CircularProgress sx={{ color: 'primary.main' }} />
       </Box>
     );
   }
@@ -232,24 +232,24 @@ export function AdminProfilView() {
     <Stack spacing={1.5}>
       {/* Page Header */}
       <Box>
-        <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#0F172A', mb: 0.25 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary', mb: 0.25 }}>
           Profil RT
         </Typography>
-        <Typography variant="caption" sx={{ color: '#64748B' }}>
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
           Kelola identitas dan informasi RT yang ditampilkan kepada warga.
         </Typography>
       </Box>
 
       {/* Informasi RT */}
-      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', fontSize: 13 }}>
+      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 13 }}>
             Informasi RT
           </Typography>
         </Box>
         <Stack spacing={0}>
-          <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-            <Typography variant="caption" sx={{ color: '#64748B', mb: 0.5, display: 'block', fontWeight: 500, fontSize: 11 }}>
+          <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', mb: 0.5, display: 'block', fontWeight: 500, fontSize: 11 }}>
               Nama RT
             </Typography>
             <TextField
@@ -262,7 +262,7 @@ export function AdminProfilView() {
             />
           </Box>
           <Box sx={{ px: 2, py: 1.25 }}>
-            <Typography variant="caption" sx={{ color: '#64748B', mb: 0.5, display: 'block', fontWeight: 500, fontSize: 11 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', mb: 0.5, display: 'block', fontWeight: 500, fontSize: 11 }}>
               Alamat
             </Typography>
             <TextField
@@ -280,9 +280,9 @@ export function AdminProfilView() {
       </Card>
 
       {/* Foto Latar */}
-      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', fontSize: 13 }}>
+      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 13 }}>
             Foto Latar
           </Typography>
         </Box>
@@ -299,7 +299,7 @@ export function AdminProfilView() {
                   objectFit: 'cover',
                   borderRadius: 1.5,
                   border: '1px solid',
-                  borderColor: 'grey.200',
+                  borderColor: 'divider',
                 }}
               />
               <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
@@ -308,7 +308,7 @@ export function AdminProfilView() {
                   variant="outlined"
                   size="small"
                   startIcon={<Iconify icon="solar:pen-bold" width={12} />}
-                  sx={{ textTransform: 'none', borderRadius: 1.5, borderColor: 'grey.300', color: '#64748B', fontSize: 11, py: 0.5 }}
+                  sx={{ textTransform: 'none', borderRadius: 1.5, borderColor: 'divider', color: 'text.secondary', fontSize: 11, py: 0.5 }}
                 >
                   Ganti Foto
                   <input type="file" hidden accept="image/jpeg,image/png" onChange={onPickFile} />
@@ -317,7 +317,7 @@ export function AdminProfilView() {
                   size="small"
                   startIcon={<Iconify icon="solar:trash-bin-trash-bold" width={12} />}
                   onClick={() => { setBannerFile(null); setBannerPreview(null); setForm((s) => ({ ...s, bannerUrl: '' })); }}
-                  sx={{ textTransform: 'none', borderRadius: 1.5, color: '#EF4444', fontSize: 11, py: 0.5 }}
+                  sx={{ textTransform: 'none', borderRadius: 1.5, color: 'error.main', fontSize: 11, py: 0.5 }}
                 >
                   Hapus
                 </Button>
@@ -327,19 +327,19 @@ export function AdminProfilView() {
             <Box
               sx={{
                 border: '2px dashed',
-                borderColor: 'grey.200',
+                borderColor: 'divider',
                 borderRadius: 2,
                 py: 2.5,
                 px: 2,
                 textAlign: 'center',
-                bgcolor: 'grey.50',
+                bgcolor: 'action.hover',
               }}
             >
-              <Iconify icon="solar:gallery-wide-bold" width={36} sx={{ color: '#CBD5E1', mb: 0.75 }} />
-              <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.25, fontSize: 13 }}>
+              <Iconify icon="solar:gallery-wide-bold" width={36} sx={{ color: 'text.disabled', mb: 0.75 }} />
+              <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25, fontSize: 13 }}>
                 Belum ada foto latar
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 1.5, fontSize: 11 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5, fontSize: 11 }}>
                 JPG/PNG, maks. 5 MB
               </Typography>
               <Button
@@ -347,7 +347,7 @@ export function AdminProfilView() {
                 variant="contained"
                 size="small"
                 startIcon={<Iconify icon="solar:download-bold" width={12} />}
-                sx={{ textTransform: 'none', borderRadius: 1.5, bgcolor: '#2563EB', fontSize: 11, py: 0.5, '&:hover': { bgcolor: '#1D4ED8' } }}
+                sx={{ textTransform: 'none', borderRadius: 1.5, bgcolor: 'primary.main', fontSize: 11, py: 0.5, '&:hover': { bgcolor: 'primary.dark' } }}
               >
                 Pilih Foto
                 <input type="file" hidden accept="image/jpeg,image/png" onChange={onPickFile} />
@@ -358,12 +358,12 @@ export function AdminProfilView() {
       </Card>
 
       {/* Google Sheets */}
-      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', fontSize: 13 }}>
+      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 13 }}>
             Google Sheets
           </Typography>
-          <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
             Spreadsheet yang digunakan RT untuk menyimpan dan menyinkronkan data.
           </Typography>
         </Box>
@@ -386,7 +386,7 @@ export function AdminProfilView() {
                 size="small"
                 startIcon={<Iconify icon="solar:export-bold" width={12} />}
                 onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${sheetId}`, '_blank')}
-                sx={{ textTransform: 'none', borderRadius: 1.5, borderColor: 'grey.300', color: '#64748B', flexShrink: 0, fontSize: 11, py: 0.5 }}
+                sx={{ textTransform: 'none', borderRadius: 1.5, borderColor: 'divider', color: 'text.secondary', flexShrink: 0, fontSize: 11, py: 0.5 }}
               >
                 Buka
               </Button>
@@ -395,12 +395,12 @@ export function AdminProfilView() {
 
           <Accordion variant="outlined" sx={{ borderRadius: 1.5, '&::before': { display: 'none' } }}>
             <AccordionSummary expandIcon={<Iconify icon="solar:arrow-down-bold" width={16} />}>
-              <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 500, fontSize: 11 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, fontSize: 11 }}>
                 Bagaimana cara mendapatkan Sheet ID?
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
-              <Typography variant="caption" sx={{ color: '#64748B', lineHeight: 1.6, fontSize: 11 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.6, fontSize: 11 }}>
                 Buka Google Sheets → lihat URL: https://docs.google.com/spreadsheets/d/<b>SheetID</b>/edit — salin bagian SheetID. Pastikan sheet sudah di-share ke service account bot sebagai Editor.
               </Typography>
             </AccordionDetails>
@@ -424,15 +424,15 @@ export function AdminProfilView() {
         disabled={saving}
         startIcon={saving ? <CircularProgress size={14} sx={{ color: 'white' }} /> : <Iconify icon="solar:check-circle-bold" width={16} />}
         sx={{
-          bgcolor: '#2563EB',
+          bgcolor: 'primary.main',
           color: 'common.white',
           borderRadius: 2,
           py: 1,
           fontWeight: 600,
           textTransform: 'none',
           fontSize: 13,
-          '&:hover': { bgcolor: '#1D4ED8' },
-          '&:disabled': { bgcolor: 'grey.200', color: 'grey.400' },
+          '&:hover': { bgcolor: 'primary.dark' },
+          '&:disabled': { bgcolor: 'grey.200', color: 'grey.500' },
         }}
       >
         {saving ? 'Menyimpan...' : 'Simpan Perubahan'}

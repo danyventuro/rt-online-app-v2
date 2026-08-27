@@ -59,7 +59,7 @@ export function AdminHomeView() {
         {/* Hero Card */}
         <Card
           sx={{
-            bgcolor: '#2563EB',
+            bgcolor: 'primary.main',
             color: 'common.white',
             borderRadius: 3,
             overflow: 'hidden',
@@ -132,7 +132,7 @@ export function AdminHomeView() {
             bgcolor: 'common.white',
             borderRadius: 3,
             border: '1px solid',
-            borderColor: 'grey.200',
+            borderColor: 'divider',
             boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
             overflow: 'hidden',
           }}
@@ -153,11 +153,11 @@ export function AdminHomeView() {
                   bgcolor: 'transparent',
                   border: 'none',
                   borderBottom: index < menuItems.length - 1 ? '1px solid' : 'none',
-                  borderColor: 'grey.100',
+                  borderColor: 'divider',
                   cursor: 'pointer',
                   transition: 'background-color 0.15s',
-                  '&:hover': { bgcolor: 'grey.50' },
-                  '&:active': { bgcolor: 'grey.100' },
+                  '&:hover': { bgcolor: 'action.hover' },
+                  '&:active': { bgcolor: 'divider' },
                 }}
               >
                 <Box
@@ -165,18 +165,18 @@ export function AdminHomeView() {
                     width: 40,
                     height: 40,
                     borderRadius: 1.5,
-                    bgcolor: '#EFF6FF',
+                    bgcolor: 'primary.lighter',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0,
                   }}
                 >
-                  <Iconify icon={item.icon as any} width={20} sx={{ color: '#2563EB' }} />
+                  <Iconify icon={item.icon as any} width={20} sx={{ color: 'primary.main' }} />
                 </Box>
                 <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                       {item.title}
                     </Typography>
                     {item.badge && (
@@ -185,8 +185,8 @@ export function AdminHomeView() {
                           px: 1,
                           py: 0.25,
                           borderRadius: 1,
-                          bgcolor: item.badge === 'Terhubung' ? '#F0FDF4' : '#EFF6FF',
-                          color: item.badge === 'Terhubung' ? '#16A34A' : '#2563EB',
+                          bgcolor: item.badge === 'Terhubung' ? 'success.lighter' : 'primary.lighter',
+                          color: item.badge === 'Terhubung' ? 'success.main' : 'primary.main',
                           fontSize: 11,
                           fontWeight: 600,
                         }}
@@ -195,11 +195,11 @@ export function AdminHomeView() {
                       </Box>
                     )}
                   </Box>
-                  <Typography variant="caption" sx={{ color: '#64748B', display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
                     {item.description}
                   </Typography>
                 </Box>
-                <Iconify icon="solar:alt-arrow-right-bold" width={18} sx={{ color: '#CBD5E1', flexShrink: 0 }} />
+                <Iconify icon="solar:alt-arrow-right-bold" width={18} sx={{ color: 'text.disabled', flexShrink: 0 }} />
               </Box>
             ))}
           </Stack>
@@ -211,14 +211,14 @@ export function AdminHomeView() {
             bgcolor: 'common.white',
             borderRadius: 3,
             border: '1px solid',
-            borderColor: 'grey.200',
+            borderColor: 'divider',
             boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
             overflow: 'hidden',
           }}
         >
-          <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                 Paket Aktif
               </Typography>
               <Box
@@ -226,8 +226,8 @@ export function AdminHomeView() {
                   px: 1,
                   py: 0.25,
                   borderRadius: 1,
-                  bgcolor: '#EFF6FF',
-                  color: '#2563EB',
+                  bgcolor: 'primary.lighter',
+                  color: 'primary.main',
                   fontSize: 11,
                   fontWeight: 600,
                 }}
@@ -239,27 +239,27 @@ export function AdminHomeView() {
           <Box sx={{ px: 2, py: 1.5 }}>
             <Stack spacing={1}>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-                <Box sx={{ width: 18, height: 18, borderRadius: '50%', bgcolor: '#F0FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
-                  <Iconify icon="solar:check-circle-bold" width={12} sx={{ color: '#16A34A' }} />
+                <Box sx={{ width: 18, height: 18, borderRadius: '50%', bgcolor: 'success.lighter', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
+                  <Iconify icon="solar:check-circle-bold" width={12} sx={{ color: 'success.main' }} />
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ fontWeight: 500, color: '#0F172A', fontSize: 12 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 500, color: 'text.primary', fontSize: 12 }}>
                     Kelola data di Google Sheets
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#64748B', display: 'block', fontSize: 11 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: 11 }}>
                     Catat keuangan di spreadsheet RT sendiri, tersinkron otomatis tiap menit.
                   </Typography>
                 </Box>
               </Box>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
-                <Box sx={{ width: 18, height: 18, borderRadius: '50%', bgcolor: '#F0FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
-                  <Iconify icon="solar:check-circle-bold" width={12} sx={{ color: '#16A34A' }} />
+                <Box sx={{ width: 18, height: 18, borderRadius: '50%', bgcolor: 'success.lighter', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
+                  <Iconify icon="solar:check-circle-bold" width={12} sx={{ color: 'success.main' }} />
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ fontWeight: 500, color: '#0F172A', fontSize: 12 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 500, color: 'text.primary', fontSize: 12 }}>
                     Halaman transparansi publik
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#64748B', display: 'block', fontSize: 11 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: 11 }}>
                     Warga dapat melihat saldo, arus kas, daftar program, dan informasi RT.
                   </Typography>
                 </Box>
@@ -278,23 +278,23 @@ export function AdminHomeView() {
               px: 2,
               py: 1.5,
               borderTop: '1px solid',
-              borderColor: 'grey.100',
-              bgcolor: '#EFF6FF',
+              borderColor: 'divider',
+              bgcolor: 'primary.lighter',
               border: 'none',
               cursor: 'pointer',
               transition: 'background-color 0.15s',
-              '&:hover': { bgcolor: '#DBEAFE' },
+              '&:hover': { bgcolor: 'primary.lighter' },
             }}
           >
             <Box sx={{ textAlign: 'left' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#2563EB', fontSize: 13 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'primary.main', fontSize: 13 }}>
                 Tingkatkan paket
               </Typography>
-              <Typography variant="caption" sx={{ color: '#3B82F6', fontSize: 11 }}>
+              <Typography variant="caption" sx={{ color: 'primary.main', fontSize: 11 }}>
                 Lihat pilihan paket dan harganya
               </Typography>
             </Box>
-            <Iconify icon="solar:alt-arrow-right-bold" width={16} sx={{ color: '#2563EB' }} />
+            <Iconify icon="solar:alt-arrow-right-bold" width={16} sx={{ color: 'primary.main' }} />
           </Box>
         </Card>
 
@@ -304,13 +304,13 @@ export function AdminHomeView() {
           onClick={() => setLogoutDialog(true)}
           startIcon={<Iconify icon="solar:import-bold" width={18} />}
           sx={{
-            bgcolor: '#FEF2F2',
-            color: '#EF4444',
+            bgcolor: 'error.lighter',
+            color: 'error.main',
             borderRadius: 2,
             py: 1.5,
             fontWeight: 600,
             textTransform: 'none',
-            '&:hover': { bgcolor: '#FEE2E2' },
+            '&:hover': { bgcolor: 'error.light' },
           }}
         >
           Keluar dari Akun
@@ -334,7 +334,7 @@ export function AdminHomeView() {
           <Button
             variant="contained"
             onClick={handleLogout}
-            sx={{ bgcolor: '#EF4444', textTransform: 'none', '&:hover': { bgcolor: '#DC2626' } }}
+            sx={{ bgcolor: 'error.main', textTransform: 'none', '&:hover': { bgcolor: 'error.dark' } }}
           >
             Keluar
           </Button>

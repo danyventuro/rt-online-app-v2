@@ -80,7 +80,7 @@ export function AdminLoginPage() {
                   width: 56,
                   height: 56,
                   borderRadius: 2,
-                  bgcolor: '#EFF6FF',
+                  bgcolor: 'primary.lighter',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -88,12 +88,12 @@ export function AdminLoginPage() {
                   mb: 1.5,
                 }}
               >
-                <Iconify icon="solar:shield-check-bold" width={32} sx={{ color: '#2563EB' }} />
+                <Iconify icon="solar:shield-check-bold" width={32} sx={{ color: 'primary.main' }} />
               </Box>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: '#0F172A' }}>
+              <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary' }}>
                 Login Pengurus
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mt: 0.5 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
                 Kelola RT {rtDisplayName} — pakai No. HP & password pengurus
               </Typography>
             </Box>
@@ -111,11 +111,11 @@ export function AdminLoginPage() {
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <Iconify icon="solar:phone-bold" width={18} sx={{ color: '#94A3B8' }} />
+                    <Iconify icon="solar:phone-bold" width={18} sx={{ color: 'text.disabled' }} />
                   </InputAdornment>
                 ),
               }}
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 14, bgcolor: '#F8FAFC' } }}
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 14, bgcolor: 'background.neutral' } }}
             />
             <TextField
               label="Password"
@@ -130,7 +130,7 @@ export function AdminLoginPage() {
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <Iconify icon="solar:lock-password-outline" width={18} sx={{ color: '#94A3B8' }} />
+                    <Iconify icon="solar:lock-password-outline" width={18} sx={{ color: 'text.disabled' }} />
                   </InputAdornment>
                 ),
                 endAdornment: (
@@ -141,15 +141,15 @@ export function AdminLoginPage() {
                       edge="end"
                       aria-label={showPw ? 'Sembunyikan password' : 'Tampilkan password'}
                     >
-                      <Iconify icon={showPw ? 'solar:eye-closed-bold' : 'solar:eye-bold'} width={18} sx={{ color: '#94A3B8' }} />
+                      <Iconify icon={showPw ? 'solar:eye-closed-bold' : 'solar:eye-bold'} width={18} sx={{ color: 'text.disabled' }} />
                     </IconButton>
                   </InputAdornment>
                 ),
               }}
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 14, bgcolor: '#F8FAFC' } }}
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 14, bgcolor: 'background.neutral' } }}
             />
             {error ? (
-              <Typography variant="body2" sx={{ color: '#EF4444', fontSize: 13 }}>
+              <Typography variant="body2" sx={{ color: 'error.main', fontSize: 13 }}>
                 {error}
               </Typography>
             ) : null}
@@ -159,19 +159,19 @@ export function AdminLoginPage() {
               disabled={loading}
               fullWidth
               sx={{
-                bgcolor: '#2563EB',
+                bgcolor: 'primary.main',
                 py: 1.2,
                 borderRadius: 2,
                 fontWeight: 600,
                 textTransform: 'none',
-                '&:hover': { bgcolor: '#1D4ED8' },
+                '&:hover': { bgcolor: 'primary.dark' },
               }}
             >
               {loading ? 'Memeriksa...' : 'Login'}
             </Button>
-            <Typography variant="caption" sx={{ textAlign: 'center', color: '#64748B' }}>
+            <Typography variant="caption" sx={{ textAlign: 'center', color: 'text.secondary' }}>
               Belum punya akun?{' '}
-              <Box component="span" sx={{ color: '#2563EB', fontWeight: 600, cursor: 'pointer' }} onClick={() => navigate(slug ? paths.share.bySlug.beranda(slug) : paths.share.root)}>
+              <Box component="span" sx={{ color: 'primary.main', fontWeight: 600, cursor: 'pointer' }} onClick={() => navigate(slug ? paths.share.bySlug.beranda(slug) : paths.share.root)}>
                 Hubungi RT
               </Box>
             </Typography>

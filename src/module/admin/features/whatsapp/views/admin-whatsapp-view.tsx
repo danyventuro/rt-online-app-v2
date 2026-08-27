@@ -31,22 +31,22 @@ export function AdminWhatsappView() {
     return (
       <Stack spacing={3}>
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F172A', mb: 0.5 }}>
+          <Typography variant="h5" sx={{ fontWeight: 700, color: 'text.primary', mb: 0.5 }}>
             WhatsApp
           </Typography>
-          <Typography variant="body2" sx={{ color: '#64748B' }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             Status koneksi WhatsApp RT.
           </Typography>
         </Box>
 
-        <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+        <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
           <Box sx={{ p: 4, textAlign: 'center' }}>
             <Box
               sx={{
                 width: 72,
                 height: 72,
                 borderRadius: '50%',
-                bgcolor: '#F0FDF4',
+                bgcolor: 'success.lighter',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -54,7 +54,7 @@ export function AdminWhatsappView() {
                 mb: 2,
               }}
             >
-              <Iconify icon="solar:check-circle-bold" width={40} sx={{ color: '#16A34A' }} />
+              <Iconify icon="solar:check-circle-bold" width={40} sx={{ color: 'success.main' }} />
             </Box>
 
             <Box
@@ -65,8 +65,8 @@ export function AdminWhatsappView() {
                 px: 2,
                 py: 0.75,
                 borderRadius: 1,
-                bgcolor: '#F0FDF4',
-                color: '#16A34A',
+                bgcolor: 'success.lighter',
+                color: 'success.main',
                 fontSize: 12,
                 fontWeight: 600,
                 mb: 2,
@@ -75,10 +75,10 @@ export function AdminWhatsappView() {
               TERHUBUNG
             </Box>
 
-            <Typography variant="h6" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.5 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.5 }}>
               WhatsApp Terhubung
             </Typography>
-            <Typography variant="body2" sx={{ color: '#64748B', mb: 3 }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
               Nomor WhatsApp RT dan siap menerima notifikasi otomatis.
             </Typography>
 
@@ -89,14 +89,14 @@ export function AdminWhatsappView() {
                 justifyContent: 'center',
                 gap: 1,
                 p: 2,
-                bgcolor: 'grey.50',
+                bgcolor: 'action.hover',
                 borderRadius: 2,
               }}
             >
-              <Typography variant="caption" sx={{ color: '#64748B' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 Nomor WhatsApp
               </Typography>
-              <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F172A', fontFamily: 'monospace' }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', fontFamily: 'monospace' }}>
                 {entry?.waAdmin}
               </Typography>
             </Box>
@@ -109,22 +109,22 @@ export function AdminWhatsappView() {
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F172A', mb: 0.5 }}>
+        <Typography variant="h5" sx={{ fontWeight: 700, color: 'text.primary', mb: 0.5 }}>
           WhatsApp
         </Typography>
-        <Typography variant="body2" sx={{ color: '#64748B' }}>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           Hubungkan nomor WhatsApp RT untuk mengaktifkan notifikasi otomatis.
         </Typography>
       </Box>
 
-      <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+      <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
         <Box sx={{ p: 4, textAlign: 'center' }}>
           <Box
             sx={{
               width: 72,
               height: 72,
               borderRadius: '50%',
-              bgcolor: '#EFF6FF',
+              bgcolor: 'primary.lighter',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -132,7 +132,7 @@ export function AdminWhatsappView() {
               mb: 2,
             }}
           >
-            <Iconify icon="solar:smartphone-2-bold" width={36} sx={{ color: '#2563EB' }} />
+            <Iconify icon="solar:smartphone-2-bold" width={36} sx={{ color: 'primary.main' }} />
           </Box>
 
           <Box
@@ -143,8 +143,8 @@ export function AdminWhatsappView() {
               px: 2,
               py: 0.75,
               borderRadius: 1,
-              bgcolor: '#FEF2F2',
-              color: '#EF4444',
+              bgcolor: 'error.lighter',
+              color: 'error.main',
               fontSize: 12,
               fontWeight: 600,
               mb: 2,
@@ -153,10 +153,10 @@ export function AdminWhatsappView() {
             BELUM TERHUBUNG
           </Box>
 
-          <Typography variant="h6" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.5 }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.5 }}>
             Hubungkan WhatsApp
           </Typography>
-          <Typography variant="body2" sx={{ color: '#64748B', mb: 3 }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
             Hubungkan nomor WhatsApp RT untuk mengaktifkan notifikasi otomatis.
           </Typography>
 
@@ -171,14 +171,14 @@ export function AdminWhatsappView() {
             disabled={phase === 'connecting'}
             startIcon={phase === 'connecting' ? <CircularProgress size={16} sx={{ color: 'white' }} /> : <Iconify icon="solar:smartphone-2-bold" width={18} />}
             sx={{
-              bgcolor: '#2563EB',
+              bgcolor: 'primary.main',
               color: 'common.white',
               borderRadius: 2,
               py: 1.5,
               fontWeight: 600,
               textTransform: 'none',
-              '&:hover': { bgcolor: '#1D4ED8' },
-              '&:disabled': { bgcolor: 'grey.200', color: 'grey.400' },
+              '&:hover': { bgcolor: 'primary.dark' },
+              '&:disabled': { bgcolor: 'grey.200', color: 'grey.500' },
             }}
           >
             {phase === 'connecting' ? 'Menghubungkan...' : 'Hubungkan WhatsApp'}
@@ -189,15 +189,15 @@ export function AdminWhatsappView() {
               sx={{
                 mt: 2,
                 p: 2,
-                bgcolor: '#F0FDF4',
+                bgcolor: 'success.lighter',
                 borderRadius: 2,
                 display: 'flex',
                 alignItems: 'center',
                 gap: 1,
               }}
             >
-              <Iconify icon="solar:check-circle-bold" width={18} sx={{ color: '#16A34A', flexShrink: 0 }} />
-              <Typography variant="caption" sx={{ color: '#16A34A' }}>
+              <Iconify icon="solar:check-circle-bold" width={18} sx={{ color: 'success.main', flexShrink: 0 }} />
+              <Typography variant="caption" sx={{ color: 'success.main' }}>
                 Simulasi terhubung — integrasi hubung.id menyusul di BE.
               </Typography>
             </Box>
@@ -205,9 +205,9 @@ export function AdminWhatsappView() {
         </Box>
       </Card>
 
-      <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+      <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
         <Box sx={{ p: 2.5 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', mb: 1 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', mb: 1 }}>
             Langkah Hubungkan
           </Typography>
           <Stack spacing={1.5}>
@@ -222,8 +222,8 @@ export function AdminWhatsappView() {
                     width: 24,
                     height: 24,
                     borderRadius: '50%',
-                    bgcolor: '#EFF6FF',
-                    color: '#2563EB',
+                    bgcolor: 'primary.lighter',
+                    color: 'primary.main',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -235,10 +235,10 @@ export function AdminWhatsappView() {
                   {item.step}
                 </Box>
                 <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 500, color: '#0F172A' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 500, color: 'text.primary' }}>
                     {item.title}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#64748B' }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                     {item.desc}
                   </Typography>
                 </Box>

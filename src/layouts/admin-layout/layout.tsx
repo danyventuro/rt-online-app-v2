@@ -39,7 +39,7 @@ export function AdminLayout({
     <Box
       sx={{
         minHeight: '100dvh',
-        bgcolor: '#F1F5F9',
+        bgcolor: 'background.neutral',
       }}
     >
       <Box
@@ -48,7 +48,7 @@ export function AdminLayout({
           maxWidth: 460,
           minHeight: '100dvh',
           mx: 'auto',
-          bgcolor: '#F8FAFC',
+          bgcolor: 'background.neutral',
           boxShadow: {
             xs: 'none',
             sm: '-6px 0 18px rgba(15,23,42,0.035), 6px 0 18px rgba(15,23,42,0.035)',
@@ -66,7 +66,7 @@ export function AdminLayout({
             zIndex: 20,
             width: '100%',
             minHeight: 56,
-            bgcolor: '#2563EB',
+            bgcolor: 'primary.main',
             boxShadow: '0 1px 3px rgba(15,23,42,0.08)',
           }}
         >
