@@ -42,26 +42,53 @@ export async function listPeraturan(sheetId?: string | null): Promise<Peraturan[
   return json?.data ?? [];
 }
 
-export async function createPeraturan(payload: { judul: string; file_url: string; image_url?: string; ringkasan?: string; kategori?: string; berlaku_sejak?: string; rtId?: number | null }): Promise<Peraturan> {
+export async function createPeraturan(payload: { judul: string; file_url?: string; fileUrl?: string; image_url?: string; imageUrl?: string; ringkasan?: string; kategori?: string; berlaku_sejak?: string; berlakuSejak?: string; rtId?: number | null }): Promise<Peraturan> {
   const base = ensureBase();
   const url = `${base}/api/peraturan${payload.rtId ? `?rtId=${payload.rtId}` : ''}`;
+  const fileUrl = payload.fileUrl ?? payload.file_url ?? '';
+  const imageUrl = payload.imageUrl ?? payload.image_url;
+  const berlakuSejak = payload.berlakuSejak ?? payload.berlaku_sejak;
+  const body: Record<string, unknown> = { judul: payload.judul, fileUrl, imageUrl, ringkasan: payload.ringkasan, kategori: payload.kategori, berlakuSejak };
+  // kirim alias snake untuk kompatibilitas BE lama
+  (body as Record<string, unknown>).file_url = fileUrl;
+  (body as Record<string, unknown>).image_url = imageUrl;
+  (body as Record<string, unknown>).berlaku_sejak = berlakuSejak;
   const res = await fetch(url, {
     method: 'POST',
     headers: authHeaders(),
-    body: JSON.stringify({ judul: payload.judul, file_url: payload.file_url, image_url: payload.image_url, ringkasan: payload.ringkasan, kategori: payload.kategori, berlaku_sejak: payload.berlaku_sejak }),
+    body: JSON.stringify(body),
   });
   const json = (await res.json().catch(() => null)) as { data?: Peraturan; message?: string } | null;
   if (!res.ok) throw new Error(json?.message || `Gagal buat ${res.status}`);
   return json?.data as Peraturan;
 }
 
-export async function updatePeraturan(id: number, payload: { judul?: string; file_url?: string; image_url?: string; ringkasan?: string; kategori?: string; berlaku_sejak?: string }): Promise<Peraturan> {
+export async function updatePeraturan(id: number, payload: { judul?: string; file_url?: string; fileUrl?: string; image_url?: string; imageUrl?: string; ringkasan?: string; kategori?: string; berlaku_sejak?: string; berlakuSejak?: string }): Promise<Peraturan> {
   const base = ensureBase();
   const url = `${base}/api/peraturan/${id}`;
+  const body: Record<string, unknown> = {};
+  if (payload.judul !== undefined) body.judul = payload.judul;
+  if (payload.file_url !== undefined || payload.fileUrl !== undefined) {
+    const v = payload.fileUrl ?? payload.file_url;
+    body.fileUrl = v;
+    body.file_url = v;
+  }
+  if (payload.image_url !== undefined || payload.imageUrl !== undefined) {
+    const v = payload.imageUrl ?? payload.image_url;
+    body.imageUrl = v;
+    body.image_url = v;
+  }
+  if (payload.ringkasan !== undefined) body.ringkasan = payload.ringkasan;
+  if (payload.kategori !== undefined) body.kategori = payload.kategori;
+  if (payload.berlaku_sejak !== undefined || payload.berlakuSejak !== undefined) {
+    const v = payload.berlakuSejak ?? payload.berlaku_sejak;
+    body.berlakuSejak = v;
+    body.berlaku_sejak = v;
+  }
   const res = await fetch(url, {
     method: 'PUT',
     headers: authHeaders(),
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
   });
   const json = (await res.json().catch(() => null)) as { data?: Peraturan; message?: string } | null;
   if (!res.ok) throw new Error(json?.message || `Gagal update ${res.status}`);

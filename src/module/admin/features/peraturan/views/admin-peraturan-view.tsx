@@ -50,18 +50,24 @@ export function AdminPeraturanView() {
   }, [refresh]);
 
   const handleSave = async (payload: { judul: string; kategori: string; file: File | null; image: File | null; ringkasan: string; berlaku_sejak: string; existingUrl?: string; existingImageUrl?: string }) => {
+    if (!payload.judul.trim()) throw new Error('Judul wajib diisi');
+    if (!editing && !payload.file && !payload.existingUrl) throw new Error('File PDF wajib untuk peraturan baru');
+    if (!rtId) throw new Error('Sesi admin tidak valid (rtId kosong), silakan login ulang');
     let fileUrl = payload.existingUrl || '';
     if (payload.file) {
-      fileUrl = await api.uploadPeraturanFile(payload.file, rtId);
+      const uploaded = await api.uploadPeraturanFile(payload.file, rtId);
+      if (!uploaded) throw new Error('Upload file gagal (url kosong)');
+      fileUrl = uploaded;
     }
+    if (!fileUrl) throw new Error("'judul' dan 'fileUrl' wajib diisi.");
     let imageUrl = payload.existingImageUrl || '';
     if (payload.image) {
       imageUrl = await api.uploadPeraturanImage(payload.image, rtId);
     }
     if (editing) {
-      await api.updatePeraturan(editing.id, { judul: payload.judul, file_url: fileUrl, image_url: imageUrl, ringkasan: payload.ringkasan, kategori: payload.kategori, berlaku_sejak: payload.berlaku_sejak });
+      await api.updatePeraturan(editing.id, { judul: payload.judul, fileUrl, imageUrl, ringkasan: payload.ringkasan, kategori: payload.kategori, berlakuSejak: payload.berlaku_sejak });
     } else {
-      await api.createPeraturan({ judul: payload.judul, file_url: fileUrl, image_url: imageUrl, ringkasan: payload.ringkasan, kategori: payload.kategori, berlaku_sejak: payload.berlaku_sejak, rtId });
+      await api.createPeraturan({ judul: payload.judul, fileUrl, imageUrl, ringkasan: payload.ringkasan, kategori: payload.kategori, berlakuSejak: payload.berlaku_sejak, rtId });
     }
     await refresh();
   };
@@ -80,7 +86,7 @@ export function AdminPeraturanView() {
     if (loading) {
       return (
         <Box sx={{ py: 4, display: 'flex', justifyContent: 'center' }}>
-          <CircularProgress sx={{ color: '#2563EB' }} size={28} />
+          <CircularProgress sx={{ color: 'primary.main' }} size={28} />
         </Box>
       );
     }
@@ -111,7 +117,7 @@ export function AdminPeraturanView() {
               width: 56,
               height: 56,
               borderRadius: '50%',
-              bgcolor: '#EFF6FF',
+              bgcolor: 'primary.lighter',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -119,12 +125,12 @@ export function AdminPeraturanView() {
               mb: 1.5,
             }}
           >
-            <Iconify icon="solar:file-text-bold" width={28} sx={{ color: '#2563EB' }} />
+            <Iconify icon="solar:file-text-bold" width={28} sx={{ color: 'primary.main' }} />
           </Box>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.25, fontSize: 14 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25, fontSize: 14 }}>
             Belum ada peraturan
           </Typography>
-          <Typography variant="caption" sx={{ color: '#64748B', mb: 2, maxWidth: 280, mx: 'auto', display: 'block', fontSize: 12 }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', mb: 2, maxWidth: 280, mx: 'auto', display: 'block', fontSize: 12 }}>
             Tambahkan peraturan pertama agar warga dapat melihat tata tertib yang berlaku.
           </Typography>
           <Button
@@ -133,14 +139,14 @@ export function AdminPeraturanView() {
             startIcon={<Iconify icon="solar:add-circle-bold" width={16} />}
             onClick={() => { setEditing(null); setDialogOpen(true); }}
             sx={{
-              bgcolor: '#2563EB',
+              bgcolor: 'primary.main',
               color: 'common.white',
               borderRadius: 1.5,
               textTransform: 'none',
               fontWeight: 600,
               fontSize: 12,
               py: 0.75,
-              '&:hover': { bgcolor: '#1D4ED8' },
+              '&:hover': { bgcolor: 'primary.dark' },
             }}
           >
             Tambah Peraturan
@@ -161,9 +167,9 @@ export function AdminPeraturanView() {
                 px: 2,
                 py: 1.5,
                 borderBottom: '1px solid',
-                borderColor: 'grey.100',
+                borderColor: 'divider',
                 '&:last-child': { borderBottom: 'none' },
-                '&:hover': { bgcolor: 'grey.50' },
+                '&:hover': { bgcolor: 'action.hover' },
                 cursor: 'pointer',
                 transition: 'background-color 0.15s',
               }}
@@ -180,7 +186,7 @@ export function AdminPeraturanView() {
                     borderRadius: 1.5,
                     objectFit: 'cover',
                     border: '1px solid',
-                    borderColor: 'grey.200',
+                    borderColor: 'divider',
                     flexShrink: 0,
                     cursor: 'pointer',
                   }}
@@ -192,19 +198,19 @@ export function AdminPeraturanView() {
                     width: 48,
                     height: 48,
                     borderRadius: 1.5,
-                    bgcolor: '#EFF6FF',
+                    bgcolor: 'primary.lighter',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0,
                   }}
                 >
-                  <Iconify icon="solar:file-text-bold" width={20} sx={{ color: '#2563EB' }} />
+                  <Iconify icon="solar:file-text-bold" width={20} sx={{ color: 'primary.main' }} />
                 </Box>
               )}
 
               <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.25, fontSize: 13 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25, fontSize: 13 }}>
                   {row.judul}
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
@@ -214,8 +220,8 @@ export function AdminPeraturanView() {
                         px: 0.75,
                         py: 0.15,
                         borderRadius: 0.75,
-                        bgcolor: '#EFF6FF',
-                        color: '#2563EB',
+                        bgcolor: 'primary.lighter',
+                        color: 'primary.main',
                         fontSize: 10,
                         fontWeight: 500,
                       }}
@@ -226,7 +232,7 @@ export function AdminPeraturanView() {
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                   {isPdf && (
-                    <Box sx={{ px: 0.75, py: 0.15, borderRadius: 0.75, bgcolor: '#FEF2F2', color: '#EF4444', fontSize: 10, fontWeight: 500 }}>
+                    <Box sx={{ px: 0.75, py: 0.15, borderRadius: 0.75, bgcolor: 'error.lighter', color: 'error.main', fontSize: 10, fontWeight: 500 }}>
                       PDF
                     </Box>
                   )}
@@ -235,12 +241,12 @@ export function AdminPeraturanView() {
                       size="small"
                       startIcon={<Iconify icon="solar:export-bold" width={12} />}
                       onClick={(e) => { e.stopPropagation(); window.open(row.file_url, '_blank'); }}
-                      sx={{ textTransform: 'none', color: '#64748B', fontSize: 12, minWidth: 0, p: 0 }}
+                      sx={{ textTransform: 'none', color: 'text.secondary', fontSize: 12, minWidth: 0, p: 0 }}
                     >
                       {isPdf ? 'Buka' : 'File'}
                     </Button>
                   )}
-                  <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                  <Typography variant="caption" sx={{ color: 'text.disabled' }}>
                     {new Date(row.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </Typography>
                 </Box>
@@ -250,14 +256,14 @@ export function AdminPeraturanView() {
                 <IconButton
                   size="small"
                   onClick={() => { setEditing(row); setDialogOpen(true); }}
-                  sx={{ color: '#64748B', '&:hover': { bgcolor: '#EFF6FF', color: '#2563EB' } }}
+                  sx={{ color: 'text.secondary', '&:hover': { bgcolor: 'primary.lighter', color: 'primary.main' } }}
                 >
                   <Iconify icon="solar:pen-bold" width={16} />
                 </IconButton>
                 <IconButton
                   size="small"
                   onClick={() => handleDelete(row.id)}
-                  sx={{ color: '#94A3B8', '&:hover': { bgcolor: '#FEF2F2', color: '#EF4444' } }}
+                  sx={{ color: 'text.disabled', '&:hover': { bgcolor: 'error.lighter', color: 'error.main' } }}
                 >
                   <Iconify icon="solar:trash-bin-trash-bold" width={16} />
                 </IconButton>
@@ -274,10 +280,10 @@ export function AdminPeraturanView() {
     <Stack spacing={3}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F172A', mb: 0.5 }}>
+          <Typography variant="h5" sx={{ fontWeight: 700, color: 'text.primary', mb: 0.5 }}>
             Peraturan Warga
           </Typography>
-          <Typography variant="body2" sx={{ color: '#64748B' }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             Kelola peraturan dan tata tertib yang berlaku untuk warga.
           </Typography>
         </Box>
@@ -287,12 +293,12 @@ export function AdminPeraturanView() {
             startIcon={<Iconify icon="solar:add-circle-bold" width={18} />}
             onClick={() => { setEditing(null); setDialogOpen(true); }}
             sx={{
-              bgcolor: '#2563EB',
+              bgcolor: 'primary.main',
               color: 'common.white',
               borderRadius: 2,
               textTransform: 'none',
               fontWeight: 600,
-              '&:hover': { bgcolor: '#1D4ED8' },
+              '&:hover': { bgcolor: 'primary.dark' },
             }}
           >
             Tambah
@@ -300,7 +306,7 @@ export function AdminPeraturanView() {
         )}
       </Box>
 
-      <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+      <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
         {renderContent()}
       </Card>
 
