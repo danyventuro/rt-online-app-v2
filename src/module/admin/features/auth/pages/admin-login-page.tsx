@@ -62,21 +62,13 @@ export function AdminLoginPage() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        bgcolor: '#F1F5F9',
         position: 'relative',
         overflow: 'hidden',
         p: 2,
         backgroundImage: `url(${CONFIG.assetsDir}/assets/background/perumahan.jpg)`,
         backgroundRepeat: 'no-repeat',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        '&::before': {
-          content: '""',
-          position: 'absolute',
-          inset: 0,
-          background: 'linear-gradient(135deg, rgba(37,99,235,0.85) 0%, rgba(15,23,42,0.8) 100%)',
-          pointerEvents: 'none',
-        },
+        backgroundPosition: 'center bottom',
+        backgroundSize: { xs: '100% auto', sm: 'cover' },
       }}
     >
       <Container maxWidth="xs" sx={{ position: 'relative', zIndex: 1 }}>
