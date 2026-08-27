@@ -65,10 +65,10 @@ export function AdminLoginPage() {
         position: 'relative',
         overflow: 'hidden',
         p: 2,
-        backgroundImage: `url(${CONFIG.assetsDir}/assets/background/perumahan.jpg)`,
+        backgroundImage: `url(${CONFIG.assetsDir}/assets/background/header-background.png)`,
         backgroundRepeat: 'no-repeat',
-        backgroundPosition: 'center bottom',
-        backgroundSize: { xs: '100% auto', sm: 'cover' },
+        backgroundPosition: 'center',
+        backgroundSize: 'cover',
       }}
     >
       <Container maxWidth="xs" sx={{ position: 'relative', zIndex: 1 }}>
