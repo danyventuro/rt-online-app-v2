@@ -30,6 +30,7 @@ export const paths = {
     whatsapp: (slug: string) => `/${slug}/admin/whatsapp`,
     paket: (slug: string) => `/${slug}/admin/paket`,
     peraturan: (slug: string) => `/${slug}/admin/peraturan`,
+    peraturanDetail: (slug: string, id: string) => `/${slug}/admin/peraturan/${id}`,
   },
   auth: {
     jwt: {

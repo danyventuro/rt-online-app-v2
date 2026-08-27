@@ -1,6 +1,6 @@
 import type { Peraturan } from '../api';
 
-import { useParams } from 'react-router';
+import { useParams, useNavigate } from 'react-router';
 import { useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
@@ -12,6 +12,8 @@ import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
 import CircularProgress from '@mui/material/CircularProgress';
 
+import { paths } from 'src/routes/paths';
+
 import { Iconify } from 'src/shared/ui/iconify';
 
 import * as api from '../api';
@@ -20,7 +22,9 @@ import { PeraturanDialog } from '../components/peraturan-dialog';
 
 export function AdminPeraturanView() {
   const { slug } = useParams() as { slug?: string };
+  const navigate = useNavigate();
   const { entry } = useAdminAuth(slug);
+  const sheetId = entry?.sheetId ?? null;
   const rtId = entry?.id ?? null;
   const [items, setItems] = useState<Peraturan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,14 +36,14 @@ export function AdminPeraturanView() {
     setLoading(true);
     setError(null);
     try {
-      const data = await api.listPeraturan(rtId);
+      const data = await api.listPeraturan(sheetId);
       setItems(data);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [rtId]);
+  }, [sheetId]);
 
   useEffect(() => {
     void refresh();
@@ -147,19 +151,23 @@ export function AdminPeraturanView() {
 
     return (
       <Stack spacing={0}>
-        {items.map((row) => (
-          <Box
-            key={row.id}
-            sx={{
-              px: 2,
-              py: 1.5,
-              borderBottom: '1px solid',
-              borderColor: 'grey.100',
-              '&:last-child': { borderBottom: 'none' },
-              '&:hover': { bgcolor: 'grey.50' },
-              transition: 'background-color 0.15s',
-            }}
-          >
+        {items.map((row) => {
+          const isPdf = row.file_url?.toLowerCase().endsWith('.pdf');
+          return (
+            <Box
+              key={row.id}
+              onClick={() => navigate(slug ? paths.admin.peraturanDetail(slug, String(row.id)) : '#')}
+              sx={{
+                px: 2,
+                py: 1.5,
+                borderBottom: '1px solid',
+                borderColor: 'grey.100',
+                '&:last-child': { borderBottom: 'none' },
+                '&:hover': { bgcolor: 'grey.50' },
+                cursor: 'pointer',
+                transition: 'background-color 0.15s',
+              }}
+            >
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
               {row.image_url ? (
                 <Box
@@ -217,14 +225,19 @@ export function AdminPeraturanView() {
                   )}
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                  {isPdf && (
+                    <Box sx={{ px: 0.75, py: 0.15, borderRadius: 0.75, bgcolor: '#FEF2F2', color: '#EF4444', fontSize: 10, fontWeight: 500 }}>
+                      PDF
+                    </Box>
+                  )}
                   {row.file_url && (
                     <Button
                       size="small"
                       startIcon={<Iconify icon="solar:export-bold" width={12} />}
-                      onClick={() => window.open(row.file_url, '_blank')}
+                      onClick={(e) => { e.stopPropagation(); window.open(row.file_url, '_blank'); }}
                       sx={{ textTransform: 'none', color: '#64748B', fontSize: 12, minWidth: 0, p: 0 }}
                     >
-                      Buka PDF
+                      {isPdf ? 'Buka' : 'File'}
                     </Button>
                   )}
                   <Typography variant="caption" sx={{ color: '#94A3B8' }}>
@@ -233,7 +246,7 @@ export function AdminPeraturanView() {
                 </Box>
               </Box>
 
-              <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
+              <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
                 <IconButton
                   size="small"
                   onClick={() => { setEditing(row); setDialogOpen(true); }}
@@ -251,7 +264,8 @@ export function AdminPeraturanView() {
               </Box>
             </Box>
           </Box>
-        ))}
+          );
+        })}
       </Stack>
     );
   };

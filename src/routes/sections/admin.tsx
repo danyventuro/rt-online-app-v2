@@ -10,6 +10,7 @@ const AdminProfilPage = lazy(() => import('src/module/admin/features/profile/pag
 const AdminWhatsappPage = lazy(() => import('src/module/admin/features/whatsapp/pages/admin-whatsapp-page'));
 const AdminPaketPage = lazy(() => import('src/module/admin/features/paket/pages/admin-paket-page'));
 const AdminPeraturanPage = lazy(() => import('src/module/admin/features/peraturan/pages/admin-peraturan-page'));
+const AdminPeraturanDetailPage = lazy(() => import('src/module/admin/features/peraturan/pages/admin-peraturan-detail-page'));
 
 export const adminRoutes: RouteObject[] = [
   // Login: public, per slug
@@ -31,6 +32,7 @@ export const adminRoutes: RouteObject[] = [
       { path: 'whatsapp', element: <AdminWhatsappPage /> },
       { path: 'paket', element: <AdminPaketPage /> },
       { path: 'peraturan', element: <AdminPeraturanPage /> },
+      { path: 'peraturan/:id', element: <AdminPeraturanDetailPage /> },
     ],
   },
 ];
