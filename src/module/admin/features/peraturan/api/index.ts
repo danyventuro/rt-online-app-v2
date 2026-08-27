@@ -76,21 +76,34 @@ export async function deletePeraturan(id: number): Promise<void> {
   if (!res.ok) throw new Error(json?.message || `Gagal hapus ${res.status}`);
 }
 
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      resolve(result.split(',')[1]);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 export async function uploadPeraturanFile(file: File, rtId?: number | null): Promise<string> {
   const base = baseUrl();
   if (!base || CONFIG.useLocalData) return URL.createObjectURL(file);
-  const fd = new FormData();
-  fd.append('file', file);
-  const h: Record<string, string> = {};
+  const dataBase64 = await fileToBase64(file);
+  const h: Record<string, string> = { 'Content-Type': 'application/json' };
   const token = getAdminToken();
   if (token) h.Authorization = `Bearer ${token}`;
   const url = `${base}/api/files${rtId ? `?rtId=${rtId}` : ''}`;
-  const res = await fetch(url, { method: 'POST', headers: h, body: fd });
-  const json = (await res.json().catch(() => null)) as { data?: { id: string }; fileUrl?: string; url?: string; message?: string } | null;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: h,
+    body: JSON.stringify({ mimeType: file.type, dataBase64 }),
+  });
+  const json = (await res.json().catch(() => null)) as { data?: { id: string; url: string }; message?: string } | null;
   if (!res.ok) throw new Error(json?.message || `Upload gagal ${res.status}`);
-  const fileId = json?.data?.id;
-  if (fileId) return `${base}/api/files/${fileId}`;
-  return json?.fileUrl || json?.url || '';
+  return json?.data?.url || '';
 }
 
 export async function uploadPeraturanImage(file: File, rtId?: number | null): Promise<string> {

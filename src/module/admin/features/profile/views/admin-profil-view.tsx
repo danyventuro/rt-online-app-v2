@@ -126,18 +126,20 @@ export function AdminProfilView() {
     if (!bannerFile) return form.bannerUrl || null;
     if (!CONFIG.reportServerUrl || CONFIG.useLocalData) return bannerPreview;
     const base = CONFIG.reportServerUrl.replace(/\/$/, '');
-    const fd = new FormData();
-    fd.append('file', bannerFile);
+    const dataBase64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve((reader.result as string).split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(bannerFile);
+    });
     const token = getAdminToken() || '';
-    const headers: Record<string, string> = {};
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     const url = `${base}/api/files${rtId ? `?rtId=${rtId}` : ''}`;
-    const res = await fetch(url, { method: 'POST', headers, body: fd });
-    const json = (await res.json().catch(() => null)) as { data?: { id: string }; fileUrl?: string; url?: string; message?: string } | null;
+    const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify({ mimeType: bannerFile.type, dataBase64 }) });
+    const json = (await res.json().catch(() => null)) as { data?: { id: string; url: string }; message?: string } | null;
     if (!res.ok) throw new Error(json?.message || `Upload gagal ${res.status}`);
-    const fileId = json?.data?.id;
-    if (fileId) return `${base}/api/files/${fileId}`;
-    return json?.fileUrl || json?.url || '';
+    return json?.data?.url || '';
   };
 
   const onSave = async () => {
