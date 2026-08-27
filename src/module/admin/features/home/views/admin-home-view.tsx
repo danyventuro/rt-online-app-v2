@@ -65,11 +65,11 @@ export function AdminHomeView() {
             overflow: 'hidden',
           }}
         >
-          <Box sx={{ p: 3 }}>
-            <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>
+          <Box sx={{ p: 2 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 0.25 }}>
               {entry?.nama || 'RT'}
             </Typography>
-            <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.85)', mb: 2 }}>
+            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.85)', display: 'block', mb: 1.5 }}>
               {entry?.alamat || 'Alamat belum diatur'}
             </Typography>
 
@@ -80,17 +80,18 @@ export function AdminHomeView() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   bgcolor: 'rgba(255,255,255,0.12)',
-                  borderRadius: 2,
-                  p: 1.5,
+                  borderRadius: 1.5,
+                  p: 1,
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-                  <Iconify icon="solar:file-text-bold" width={20} sx={{ color: 'rgba(255,255,255,0.8)', flexShrink: 0 }} />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+                  <Iconify icon="solar:file-text-bold" width={18} sx={{ color: 'rgba(255,255,255,0.8)', flexShrink: 0 }} />
                   <Typography
                     variant="caption"
                     sx={{
                       color: 'rgba(255,255,255,0.8)',
                       fontFamily: 'monospace',
+                      fontSize: 11,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
@@ -103,15 +104,17 @@ export function AdminHomeView() {
                   <Button
                     size="small"
                     onClick={() => window.open(sheetLink, '_blank')}
-                    startIcon={<Iconify icon="solar:export-bold" width={14} />}
+                    startIcon={<Iconify icon="solar:export-bold" width={12} />}
                     sx={{
                       color: 'common.white',
                       bgcolor: 'rgba(255,255,255,0.12)',
-                      borderRadius: 1.5,
+                      borderRadius: 1,
                       textTransform: 'none',
-                      fontSize: 12,
+                      fontSize: 11,
+                      py: 0.25,
+                      px: 1,
                       flexShrink: 0,
-                      ml: 1,
+                      ml: 0.5,
                       '&:hover': { bgcolor: 'rgba(255,255,255,0.18)' },
                     }}
                   >
@@ -143,8 +146,8 @@ export function AdminHomeView() {
                 sx={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 2,
-                  p: 2,
+                  gap: 1.5,
+                  p: '12px 16px',
                   width: '100%',
                   textAlign: 'left',
                   bgcolor: 'transparent',
@@ -159,9 +162,9 @@ export function AdminHomeView() {
               >
                 <Box
                   sx={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 2,
+                    width: 40,
+                    height: 40,
+                    borderRadius: 1.5,
                     bgcolor: '#EFF6FF',
                     display: 'flex',
                     alignItems: 'center',
@@ -169,7 +172,7 @@ export function AdminHomeView() {
                     flexShrink: 0,
                   }}
                 >
-                  <Iconify icon={item.icon as any} width={22} sx={{ color: '#2563EB' }} />
+                  <Iconify icon={item.icon as any} width={20} sx={{ color: '#2563EB' }} />
                 </Box>
                 <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -213,15 +216,15 @@ export function AdminHomeView() {
             overflow: 'hidden',
           }}
         >
-          <Box sx={{ p: 2.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
                 Paket Aktif
               </Typography>
               <Box
                 sx={{
-                  px: 1.5,
-                  py: 0.5,
+                  px: 1,
+                  py: 0.25,
                   borderRadius: 1,
                   bgcolor: '#EFF6FF',
                   color: '#2563EB',
@@ -233,30 +236,30 @@ export function AdminHomeView() {
               </Box>
             </Box>
           </Box>
-          <Box sx={{ p: 2.5 }}>
-            <Stack spacing={1.5}>
-              <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-                <Box sx={{ width: 20, height: 20, borderRadius: '50%', bgcolor: '#F0FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
-                  <Iconify icon="solar:check-circle-bold" width={14} sx={{ color: '#16A34A' }} />
+          <Box sx={{ px: 2, py: 1.5 }}>
+            <Stack spacing={1}>
+              <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+                <Box sx={{ width: 18, height: 18, borderRadius: '50%', bgcolor: '#F0FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
+                  <Iconify icon="solar:check-circle-bold" width={12} sx={{ color: '#16A34A' }} />
                 </Box>
                 <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 500, color: '#0F172A' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 500, color: '#0F172A', fontSize: 12 }}>
                     Kelola data di Google Sheets
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#64748B' }}>
+                  <Typography variant="caption" sx={{ color: '#64748B', display: 'block', fontSize: 11 }}>
                     Catat keuangan di spreadsheet RT sendiri, tersinkron otomatis tiap menit.
                   </Typography>
                 </Box>
               </Box>
-              <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-                <Box sx={{ width: 20, height: 20, borderRadius: '50%', bgcolor: '#F0FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
-                  <Iconify icon="solar:check-circle-bold" width={14} sx={{ color: '#16A34A' }} />
+              <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+                <Box sx={{ width: 18, height: 18, borderRadius: '50%', bgcolor: '#F0FDF4', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
+                  <Iconify icon="solar:check-circle-bold" width={12} sx={{ color: '#16A34A' }} />
                 </Box>
                 <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 500, color: '#0F172A' }}>
+                  <Typography variant="caption" sx={{ fontWeight: 500, color: '#0F172A', fontSize: 12 }}>
                     Halaman transparansi publik
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#64748B' }}>
+                  <Typography variant="caption" sx={{ color: '#64748B', display: 'block', fontSize: 11 }}>
                     Warga dapat melihat saldo, arus kas, daftar program, dan informasi RT.
                   </Typography>
                 </Box>
@@ -272,7 +275,8 @@ export function AdminHomeView() {
               alignItems: 'center',
               justifyContent: 'space-between',
               width: '100%',
-              p: 2.5,
+              px: 2,
+              py: 1.5,
               borderTop: '1px solid',
               borderColor: 'grey.100',
               bgcolor: '#EFF6FF',
@@ -283,14 +287,14 @@ export function AdminHomeView() {
             }}
           >
             <Box sx={{ textAlign: 'left' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#2563EB' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#2563EB', fontSize: 13 }}>
                 Tingkatkan paket
               </Typography>
-              <Typography variant="caption" sx={{ color: '#3B82F6' }}>
+              <Typography variant="caption" sx={{ color: '#3B82F6', fontSize: 11 }}>
                 Lihat pilihan paket dan harganya
               </Typography>
             </Box>
-            <Iconify icon="solar:alt-arrow-right-bold" width={18} sx={{ color: '#2563EB' }} />
+            <Iconify icon="solar:alt-arrow-right-bold" width={16} sx={{ color: '#2563EB' }} />
           </Box>
         </Card>
 

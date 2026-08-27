@@ -227,27 +227,27 @@ export function AdminProfilView() {
   }
 
   return (
-    <Stack spacing={2}>
+    <Stack spacing={1.5}>
       {/* Page Header */}
       <Box>
-        <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F172A', mb: 0.5 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#0F172A', mb: 0.25 }}>
           Profil RT
         </Typography>
-        <Typography variant="body2" sx={{ color: '#64748B' }}>
+        <Typography variant="caption" sx={{ color: '#64748B' }}>
           Kelola identitas dan informasi RT yang ditampilkan kepada warga.
         </Typography>
       </Box>
 
       {/* Informasi RT */}
-      <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
+      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', fontSize: 13 }}>
             Informasi RT
           </Typography>
         </Box>
         <Stack spacing={0}>
-          <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-            <Typography variant="caption" sx={{ color: '#64748B', mb: 0.5, display: 'block', fontWeight: 500 }}>
+          <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+            <Typography variant="caption" sx={{ color: '#64748B', mb: 0.5, display: 'block', fontWeight: 500, fontSize: 11 }}>
               Nama RT
             </Typography>
             <TextField
@@ -256,11 +256,11 @@ export function AdminProfilView() {
               fullWidth
               size="small"
               placeholder="Masukkan nama RT"
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 14 } }}
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 13 } }}
             />
           </Box>
-          <Box sx={{ px: 2, py: 1.5 }}>
-            <Typography variant="caption" sx={{ color: '#64748B', mb: 0.5, display: 'block', fontWeight: 500 }}>
+          <Box sx={{ px: 2, py: 1.25 }}>
+            <Typography variant="caption" sx={{ color: '#64748B', mb: 0.5, display: 'block', fontWeight: 500, fontSize: 11 }}>
               Alamat
             </Typography>
             <TextField
@@ -271,16 +271,16 @@ export function AdminProfilView() {
               multiline
               minRows={2}
               placeholder="Masukkan alamat RT"
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 14 } }}
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 13 } }}
             />
           </Box>
         </Stack>
       </Card>
 
       {/* Foto Latar */}
-      <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
+      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', fontSize: 13 }}>
             Foto Latar
           </Typography>
         </Box>
@@ -293,9 +293,9 @@ export function AdminProfilView() {
                 alt="Banner"
                 sx={{
                   width: '100%',
-                  height: 140,
+                  height: 120,
                   objectFit: 'cover',
-                  borderRadius: 2,
+                  borderRadius: 1.5,
                   border: '1px solid',
                   borderColor: 'grey.200',
                 }}
@@ -305,17 +305,17 @@ export function AdminProfilView() {
                   component="label"
                   variant="outlined"
                   size="small"
-                  startIcon={<Iconify icon="solar:pen-bold" width={14} />}
-                  sx={{ textTransform: 'none', borderRadius: 1.5, borderColor: 'grey.300', color: '#64748B' }}
+                  startIcon={<Iconify icon="solar:pen-bold" width={12} />}
+                  sx={{ textTransform: 'none', borderRadius: 1.5, borderColor: 'grey.300', color: '#64748B', fontSize: 11, py: 0.5 }}
                 >
                   Ganti Foto
                   <input type="file" hidden accept="image/jpeg,image/png" onChange={onPickFile} />
                 </Button>
                 <Button
                   size="small"
-                  startIcon={<Iconify icon="solar:trash-bin-trash-bold" width={14} />}
+                  startIcon={<Iconify icon="solar:trash-bin-trash-bold" width={12} />}
                   onClick={() => { setBannerFile(null); setBannerPreview(null); setForm((s) => ({ ...s, bannerUrl: '' })); }}
-                  sx={{ textTransform: 'none', borderRadius: 1.5, color: '#EF4444' }}
+                  sx={{ textTransform: 'none', borderRadius: 1.5, color: '#EF4444', fontSize: 11, py: 0.5 }}
                 >
                   Hapus
                 </Button>
@@ -327,25 +327,25 @@ export function AdminProfilView() {
                 border: '2px dashed',
                 borderColor: 'grey.200',
                 borderRadius: 2,
-                py: 3,
+                py: 2.5,
                 px: 2,
                 textAlign: 'center',
                 bgcolor: 'grey.50',
               }}
             >
-              <Iconify icon="solar:gallery-wide-bold" width={40} sx={{ color: '#CBD5E1', mb: 1 }} />
-              <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.25 }}>
+              <Iconify icon="solar:gallery-wide-bold" width={36} sx={{ color: '#CBD5E1', mb: 0.75 }} />
+              <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.25, fontSize: 13 }}>
                 Belum ada foto latar
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 1.5 }}>
+              <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 1.5, fontSize: 11 }}>
                 JPG/PNG, maks. 5 MB
               </Typography>
               <Button
                 component="label"
                 variant="contained"
                 size="small"
-                startIcon={<Iconify icon="solar:download-bold" width={14} />}
-                sx={{ textTransform: 'none', borderRadius: 1.5, bgcolor: '#2563EB', '&:hover': { bgcolor: '#1D4ED8' } }}
+                startIcon={<Iconify icon="solar:download-bold" width={12} />}
+                sx={{ textTransform: 'none', borderRadius: 1.5, bgcolor: '#2563EB', fontSize: 11, py: 0.5, '&:hover': { bgcolor: '#1D4ED8' } }}
               >
                 Pilih Foto
                 <input type="file" hidden accept="image/jpeg,image/png" onChange={onPickFile} />
@@ -356,49 +356,49 @@ export function AdminProfilView() {
       </Card>
 
       {/* Google Sheets */}
-      <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
+      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', fontSize: 13 }}>
             Google Sheets
           </Typography>
-          <Typography variant="caption" sx={{ color: '#64748B' }}>
+          <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
             Spreadsheet yang digunakan RT untuk menyimpan dan menyinkronkan data.
           </Typography>
         </Box>
         <Box sx={{ p: 2 }}>
-          <Box sx={{ display: 'flex', gap: 1, mb: 1.5 }}>
+          <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
             <TextField
               value={sheetId}
               InputProps={{
                 readOnly: true,
-                sx: { fontFamily: 'monospace', fontSize: 13 },
+                sx: { fontFamily: 'monospace', fontSize: 12 },
               }}
               fullWidth
               size="small"
               placeholder="Sheet ID"
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5 } }}
             />
             {sheetId && (
               <Button
                 variant="outlined"
                 size="small"
-                startIcon={<Iconify icon="solar:export-bold" width={14} />}
+                startIcon={<Iconify icon="solar:export-bold" width={12} />}
                 onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${sheetId}`, '_blank')}
-                sx={{ textTransform: 'none', borderRadius: 2, borderColor: 'grey.300', color: '#64748B', flexShrink: 0 }}
+                sx={{ textTransform: 'none', borderRadius: 1.5, borderColor: 'grey.300', color: '#64748B', flexShrink: 0, fontSize: 11, py: 0.5 }}
               >
                 Buka
               </Button>
             )}
           </Box>
 
-          <Accordion variant="outlined" sx={{ borderRadius: 2, '&::before': { display: 'none' } }}>
-            <AccordionSummary expandIcon={<Iconify icon="solar:arrow-down-bold" width={18} />}>
-              <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 500 }}>
+          <Accordion variant="outlined" sx={{ borderRadius: 1.5, '&::before': { display: 'none' } }}>
+            <AccordionSummary expandIcon={<Iconify icon="solar:arrow-down-bold" width={16} />}>
+              <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 500, fontSize: 11 }}>
                 Bagaimana cara mendapatkan Sheet ID?
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
-              <Typography variant="caption" sx={{ color: '#64748B', lineHeight: 1.6 }}>
+              <Typography variant="caption" sx={{ color: '#64748B', lineHeight: 1.6, fontSize: 11 }}>
                 Buka Google Sheets → lihat URL: https://docs.google.com/spreadsheets/d/<b>SheetID</b>/edit — salin bagian SheetID. Pastikan sheet sudah di-share ke service account bot sebagai Editor.
               </Typography>
             </AccordionDetails>
@@ -408,10 +408,10 @@ export function AdminProfilView() {
 
       {/* Toast/Error */}
       {error && (
-        <Alert severity="error" sx={{ borderRadius: 2 }}>{error}</Alert>
+        <Alert severity="error" sx={{ borderRadius: 1.5, fontSize: 13 }}>{error}</Alert>
       )}
       {toast && (
-        <Alert severity="success" sx={{ borderRadius: 2 }}>{toast}</Alert>
+        <Alert severity="success" sx={{ borderRadius: 1.5, fontSize: 13 }}>{toast}</Alert>
       )}
 
       {/* Save Button */}
@@ -420,14 +420,15 @@ export function AdminProfilView() {
         fullWidth
         onClick={onSave}
         disabled={saving}
-        startIcon={saving ? <CircularProgress size={16} sx={{ color: 'white' }} /> : <Iconify icon="solar:check-circle-bold" width={18} />}
+        startIcon={saving ? <CircularProgress size={14} sx={{ color: 'white' }} /> : <Iconify icon="solar:check-circle-bold" width={16} />}
         sx={{
           bgcolor: '#2563EB',
           color: 'common.white',
           borderRadius: 2,
-          py: 1.2,
+          py: 1,
           fontWeight: 600,
           textTransform: 'none',
+          fontSize: 13,
           '&:hover': { bgcolor: '#1D4ED8' },
           '&:disabled': { bgcolor: 'grey.200', color: 'grey.400' },
         }}

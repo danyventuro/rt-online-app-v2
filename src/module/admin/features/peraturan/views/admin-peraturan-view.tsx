@@ -75,23 +75,23 @@ export function AdminPeraturanView() {
   const renderContent = () => {
     if (loading) {
       return (
-        <Box sx={{ p: 4, display: 'flex', justifyContent: 'center' }}>
-          <CircularProgress sx={{ color: '#2563EB' }} />
+        <Box sx={{ py: 4, display: 'flex', justifyContent: 'center' }}>
+          <CircularProgress sx={{ color: '#2563EB' }} size={28} />
         </Box>
       );
     }
 
     if (error) {
       return (
-        <Box sx={{ p: 3 }}>
+        <Box sx={{ p: 2 }}>
           <Alert
             severity="error"
             action={
-              <Button size="small" onClick={refresh} sx={{ textTransform: 'none' }}>
+              <Button size="small" onClick={refresh} sx={{ textTransform: 'none', fontSize: 11 }}>
                 Coba lagi
               </Button>
             }
-            sx={{ borderRadius: 2 }}
+            sx={{ borderRadius: 1.5, fontSize: 12 }}
           >
             {error}
           </Alert>
@@ -101,38 +101,41 @@ export function AdminPeraturanView() {
 
     if (items.length === 0) {
       return (
-        <Box sx={{ p: 5, textAlign: 'center' }}>
+        <Box sx={{ py: 4, px: 2, textAlign: 'center' }}>
           <Box
             sx={{
-              width: 72,
-              height: 72,
+              width: 56,
+              height: 56,
               borderRadius: '50%',
               bgcolor: '#EFF6FF',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               mx: 'auto',
-              mb: 2,
+              mb: 1.5,
             }}
           >
-            <Iconify icon="solar:file-text-bold" width={36} sx={{ color: '#2563EB' }} />
+            <Iconify icon="solar:file-text-bold" width={28} sx={{ color: '#2563EB' }} />
           </Box>
-          <Typography variant="h6" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.5 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.25, fontSize: 14 }}>
             Belum ada peraturan
           </Typography>
-          <Typography variant="body2" sx={{ color: '#64748B', mb: 3, maxWidth: 300, mx: 'auto' }}>
+          <Typography variant="caption" sx={{ color: '#64748B', mb: 2, maxWidth: 280, mx: 'auto', display: 'block', fontSize: 12 }}>
             Tambahkan peraturan pertama agar warga dapat melihat tata tertib yang berlaku.
           </Typography>
           <Button
             variant="contained"
-            startIcon={<Iconify icon="solar:add-circle-bold" width={18} />}
+            size="small"
+            startIcon={<Iconify icon="solar:add-circle-bold" width={16} />}
             onClick={() => { setEditing(null); setDialogOpen(true); }}
             sx={{
               bgcolor: '#2563EB',
               color: 'common.white',
-              borderRadius: 2,
+              borderRadius: 1.5,
               textTransform: 'none',
               fontWeight: 600,
+              fontSize: 12,
+              py: 0.75,
               '&:hover': { bgcolor: '#1D4ED8' },
             }}
           >
@@ -148,7 +151,8 @@ export function AdminPeraturanView() {
           <Box
             key={row.id}
             sx={{
-              p: 2.5,
+              px: 2,
+              py: 1.5,
               borderBottom: '1px solid',
               borderColor: 'grey.100',
               '&:last-child': { borderBottom: 'none' },
@@ -156,16 +160,16 @@ export function AdminPeraturanView() {
               transition: 'background-color 0.15s',
             }}
           >
-            <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
+            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
               {row.image_url ? (
                 <Box
                   component="img"
                   src={row.image_url}
                   alt={row.judul}
                   sx={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: 2,
+                    width: 48,
+                    height: 48,
+                    borderRadius: 1.5,
                     objectFit: 'cover',
                     border: '1px solid',
                     borderColor: 'grey.200',
@@ -177,9 +181,9 @@ export function AdminPeraturanView() {
               ) : (
                 <Box
                   sx={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: 2,
+                    width: 48,
+                    height: 48,
+                    borderRadius: 1.5,
                     bgcolor: '#EFF6FF',
                     display: 'flex',
                     alignItems: 'center',
@@ -187,24 +191,24 @@ export function AdminPeraturanView() {
                     flexShrink: 0,
                   }}
                 >
-                  <Iconify icon="solar:file-text-bold" width={24} sx={{ color: '#2563EB' }} />
+                  <Iconify icon="solar:file-text-bold" width={20} sx={{ color: '#2563EB' }} />
                 </Box>
               )}
 
               <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.25 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.25, fontSize: 13 }}>
                   {row.judul}
                 </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
                   {row.kategori && (
                     <Box
                       sx={{
-                        px: 1,
-                        py: 0.25,
-                        borderRadius: 1,
+                        px: 0.75,
+                        py: 0.15,
+                        borderRadius: 0.75,
                         bgcolor: '#EFF6FF',
                         color: '#2563EB',
-                        fontSize: 11,
+                        fontSize: 10,
                         fontWeight: 500,
                       }}
                     >

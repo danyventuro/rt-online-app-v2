@@ -124,8 +124,10 @@ export function AdminLayout({
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
-            gap: '14px',
-            p: 2,
+            gap: '12px',
+            pt: 2,
+            pb: 2,
+            px: 2,
           }}
         >
           <Stack spacing={0}>
