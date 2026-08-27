@@ -33,7 +33,7 @@ export function AdminHomeView() {
 
   const menuItems = [
     {
-      icon: 'solar:bed-bold',
+      icon: 'solar:users-group-rounded-bold',
       title: 'Profil RT',
       description: 'Nama, alamat, dan foto latar RT',
       href: slug ? paths.admin.profil(slug) : '#',
@@ -44,13 +44,6 @@ export function AdminHomeView() {
       description: entry?.waAdmin ? `${entry.waAdmin} — Terhubung` : 'Hubungkan WhatsApp RT via QR atau kode pairing',
       href: slug ? paths.admin.whatsapp(slug) : '#',
       badge: entry?.waAdmin ? 'Terhubung' : null,
-    },
-    {
-      icon: 'solar:wad-of-money-bold',
-      title: 'Paket',
-      description: 'Kelola layanan tambahan dan langganan RT',
-      href: slug ? paths.admin.paket(slug) : '#',
-      badge: 'Free',
     },
     {
       icon: 'solar:file-text-bold',
@@ -289,7 +282,7 @@ export function AdminHomeView() {
               '&:hover': { bgcolor: '#DBEAFE' },
             }}
           >
-            <Box>
+            <Box sx={{ textAlign: 'left' }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#2563EB' }}>
                 Tingkatkan paket
               </Typography>
@@ -297,7 +290,7 @@ export function AdminHomeView() {
                 Lihat pilihan paket dan harganya
               </Typography>
             </Box>
-            <Iconify icon="solar:export-bold" width={18} sx={{ color: '#2563EB' }} />
+            <Iconify icon="solar:alt-arrow-right-bold" width={18} sx={{ color: '#2563EB' }} />
           </Box>
         </Card>
 

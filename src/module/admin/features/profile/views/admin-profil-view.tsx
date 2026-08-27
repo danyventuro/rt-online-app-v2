@@ -227,7 +227,7 @@ export function AdminProfilView() {
   }
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={2}>
       {/* Page Header */}
       <Box>
         <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F172A', mb: 0.5 }}>
@@ -240,14 +240,14 @@ export function AdminProfilView() {
 
       {/* Informasi RT */}
       <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ p: 2.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#0F172A' }}>
+        <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
             Informasi RT
           </Typography>
         </Box>
         <Stack spacing={0}>
-          <Box sx={{ p: 2.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-            <Typography variant="caption" sx={{ color: '#64748B', mb: 1, display: 'block', fontWeight: 500 }}>
+          <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+            <Typography variant="caption" sx={{ color: '#64748B', mb: 0.5, display: 'block', fontWeight: 500 }}>
               Nama RT
             </Typography>
             <TextField
@@ -259,8 +259,8 @@ export function AdminProfilView() {
               sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 14 } }}
             />
           </Box>
-          <Box sx={{ p: 2.5 }}>
-            <Typography variant="caption" sx={{ color: '#64748B', mb: 1, display: 'block', fontWeight: 500 }}>
+          <Box sx={{ px: 2, py: 1.5 }}>
+            <Typography variant="caption" sx={{ color: '#64748B', mb: 0.5, display: 'block', fontWeight: 500 }}>
               Alamat
             </Typography>
             <TextField
@@ -269,7 +269,7 @@ export function AdminProfilView() {
               fullWidth
               size="small"
               multiline
-              minRows={3}
+              minRows={2}
               placeholder="Masukkan alamat RT"
               sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 14 } }}
             />
@@ -279,28 +279,28 @@ export function AdminProfilView() {
 
       {/* Foto Latar */}
       <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ p: 2.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#0F172A' }}>
+        <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
             Foto Latar
           </Typography>
         </Box>
-        <Box sx={{ p: 2.5 }}>
+        <Box sx={{ p: 2 }}>
           {bannerPreview ? (
-            <Box sx={{ mb: 2 }}>
+            <Box>
               <Box
                 component="img"
                 src={bannerPreview}
                 alt="Banner"
                 sx={{
                   width: '100%',
-                  height: 180,
+                  height: 140,
                   objectFit: 'cover',
                   borderRadius: 2,
                   border: '1px solid',
                   borderColor: 'grey.200',
                 }}
               />
-              <Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}>
+              <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
                 <Button
                   component="label"
                   variant="outlined"
@@ -327,17 +327,18 @@ export function AdminProfilView() {
                 border: '2px dashed',
                 borderColor: 'grey.200',
                 borderRadius: 2,
-                p: 4,
+                py: 3,
+                px: 2,
                 textAlign: 'center',
                 bgcolor: 'grey.50',
               }}
             >
-              <Iconify icon="solar:gallery-wide-bold" width={48} sx={{ color: '#CBD5E1', mb: 1.5 }} />
-              <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.5 }}>
+              <Iconify icon="solar:gallery-wide-bold" width={40} sx={{ color: '#CBD5E1', mb: 1 }} />
+              <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.25 }}>
                 Belum ada foto latar
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 2 }}>
-                Gunakan JPG atau PNG, maksimal 5 MB
+              <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 1.5 }}>
+                JPG/PNG, maks. 5 MB
               </Typography>
               <Button
                 component="label"
@@ -356,16 +357,16 @@ export function AdminProfilView() {
 
       {/* Google Sheets */}
       <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ p: 2.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#0F172A' }}>
+        <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
             Google Sheets
           </Typography>
           <Typography variant="caption" sx={{ color: '#64748B' }}>
             Spreadsheet yang digunakan RT untuk menyimpan dan menyinkronkan data.
           </Typography>
         </Box>
-        <Box sx={{ p: 2.5 }}>
-          <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
+        <Box sx={{ p: 2 }}>
+          <Box sx={{ display: 'flex', gap: 1, mb: 1.5 }}>
             <TextField
               value={sheetId}
               InputProps={{
@@ -424,7 +425,7 @@ export function AdminProfilView() {
           bgcolor: '#2563EB',
           color: 'common.white',
           borderRadius: 2,
-          py: 1.5,
+          py: 1.2,
           fontWeight: 600,
           textTransform: 'none',
           '&:hover': { bgcolor: '#1D4ED8' },

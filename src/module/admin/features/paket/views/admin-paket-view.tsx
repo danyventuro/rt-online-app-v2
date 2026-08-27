@@ -55,7 +55,7 @@ export function AdminPaketView() {
   ];
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={2}>
       <Box>
         <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F172A', mb: 0.5 }}>
           Paket
@@ -67,19 +67,19 @@ export function AdminPaketView() {
 
       {/* Current Plan */}
       <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ p: 2.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+        <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#0F172A' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
               Paket Aktif
             </Typography>
             <Box
               sx={{
                 px: 1.5,
-                py: 0.5,
+                py: 0.25,
                 borderRadius: 1,
                 bgcolor: '#EFF6FF',
                 color: '#2563EB',
-                fontSize: 12,
+                fontSize: 11,
                 fontWeight: 600,
               }}
             >
@@ -87,8 +87,8 @@ export function AdminPaketView() {
             </Box>
           </Box>
         </Box>
-        <Box sx={{ p: 2.5 }}>
-          <Typography variant="body2" sx={{ color: '#64748B' }}>
+        <Box sx={{ px: 2, py: 1.5 }}>
+          <Typography variant="body2" sx={{ color: '#64748B', fontSize: 13 }}>
             Belum ada layanan tambahan aktif.
           </Typography>
         </Box>
@@ -96,8 +96,8 @@ export function AdminPaketView() {
 
       {/* Package Selection */}
       <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ p: 2.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#0F172A' }}>
+        <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
             Pilih Layanan
           </Typography>
         </Box>
@@ -109,26 +109,26 @@ export function AdminPaketView() {
                 key={pkg.key}
                 onClick={() => togglePaket(pkg.key)}
                 sx={{
-                  p: 2.5,
+                  p: 2,
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 2,
+                  gap: 1.5,
                   cursor: 'pointer',
                   borderBottom: index < packages.length - 1 ? '1px solid' : 'none',
                   borderColor: isSelected ? '#BFDBFE' : 'grey.100',
                   bgcolor: isSelected ? '#EFF6FF' : 'transparent',
                   border: isSelected ? '1px solid' : 'none',
                   borderRadius: 2,
-                  mx: 1.5,
-                  my: 1,
+                  mx: 1,
+                  my: 0.75,
                   transition: 'all 0.15s',
                   '&:hover': { bgcolor: isSelected ? '#EFF6FF' : 'grey.50' },
                 }}
               >
                 <Box
                   sx={{
-                    width: 48,
-                    height: 48,
+                    width: 44,
+                    height: 44,
                     borderRadius: 2,
                     bgcolor: isSelected ? '#2563EB' : '#EFF6FF',
                     display: 'flex',
@@ -137,23 +137,23 @@ export function AdminPaketView() {
                     flexShrink: 0,
                   }}
                 >
-                  <Iconify icon={pkg.icon as any} width={24} sx={{ color: isSelected ? 'common.white' : '#2563EB' }} />
+                  <Iconify icon={pkg.icon as any} width={22} sx={{ color: isSelected ? 'common.white' : '#2563EB' }} />
                 </Box>
                 <Box sx={{ flexGrow: 1 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', fontSize: 13 }}>
                     {pkg.title}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: '#64748B', display: 'block' }}>
+                  <Typography variant="caption" sx={{ color: '#64748B', display: 'block', fontSize: 11 }}>
                     {pkg.description}
                   </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 600, color: '#2563EB', mt: 0.5 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: '#2563EB', display: 'block', mt: 0.25 }}>
                     {formatRupiah(pkg.price)} / bulan
                   </Typography>
                 </Box>
                 <Box
                   sx={{
-                    width: 24,
-                    height: 24,
+                    width: 22,
+                    height: 22,
                     borderRadius: '50%',
                     border: '2px solid',
                     borderColor: isSelected ? '#2563EB' : 'grey.300',
@@ -164,7 +164,7 @@ export function AdminPaketView() {
                   }}
                 >
                   {isSelected && (
-                    <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: '#2563EB' }} />
+                    <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: '#2563EB' }} />
                   )}
                 </Box>
               </Box>
@@ -175,12 +175,12 @@ export function AdminPaketView() {
 
       {/* Billing Period */}
       <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ p: 2.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#0F172A' }}>
+        <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
             Masa Aktif
           </Typography>
         </Box>
-        <Box sx={{ p: 2.5 }}>
+        <Box sx={{ p: 2 }}>
           <ToggleButtonGroup
             exclusive
             fullWidth
@@ -190,7 +190,7 @@ export function AdminPaketView() {
               '& .MuiToggleButton-root': {
                 flex: 1,
                 flexDirection: 'column',
-                py: 2,
+                py: 1.5,
                 borderRadius: 2,
                 border: '1px solid',
                 borderColor: 'grey.200',
@@ -205,17 +205,17 @@ export function AdminPaketView() {
             }}
           >
             <ToggleButton value="1">
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>1 bulan</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>1 bulan</Typography>
             </ToggleButton>
             <ToggleButton value="6">
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>6 bulan</Typography>
-              <Typography variant="caption" sx={{ color: '#16A34A', fontWeight: 500 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>6 bulan</Typography>
+              <Typography variant="caption" sx={{ color: '#2563EB', fontWeight: 600, fontSize: 10 }}>
                 Hemat 10%
               </Typography>
             </ToggleButton>
             <ToggleButton value="12">
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>12 bulan</Typography>
-              <Typography variant="caption" sx={{ color: '#16A34A', fontWeight: 500 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>12 bulan</Typography>
+              <Typography variant="caption" sx={{ color: '#2563EB', fontWeight: 600, fontSize: 10 }}>
                 Hemat 20%
               </Typography>
             </ToggleButton>
@@ -225,51 +225,51 @@ export function AdminPaketView() {
 
       {/* Payment Summary */}
       <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ p: 2.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#0F172A' }}>
+        <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>
             Rincian Pembayaran
           </Typography>
         </Box>
-        <Box sx={{ p: 2.5 }}>
+        <Box sx={{ p: 2 }}>
           {!hasPaket ? (
-            <Typography variant="body2" sx={{ color: '#64748B', textAlign: 'center', py: 2 }}>
+            <Typography variant="body2" sx={{ color: '#64748B', textAlign: 'center', py: 1.5, fontSize: 13 }}>
               Pilih minimal satu layanan untuk melihat rincian pembayaran.
             </Typography>
           ) : (
-            <Stack spacing={1.5}>
+            <Stack spacing={1}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" sx={{ color: '#64748B' }}>Layanan</Typography>
-                <Typography variant="body2" sx={{ color: '#0F172A', fontWeight: 500 }}>
+                <Typography variant="body2" sx={{ color: '#64748B', fontSize: 13 }}>Layanan</Typography>
+                <Typography variant="body2" sx={{ color: '#0F172A', fontWeight: 500, fontSize: 13 }}>
                   {paket.map((p) => p === 'auto_payment' ? 'Auto Payment' : 'Chatbot WA').join(', ')}
                 </Typography>
               </Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" sx={{ color: '#64748B' }}>Periode</Typography>
-                <Typography variant="body2" sx={{ color: '#0F172A', fontWeight: 500 }}>
+                <Typography variant="body2" sx={{ color: '#64748B', fontSize: 13 }}>Periode</Typography>
+                <Typography variant="body2" sx={{ color: '#0F172A', fontWeight: 500, fontSize: 13 }}>
                   {durasi} bulan
                 </Typography>
               </Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" sx={{ color: '#64748B' }}>Subtotal</Typography>
-                <Typography variant="body2" sx={{ color: '#0F172A', fontWeight: 500 }}>
+                <Typography variant="body2" sx={{ color: '#64748B', fontSize: 13 }}>Subtotal</Typography>
+                <Typography variant="body2" sx={{ color: '#0F172A', fontWeight: 500, fontSize: 13 }}>
                   {formatRupiah(total + diskon)}
                 </Typography>
               </Box>
               {diskon > 0 && (
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="body2" sx={{ color: '#16A34A' }}>
+                  <Typography variant="body2" sx={{ color: '#2563EB', fontSize: 13 }}>
                     Diskon {DURASI[durasi].diskon * 100}%
                   </Typography>
-                  <Typography variant="body2" sx={{ color: '#16A34A', fontWeight: 500 }}>
+                  <Typography variant="body2" sx={{ color: '#2563EB', fontWeight: 500, fontSize: 13 }}>
                     -{formatRupiah(diskon)}
                   </Typography>
                 </Box>
               )}
-              <Box sx={{ borderTop: '1px solid', borderColor: 'grey.100', pt: 1.5, display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A' }}>Total</Typography>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F172A' }}>{formatRupiah(total)}</Typography>
+              <Box sx={{ borderTop: '1px solid', borderColor: 'grey.100', pt: 1, display: 'flex', justifyContent: 'space-between' }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', fontSize: 13 }}>Total</Typography>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#0F172A', fontSize: 13 }}>{formatRupiah(total)}</Typography>
               </Box>
-              <Typography variant="caption" sx={{ color: '#64748B' }}>
+              <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
                 Harga di atas perkiraan. Total akhir dan cara pembayaran dikonfirmasi tim RT sebelum paket diaktifkan.
               </Typography>
             </Stack>
@@ -283,12 +283,12 @@ export function AdminPaketView() {
         fullWidth
         disabled={!hasPaket}
         onClick={onLanjutkan}
-        startIcon={!hasPaket ? undefined : <Iconify icon="solar:export-bold" width={18} />}
+        startIcon={!hasPaket ? undefined : <Iconify icon="solar:alt-arrow-right-bold" width={18} />}
         sx={{
           bgcolor: hasPaket ? '#2563EB' : 'grey.200',
           color: hasPaket ? 'common.white' : 'grey.400',
           borderRadius: 2,
-          py: 1.5,
+          py: 1.2,
           fontWeight: 600,
           textTransform: 'none',
           '&:hover': { bgcolor: hasPaket ? '#1D4ED8' : 'grey.200' },
