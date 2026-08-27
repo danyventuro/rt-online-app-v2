@@ -1,20 +1,20 @@
 import type { Peraturan } from '../api';
 
-import { useParams } from 'react-router';
+import { useParams, useNavigate } from 'react-router';
 import { useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
-import Table from '@mui/material/Table';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import TableRow from '@mui/material/TableRow';
-import TableBody from '@mui/material/TableBody';
-import TableCell from '@mui/material/TableCell';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
+import CircularProgress from '@mui/material/CircularProgress';
 
-import { TableSkeleton, TableHeadCustom } from 'src/shared/ui/table';
+import { paths } from 'src/routes/paths';
+
+import { Iconify } from 'src/shared/ui/iconify';
 
 import * as api from '../api';
 import { useAdminAuth } from '../../auth/hooks/use-admin-auth';
@@ -22,7 +22,9 @@ import { PeraturanDialog } from '../components/peraturan-dialog';
 
 export function AdminPeraturanView() {
   const { slug } = useParams() as { slug?: string };
+  const navigate = useNavigate();
   const { entry } = useAdminAuth(slug);
+  const sheetId = entry?.sheetId ?? null;
   const rtId = entry?.id ?? null;
   const [items, setItems] = useState<Peraturan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,14 +36,14 @@ export function AdminPeraturanView() {
     setLoading(true);
     setError(null);
     try {
-      const data = await api.listPeraturan(rtId);
+      const data = await api.listPeraturan(sheetId);
       setItems(data);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [rtId]);
+  }, [sheetId]);
 
   useEffect(() => {
     void refresh();
@@ -74,80 +76,232 @@ export function AdminPeraturanView() {
     }
   };
 
+  const renderContent = () => {
+    if (loading) {
+      return (
+        <Box sx={{ py: 4, display: 'flex', justifyContent: 'center' }}>
+          <CircularProgress sx={{ color: '#2563EB' }} size={28} />
+        </Box>
+      );
+    }
+
+    if (error) {
+      return (
+        <Box sx={{ p: 2 }}>
+          <Alert
+            severity="error"
+            action={
+              <Button size="small" onClick={refresh} sx={{ textTransform: 'none', fontSize: 11 }}>
+                Coba lagi
+              </Button>
+            }
+            sx={{ borderRadius: 1.5, fontSize: 12 }}
+          >
+            {error}
+          </Alert>
+        </Box>
+      );
+    }
+
+    if (items.length === 0) {
+      return (
+        <Box sx={{ py: 4, px: 2, textAlign: 'center' }}>
+          <Box
+            sx={{
+              width: 56,
+              height: 56,
+              borderRadius: '50%',
+              bgcolor: '#EFF6FF',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              mx: 'auto',
+              mb: 1.5,
+            }}
+          >
+            <Iconify icon="solar:file-text-bold" width={28} sx={{ color: '#2563EB' }} />
+          </Box>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.25, fontSize: 14 }}>
+            Belum ada peraturan
+          </Typography>
+          <Typography variant="caption" sx={{ color: '#64748B', mb: 2, maxWidth: 280, mx: 'auto', display: 'block', fontSize: 12 }}>
+            Tambahkan peraturan pertama agar warga dapat melihat tata tertib yang berlaku.
+          </Typography>
+          <Button
+            variant="contained"
+            size="small"
+            startIcon={<Iconify icon="solar:add-circle-bold" width={16} />}
+            onClick={() => { setEditing(null); setDialogOpen(true); }}
+            sx={{
+              bgcolor: '#2563EB',
+              color: 'common.white',
+              borderRadius: 1.5,
+              textTransform: 'none',
+              fontWeight: 600,
+              fontSize: 12,
+              py: 0.75,
+              '&:hover': { bgcolor: '#1D4ED8' },
+            }}
+          >
+            Tambah Peraturan
+          </Button>
+        </Box>
+      );
+    }
+
+    return (
+      <Stack spacing={0}>
+        {items.map((row) => {
+          const isPdf = row.file_url?.toLowerCase().endsWith('.pdf');
+          return (
+            <Box
+              key={row.id}
+              onClick={() => navigate(slug ? paths.admin.peraturanDetail(slug, String(row.id)) : '#')}
+              sx={{
+                px: 2,
+                py: 1.5,
+                borderBottom: '1px solid',
+                borderColor: 'grey.100',
+                '&:last-child': { borderBottom: 'none' },
+                '&:hover': { bgcolor: 'grey.50' },
+                cursor: 'pointer',
+                transition: 'background-color 0.15s',
+              }}
+            >
+            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
+              {row.image_url ? (
+                <Box
+                  component="img"
+                  src={row.image_url}
+                  alt={row.judul}
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 1.5,
+                    objectFit: 'cover',
+                    border: '1px solid',
+                    borderColor: 'grey.200',
+                    flexShrink: 0,
+                    cursor: 'pointer',
+                  }}
+                  onClick={() => window.open(row.image_url, '_blank')}
+                />
+              ) : (
+                <Box
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 1.5,
+                    bgcolor: '#EFF6FF',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Iconify icon="solar:file-text-bold" width={20} sx={{ color: '#2563EB' }} />
+                </Box>
+              )}
+
+              <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.25, fontSize: 13 }}>
+                  {row.judul}
+                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
+                  {row.kategori && (
+                    <Box
+                      sx={{
+                        px: 0.75,
+                        py: 0.15,
+                        borderRadius: 0.75,
+                        bgcolor: '#EFF6FF',
+                        color: '#2563EB',
+                        fontSize: 10,
+                        fontWeight: 500,
+                      }}
+                    >
+                      {row.kategori}
+                    </Box>
+                  )}
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                  {isPdf && (
+                    <Box sx={{ px: 0.75, py: 0.15, borderRadius: 0.75, bgcolor: '#FEF2F2', color: '#EF4444', fontSize: 10, fontWeight: 500 }}>
+                      PDF
+                    </Box>
+                  )}
+                  {row.file_url && (
+                    <Button
+                      size="small"
+                      startIcon={<Iconify icon="solar:export-bold" width={12} />}
+                      onClick={(e) => { e.stopPropagation(); window.open(row.file_url, '_blank'); }}
+                      sx={{ textTransform: 'none', color: '#64748B', fontSize: 12, minWidth: 0, p: 0 }}
+                    >
+                      {isPdf ? 'Buka' : 'File'}
+                    </Button>
+                  )}
+                  <Typography variant="caption" sx={{ color: '#94A3B8' }}>
+                    {new Date(row.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </Typography>
+                </Box>
+              </Box>
+
+              <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+                <IconButton
+                  size="small"
+                  onClick={() => { setEditing(row); setDialogOpen(true); }}
+                  sx={{ color: '#64748B', '&:hover': { bgcolor: '#EFF6FF', color: '#2563EB' } }}
+                >
+                  <Iconify icon="solar:pen-bold" width={16} />
+                </IconButton>
+                <IconButton
+                  size="small"
+                  onClick={() => handleDelete(row.id)}
+                  sx={{ color: '#94A3B8', '&:hover': { bgcolor: '#FEF2F2', color: '#EF4444' } }}
+                >
+                  <Iconify icon="solar:trash-bin-trash-bold" width={16} />
+                </IconButton>
+              </Box>
+            </Box>
+          </Box>
+          );
+        })}
+      </Stack>
+    );
+  };
+
   return (
-    <Stack spacing={2}>
+    <Stack spacing={3}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="h6">Peraturan Warga</Typography>
-        <Button variant="contained" onClick={() => { setEditing(null); setDialogOpen(true); }}>
-          Tambah
-        </Button>
+        <Box>
+          <Typography variant="h5" sx={{ fontWeight: 700, color: '#0F172A', mb: 0.5 }}>
+            Peraturan Warga
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#64748B' }}>
+            Kelola peraturan dan tata tertib yang berlaku untuk warga.
+          </Typography>
+        </Box>
+        {items.length > 0 && (
+          <Button
+            variant="contained"
+            startIcon={<Iconify icon="solar:add-circle-bold" width={18} />}
+            onClick={() => { setEditing(null); setDialogOpen(true); }}
+            sx={{
+              bgcolor: '#2563EB',
+              color: 'common.white',
+              borderRadius: 2,
+              textTransform: 'none',
+              fontWeight: 600,
+              '&:hover': { bgcolor: '#1D4ED8' },
+            }}
+          >
+            Tambah
+          </Button>
+        )}
       </Box>
 
-      <Card>
-        {loading ? (
-          <Table>
-            <TableHeadCustom headCells={[{ id: 'judul', label: 'Judul' }, { id: 'kategori', label: 'Kategori' }, { id: 'file', label: 'File' }, { id: 'gambar', label: 'Gambar' }, { id: 'aksi', label: '', width: 120 }]} />
-            <TableBody>
-              <TableSkeleton rowCount={5} cellCount={5} />
-            </TableBody>
-          </Table>
-        ) : error ? (
-          <Box sx={{ p: 3, textAlign: 'center' }}>
-            <Typography color="error">{error}</Typography>
-            <Button onClick={refresh} sx={{ mt: 1 }}>
-              Coba lagi
-            </Button>
-          </Box>
-        ) : items.length === 0 ? (
-          <Box sx={{ p: 3, textAlign: 'center' }}>
-            <Typography color="text.secondary">Belum ada peraturan</Typography>
-          </Box>
-        ) : (
-          <Table>
-            <TableHeadCustom headCells={[{ id: 'judul', label: 'Judul' }, { id: 'kategori', label: 'Kategori' }, { id: 'file', label: 'File' }, { id: 'gambar', label: 'Gambar' }, { id: 'aksi', label: '', width: 120 }]} />
-            <TableBody>
-              {items.map((row) => (
-                <TableRow key={row.id} hover>
-                  <TableCell>{row.judul}</TableCell>
-                  <TableCell>{row.kategori || '-'}</TableCell>
-                  <TableCell>
-                    {row.file_url ? (
-                      <Button size="small" onClick={() => window.open(row.file_url, '_blank')}>
-                        Buka PDF
-                      </Button>
-                    ) : (
-                      '-'
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {row.image_url ? (
-                      <Box
-                        component="img"
-                        src={row.image_url}
-                        alt="Preview"
-                        sx={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 1, border: '1px solid', borderColor: 'divider' }}
-                        onClick={() => window.open(row.image_url, '_blank')}
-                        style={{ cursor: 'pointer' }}
-                      />
-                    ) : (
-                      '-'
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Stack direction="row" spacing={1}>
-                      <Button size="small" onClick={() => { setEditing(row); setDialogOpen(true); }}>
-                        Edit
-                      </Button>
-                      <IconButton size="small" color="error" onClick={() => handleDelete(row.id)} aria-label={`Hapus ${row.judul}`}>
-                        🗑️
-                      </IconButton>
-                    </Stack>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+      <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+        {renderContent()}
       </Card>
 
       <PeraturanDialog

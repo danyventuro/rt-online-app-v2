@@ -4,16 +4,19 @@ import { useParams, useNavigate } from 'react-router';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Accordion from '@mui/material/Accordion';
 import Typography from '@mui/material/Typography';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import { paths } from 'src/routes/paths';
 
 import { CONFIG } from 'src/shared/config';
+import { Iconify } from 'src/shared/ui/iconify';
 
 import { useAdminAuth, getAdminToken } from '../../auth/hooks/use-admin-auth';
 
@@ -27,11 +30,10 @@ type RtProfile = {
   waAdmin: string;
 };
 
-
 export function AdminProfilView() {
   const { slug } = useParams() as { slug?: string };
   const navigate = useNavigate();
-  const { entry, isLoggedIn, setEntry, logout } = useAdminAuth(slug);
+  const { entry, isLoggedIn, setEntry } = useAdminAuth(slug);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,9 +102,7 @@ export function AdminProfilView() {
       }
     };
     void fetchProfile();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [isLoggedIn, slug]);
 
   const onPickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -124,9 +124,7 @@ export function AdminProfilView() {
 
   const uploadBannerIfNeeded = async (): Promise<string | null> => {
     if (!bannerFile) return form.bannerUrl || null;
-    if (!CONFIG.reportServerUrl || CONFIG.useLocalData) {
-      return bannerPreview;
-    }
+    if (!CONFIG.reportServerUrl || CONFIG.useLocalData) return bannerPreview;
     const base = CONFIG.reportServerUrl.replace(/\/$/, '');
     const fd = new FormData();
     fd.append('file', bannerFile);
@@ -139,15 +137,12 @@ export function AdminProfilView() {
     if (!res.ok) throw new Error(json?.message || `Upload gagal ${res.status}`);
     const fileId = json?.data?.id;
     if (fileId) return `${base}/api/files/${fileId}`;
-    const fileUrl = json?.fileUrl || json?.url;
-    if (fileUrl) return fileUrl;
-    throw new Error('Upload tidak mengembalikan URL');
+    return json?.fileUrl || json?.url || '';
   };
 
   const onSave = async () => {
     setError(null);
     setToast(null);
-    // diff
     const diff: Record<string, string> = {};
     const namaTrim = form.nama.trim();
     const alamatTrim = form.alamat.trim();
@@ -169,7 +164,6 @@ export function AdminProfilView() {
     setSaving(true);
     try {
       if (!CONFIG.reportServerUrl || CONFIG.useLocalData) {
-        // demo: update local entry
         const newEntry = {
           id: entry?.id ?? 1,
           nama: (diff.nama as string) ?? awal.nama,
@@ -191,11 +185,7 @@ export function AdminProfilView() {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = `Bearer ${token}`;
       const url = `${base}/api/rt-profile${rtId ? `?id=${rtId}` : ''}`;
-      const res = await fetch(url, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify(diff),
-      });
+      const res = await fetch(url, { method: 'PUT', headers, body: JSON.stringify(diff) });
       const json = (await res.json().catch(() => null)) as { data?: RtProfile; message?: string } | null;
       if (!res.ok) throw new Error(json?.message || `Gagal simpan ${res.status}`);
       const data = json?.data;
@@ -204,16 +194,12 @@ export function AdminProfilView() {
         setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '' });
         setBannerFile(null);
         setEntry({
-          id: data.id,
-          nama: data.nama || '',
-          alamat: data.alamat || '',
-          bannerUrl: data.bannerUrl || '',
-          waAdmin: data.waAdmin || '',
-          slug: data.slug || slug || '',
-          sheetId: data.sheetId || null,
+          id: data.id, nama: data.nama || '', alamat: data.alamat || '',
+          bannerUrl: data.bannerUrl || '', waAdmin: data.waAdmin || '',
+          slug: data.slug || slug || '', sheetId: data.sheetId || null,
         });
       }
-      setToast('Perubahan disimpan');
+      setToast('Profil berhasil diperbarui');
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -223,125 +209,230 @@ export function AdminProfilView() {
 
   if (!isLoggedIn) {
     return (
-      <Stack spacing={2} sx={{ py: 6, textAlign: 'center' }}>
-        <Typography>Belum login pengurus.</Typography>
-        <Button sx={{ mt: 2 }} variant="contained" onClick={() => { logout(); navigate(slug ? paths.admin.login(slug) : paths.share.root); }}>
+      <Card sx={{ p: 4, textAlign: 'center', borderRadius: 3, border: '1px solid', borderColor: 'grey.200' }}>
+        <Typography sx={{ color: '#64748B', mb: 2 }}>Belum login pengurus.</Typography>
+        <Button variant="contained" onClick={() => navigate(slug ? paths.admin.login(slug) : paths.share.root)} sx={{ textTransform: 'none' }}>
           Masuk
         </Button>
-      </Stack>
+      </Card>
     );
   }
 
   if (loading) {
     return (
-      <Stack spacing={2} sx={{ py: 4, textAlign: 'center' }}>
-        <Typography>Memuat profil...</Typography>
-      </Stack>
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+        <CircularProgress sx={{ color: '#2563EB' }} />
+      </Box>
     );
   }
 
   return (
-    <Stack spacing={2}>
-      <Card sx={{ p: 2 }}>
-        <Typography variant="overline" color="text.secondary">
-          Ubah Data RT
+    <Stack spacing={1.5}>
+      {/* Page Header */}
+      <Box>
+        <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#0F172A', mb: 0.25 }}>
+          Profil RT
         </Typography>
-        <Stack spacing={2} sx={{ mt: 1 }}>
-          <TextField
-            label="Nama RT"
-            value={form.nama}
-            onChange={(e) => setForm((s) => ({ ...s, nama: e.target.value }))}
-            fullWidth
-            size="small"
-          />
-          <TextField
-            label="Alamat"
-            value={form.alamat}
-            onChange={(e) => setForm((s) => ({ ...s, alamat: e.target.value }))}
-            fullWidth
-            size="small"
-            multiline
-            minRows={2}
-          />
+        <Typography variant="caption" sx={{ color: '#64748B' }}>
+          Kelola identitas dan informasi RT yang ditampilkan kepada warga.
+        </Typography>
+      </Box>
 
-          <Box>
-            <Typography variant="caption" color="text.secondary">
-              Foto Latar (Banner)
+      {/* Informasi RT */}
+      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', fontSize: 13 }}>
+            Informasi RT
+          </Typography>
+        </Box>
+        <Stack spacing={0}>
+          <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+            <Typography variant="caption" sx={{ color: '#64748B', mb: 0.5, display: 'block', fontWeight: 500, fontSize: 11 }}>
+              Nama RT
             </Typography>
-            <Box
-              sx={{
-                mt: 1,
-                height: 140,
-                borderRadius: 2,
-                bgcolor: 'background.neutral',
-                border: '1px dashed',
-                borderColor: 'divider',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'hidden',
-                position: 'relative',
-              }}
-            >
-              {bannerPreview ? (
-                <Box component="img" src={bannerPreview} alt="Banner" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              ) : (
-                <Typography variant="caption" color="text.secondary">
-                  Belum ada foto latar
-                </Typography>
-              )}
-            </Box>
-            <Button component="label" variant="outlined" fullWidth sx={{ mt: 1 }} size="small">
-              Ganti Foto
-              <input type="file" hidden accept="image/jpeg,image/png" onChange={onPickFile} />
-            </Button>
-            <Typography variant="caption" color="text.secondary">
-              Format JPG/PNG, maksimal 5 MB.
-            </Typography>
+            <TextField
+              value={form.nama}
+              onChange={(e) => setForm((s) => ({ ...s, nama: e.target.value }))}
+              fullWidth
+              size="small"
+              placeholder="Masukkan nama RT"
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 13 } }}
+            />
           </Box>
+          <Box sx={{ px: 2, py: 1.25 }}>
+            <Typography variant="caption" sx={{ color: '#64748B', mb: 0.5, display: 'block', fontWeight: 500, fontSize: 11 }}>
+              Alamat
+            </Typography>
+            <TextField
+              value={form.alamat}
+              onChange={(e) => setForm((s) => ({ ...s, alamat: e.target.value }))}
+              fullWidth
+              size="small"
+              multiline
+              minRows={2}
+              placeholder="Masukkan alamat RT"
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 13 } }}
+            />
+          </Box>
+        </Stack>
+      </Card>
 
-          <TextField
-            label="Sheet ID"
-            value={sheetId}
-            InputProps={{
-              readOnly: true,
-              endAdornment: sheetId ? (
+      {/* Foto Latar */}
+      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', fontSize: 13 }}>
+            Foto Latar
+          </Typography>
+        </Box>
+        <Box sx={{ p: 2 }}>
+          {bannerPreview ? (
+            <Box>
+              <Box
+                component="img"
+                src={bannerPreview}
+                alt="Banner"
+                sx={{
+                  width: '100%',
+                  height: 120,
+                  objectFit: 'cover',
+                  borderRadius: 1.5,
+                  border: '1px solid',
+                  borderColor: 'grey.200',
+                }}
+              />
+              <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
+                <Button
+                  component="label"
+                  variant="outlined"
+                  size="small"
+                  startIcon={<Iconify icon="solar:pen-bold" width={12} />}
+                  sx={{ textTransform: 'none', borderRadius: 1.5, borderColor: 'grey.300', color: '#64748B', fontSize: 11, py: 0.5 }}
+                >
+                  Ganti Foto
+                  <input type="file" hidden accept="image/jpeg,image/png" onChange={onPickFile} />
+                </Button>
                 <Button
                   size="small"
-                  onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${sheetId}`, '_blank')}
+                  startIcon={<Iconify icon="solar:trash-bin-trash-bold" width={12} />}
+                  onClick={() => { setBannerFile(null); setBannerPreview(null); setForm((s) => ({ ...s, bannerUrl: '' })); }}
+                  sx={{ textTransform: 'none', borderRadius: 1.5, color: '#EF4444', fontSize: 11, py: 0.5 }}
                 >
-                  Buka
+                  Hapus
                 </Button>
-              ) : null,
-            }}
-            fullWidth
-            size="small"
-          />
-          <Accordion variant="outlined">
-            <AccordionSummary expandIcon={<span>⌄</span>}>
-              <Typography variant="caption">Cara dapatkan Sheet ID</Typography>
+              </Box>
+            </Box>
+          ) : (
+            <Box
+              sx={{
+                border: '2px dashed',
+                borderColor: 'grey.200',
+                borderRadius: 2,
+                py: 2.5,
+                px: 2,
+                textAlign: 'center',
+                bgcolor: 'grey.50',
+              }}
+            >
+              <Iconify icon="solar:gallery-wide-bold" width={36} sx={{ color: '#CBD5E1', mb: 0.75 }} />
+              <Typography variant="body2" sx={{ fontWeight: 600, color: '#0F172A', mb: 0.25, fontSize: 13 }}>
+                Belum ada foto latar
+              </Typography>
+              <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mb: 1.5, fontSize: 11 }}>
+                JPG/PNG, maks. 5 MB
+              </Typography>
+              <Button
+                component="label"
+                variant="contained"
+                size="small"
+                startIcon={<Iconify icon="solar:download-bold" width={12} />}
+                sx={{ textTransform: 'none', borderRadius: 1.5, bgcolor: '#2563EB', fontSize: 11, py: 0.5, '&:hover': { bgcolor: '#1D4ED8' } }}
+              >
+                Pilih Foto
+                <input type="file" hidden accept="image/jpeg,image/png" onChange={onPickFile} />
+              </Button>
+            </Box>
+          )}
+        </Box>
+      </Card>
+
+      {/* Google Sheets */}
+      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'grey.200', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'grey.100' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0F172A', fontSize: 13 }}>
+            Google Sheets
+          </Typography>
+          <Typography variant="caption" sx={{ color: '#64748B', fontSize: 11 }}>
+            Spreadsheet yang digunakan RT untuk menyimpan dan menyinkronkan data.
+          </Typography>
+        </Box>
+        <Box sx={{ p: 2 }}>
+          <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
+            <TextField
+              value={sheetId}
+              InputProps={{
+                readOnly: true,
+                sx: { fontFamily: 'monospace', fontSize: 12 },
+              }}
+              fullWidth
+              size="small"
+              placeholder="Sheet ID"
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5 } }}
+            />
+            {sheetId && (
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<Iconify icon="solar:export-bold" width={12} />}
+                onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${sheetId}`, '_blank')}
+                sx={{ textTransform: 'none', borderRadius: 1.5, borderColor: 'grey.300', color: '#64748B', flexShrink: 0, fontSize: 11, py: 0.5 }}
+              >
+                Buka
+              </Button>
+            )}
+          </Box>
+
+          <Accordion variant="outlined" sx={{ borderRadius: 1.5, '&::before': { display: 'none' } }}>
+            <AccordionSummary expandIcon={<Iconify icon="solar:arrow-down-bold" width={16} />}>
+              <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 500, fontSize: 11 }}>
+                Bagaimana cara mendapatkan Sheet ID?
+              </Typography>
             </AccordionSummary>
             <AccordionDetails>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" sx={{ color: '#64748B', lineHeight: 1.6, fontSize: 11 }}>
                 Buka Google Sheets → lihat URL: https://docs.google.com/spreadsheets/d/<b>SheetID</b>/edit — salin bagian SheetID. Pastikan sheet sudah di-share ke service account bot sebagai Editor.
               </Typography>
             </AccordionDetails>
           </Accordion>
-        </Stack>
+        </Box>
       </Card>
 
-      {error ? (
-        <Typography variant="body2" color="error">
-          {error}
-        </Typography>
-      ) : null}
-      {toast ? (
-        <Typography variant="body2" color="success.main">
-          {toast}
-        </Typography>
-      ) : null}
+      {/* Toast/Error */}
+      {error && (
+        <Alert severity="error" sx={{ borderRadius: 1.5, fontSize: 13 }}>{error}</Alert>
+      )}
+      {toast && (
+        <Alert severity="success" sx={{ borderRadius: 1.5, fontSize: 13 }}>{toast}</Alert>
+      )}
 
-      <Button variant="contained" fullWidth onClick={onSave} disabled={saving} sx={{ bgcolor: 'primary.main' }}>
+      {/* Save Button */}
+      <Button
+        variant="contained"
+        fullWidth
+        onClick={onSave}
+        disabled={saving}
+        startIcon={saving ? <CircularProgress size={14} sx={{ color: 'white' }} /> : <Iconify icon="solar:check-circle-bold" width={16} />}
+        sx={{
+          bgcolor: '#2563EB',
+          color: 'common.white',
+          borderRadius: 2,
+          py: 1,
+          fontWeight: 600,
+          textTransform: 'none',
+          fontSize: 13,
+          '&:hover': { bgcolor: '#1D4ED8' },
+          '&:disabled': { bgcolor: 'grey.200', color: 'grey.400' },
+        }}
+      >
         {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
       </Button>
     </Stack>

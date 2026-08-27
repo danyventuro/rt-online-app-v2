@@ -31,10 +31,11 @@ function ensureBase(): string {
   return base;
 }
 
-export async function listPeraturan(rtId?: number | null): Promise<Peraturan[]> {
+export async function listPeraturan(sheetId?: string | null): Promise<Peraturan[]> {
   const base = baseUrl();
   if (!base || CONFIG.useLocalData) return [];
-  const url = `${base}/api/peraturan${rtId ? `?rtId=${rtId}` : ''}`;
+  // Backend GET hanya terima share_token/sheetId untuk scope data ke RT yang tepat.
+  const url = `${base}/api/peraturan${sheetId ? `?sheetId=${sheetId}` : ''}`;
   const res = await fetch(url);
   const json = (await res.json().catch(() => null)) as { data?: Peraturan[] } | null;
   if (!res.ok) throw new Error(json ? (json as { message?: string }).message || 'Gagal memuat peraturan' : `Gagal ${res.status}`);

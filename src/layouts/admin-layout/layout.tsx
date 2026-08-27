@@ -1,20 +1,14 @@
 import type { ReactNode } from 'react';
-import type { Breakpoint } from '@mui/material/styles';
 
-import { useParams, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
-import Button from '@mui/material/Button';
 import Tooltip from '@mui/material/Tooltip';
-import Container from '@mui/material/Container';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 
-import { paths } from 'src/routes/paths';
-
-import { CONFIG } from 'src/shared/config';
-import { useAdminAuth } from 'src/module/admin/features/auth/hooks/use-admin-auth';
+import { Iconify } from 'src/shared/ui/iconify';
 
 export type AdminLayoutProps = {
   children: ReactNode;
@@ -22,7 +16,6 @@ export type AdminLayoutProps = {
   subtitle?: string;
   showBackButton?: boolean;
   backTo?: string;
-  layoutQuery?: Breakpoint;
 };
 
 export function AdminLayout({
@@ -31,11 +24,8 @@ export function AdminLayout({
   subtitle,
   showBackButton = false,
   backTo,
-  layoutQuery = 'md',
 }: AdminLayoutProps) {
-  const { slug } = useParams() as { slug?: string };
   const navigate = useNavigate();
-  const { logout } = useAdminAuth(slug);
 
   const handleBack = () => {
     if (backTo) {
@@ -45,76 +35,106 @@ export function AdminLayout({
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate(slug ? paths.share.bySlug.beranda(slug) : paths.share.root);
-  };
-
   return (
     <Box
       sx={{
         minHeight: '100dvh',
-        display: 'flex',
-        flexDirection: 'column',
-        bgcolor: 'primary.main',
-        position: 'relative',
-        overflow: 'hidden',
-        '&::before': {
-          content: '""',
-          position: 'absolute',
-          inset: 0,
-          backgroundImage: `url(${CONFIG.assetsDir}/assets/background/header-background.png)`,
-          backgroundRepeat: 'no-repeat',
-          backgroundSize: 'cover',
-          backgroundPosition: 'right bottom',
-          transform: 'scaleX(-1)',
-          opacity: 0.15,
-          pointerEvents: 'none',
-        },
+        bgcolor: '#F1F5F9',
       }}
     >
-      <Container maxWidth="sm" sx={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <Stack spacing={0} sx={{ flex: 1, display: 'flex', flexDirection: 'column', py: { xs: 2, md: 4 } }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+      <Box
+        sx={{
+          width: '100%',
+          maxWidth: 460,
+          minHeight: '100dvh',
+          mx: 'auto',
+          bgcolor: '#F8FAFC',
+          boxShadow: {
+            xs: 'none',
+            sm: '-6px 0 18px rgba(15,23,42,0.035), 6px 0 18px rgba(15,23,42,0.035)',
+          },
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        {/* Header */}
+        <Box
+          component="header"
+          sx={{
+            position: 'sticky',
+            top: 0,
+            zIndex: 20,
+            width: '100%',
+            minHeight: 56,
+            bgcolor: '#2563EB',
+            boxShadow: '0 1px 3px rgba(15,23,42,0.08)',
+          }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              height: 56,
+              px: 2,
+            }}
+          >
             {showBackButton && (
               <Tooltip title="Kembali">
                 <IconButton
                   onClick={handleBack}
+                  aria-label="Kembali"
                   sx={{
                     color: 'common.white',
-                    bgcolor: 'rgba(255,255,255,0.12)',
-                    minWidth: 40,
-                    width: 40,
-                    height: 40,
-                    borderRadius: '50%',
+                    width: 44,
+                    height: 44,
+                    borderRadius: 2,
+                    mr: 1,
+                    flexShrink: 0,
+                    '&:hover': { bgcolor: 'rgba(255,255,255,0.12)' },
+                    '&:active': { bgcolor: 'rgba(255,255,255,0.18)' },
                   }}
                 >
-                  ←
+                  <Iconify icon="solar:alt-arrow-left-bold" width={22} />
                 </IconButton>
               </Tooltip>
             )}
+
             <Box sx={{ flexGrow: 1, textAlign: 'center' }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: 'common.white' }}>
+              <Typography
+                variant="subtitle1"
+                sx={{
+                  fontWeight: 700,
+                  color: 'common.white',
+                  fontSize: 16,
+                  lineHeight: 1.3,
+                }}
+              >
                 {title}
               </Typography>
-              {subtitle && (
-                <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.8)' }}>
-                  {subtitle}
-                </Typography>
-              )}
             </Box>
-            <Box sx={{ width: 64 }} />
+
+            <Box sx={{ width: showBackButton ? 44 : 44, flexShrink: 0 }} />
           </Box>
-
-          {children}
-        </Stack>
-
-        <Box sx={{ mt: 2, textAlign: 'center', mb: 2 }}>
-          <Button variant="text" size="small" onClick={handleLogout} sx={{ color: 'common.white' }}>
-            Keluar dari Akun
-          </Button>
         </Box>
-      </Container>
+
+        {/* Content */}
+        <Box
+          component="main"
+          sx={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            pt: 2,
+            pb: 2,
+            px: 2,
+          }}
+        >
+          <Stack spacing={0}>
+            {children}
+          </Stack>
+        </Box>
+      </Box>
     </Box>
   );
 }
