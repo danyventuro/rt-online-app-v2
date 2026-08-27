@@ -13,9 +13,16 @@ import InputAdornment from '@mui/material/InputAdornment';
 
 import { paths } from 'src/routes/paths';
 
+import { CONFIG } from 'src/shared/config';
 import { Iconify } from 'src/shared/ui/iconify';
 
 import { useAdminAuth } from '../hooks/use-admin-auth';
+
+function formatSlugToRtName(slug?: string): string {
+  if (!slug) return '';
+  const cleaned = slug.replace(/^\/+/, '');
+  return cleaned.replace(/-/g, ' ').toUpperCase();
+}
 
 export function AdminLoginPage() {
   const { slug } = useParams() as { slug?: string };
@@ -26,6 +33,8 @@ export function AdminLoginPage() {
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const rtDisplayName = formatSlugToRtName(slug);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,14 +62,32 @@ export function AdminLoginPage() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        bgcolor: '#F1F5F9',
+        bgcolor: '#1a2332',
         position: 'relative',
         overflow: 'hidden',
         p: 2,
+        '&::before': {
+          content: '""',
+          position: 'absolute',
+          inset: 0,
+          backgroundImage: `url(${CONFIG.assetsDir}/assets/background/header-background.png)`,
+          backgroundRepeat: 'no-repeat',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          opacity: 0.15,
+          pointerEvents: 'none',
+        },
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          inset: 0,
+          background: 'linear-gradient(135deg, rgba(37,99,235,0.9) 0%, rgba(15,23,42,0.85) 100%)',
+          pointerEvents: 'none',
+        },
       }}
     >
       <Container maxWidth="xs" sx={{ position: 'relative', zIndex: 1 }}>
-        <Card sx={{ p: 3, borderRadius: 3, border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(15,23,42,0.06)' }}>
+        <Card sx={{ p: 3, borderRadius: 3, border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)', bgcolor: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(10px)' }}>
           <Stack spacing={2} component="form" onSubmit={onSubmit}>
             <Box sx={{ textAlign: 'center', mb: 1 }}>
               <Box
@@ -81,8 +108,8 @@ export function AdminLoginPage() {
               <Typography variant="h6" sx={{ fontWeight: 700, color: '#0F172A' }}>
                 Login Pengurus
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748B' }}>
-                Kelola RT {slug ? `/${slug}` : ''} — pakai No. HP & password pengurus
+              <Typography variant="caption" sx={{ color: '#64748B', display: 'block', mt: 0.5 }}>
+                Kelola RT {rtDisplayName} — pakai No. HP & password pengurus
               </Typography>
             </Box>
 
@@ -171,7 +198,7 @@ export function AdminLoginPage() {
             size="small"
             onClick={() => navigate(slug ? paths.share.bySlug.beranda(slug) : paths.share.root)}
             startIcon={<Iconify icon="solar:alt-arrow-left-bold" width={14} />}
-            sx={{ color: '#64748B', textTransform: 'none' }}
+            sx={{ color: 'rgba(255,255,255,0.8)', textTransform: 'none', '&:hover': { color: 'common.white' } }}
           >
             Kembali ke Beranda
           </Button>
