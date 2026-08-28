@@ -1,6 +1,6 @@
 import type { Peraturan } from '../api';
 
-import { useParams, useNavigate } from 'react-router';
+import { useParams } from 'react-router';
 import { useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
@@ -19,7 +19,6 @@ import { useAdminAuth } from '../../auth/hooks/use-admin-auth';
 
 export function AdminPeraturanDetailPage() {
   const { slug, id } = useParams() as { slug?: string; id?: string };
-  const navigate = useNavigate();
   const { entry } = useAdminAuth(slug);
   const sheetId = entry?.sheetId ?? null;
   const [item, setItem] = useState<Peraturan | null>(null);
@@ -91,13 +90,6 @@ export function AdminPeraturanDetailPage() {
   if (error || !item) {
     return (
       <Stack spacing={2}>
-        <Button
-          startIcon={<Iconify icon="solar:alt-arrow-left-bold" width={16} />}
-          onClick={() => navigate(-1)}
-          sx={{ textTransform: 'none', color: 'text.secondary', alignSelf: 'flex-start', fontSize: 13 }}
-        >
-          Kembali
-        </Button>
         <Alert severity="error" sx={{ borderRadius: 2 }}>
           {error || 'Peraturan tidak ditemukan'}
         </Alert>
@@ -110,24 +102,11 @@ export function AdminPeraturanDetailPage() {
 
   return (
     <Stack spacing={2}>
-      <Button
-        startIcon={<Iconify icon="solar:alt-arrow-left-bold" width={16} />}
-        onClick={() => navigate(-1)}
-        sx={{ textTransform: 'none', color: 'text.secondary', alignSelf: 'flex-start', fontSize: 13 }}
-      >
-        Kembali
-      </Button>
-
       <Box>
         <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary' }}>
           {item.judul}
         </Typography>
         <Box sx={{ display: 'flex', gap: 1, mt: 0.5, alignItems: 'center' }}>
-          {item.kategori && (
-            <Box sx={{ px: 1, py: 0.25, borderRadius: 1, bgcolor: 'primary.lighter', color: 'primary.main', fontSize: 11, fontWeight: 500 }}>
-              {item.kategori}
-            </Box>
-          )}
           <Typography variant="caption" sx={{ color: 'text.disabled' }}>
             {new Date(item.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
           </Typography>

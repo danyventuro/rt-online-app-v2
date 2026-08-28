@@ -15,7 +15,7 @@ export function AdminGuard() {
 
   if (!isLoggedIn) return <Navigate to={paths.admin.login(slug)} replace />;
 
-  const isPeraturan = location.pathname.endsWith('/peraturan');
+  const isPeraturan = location.pathname.includes('/peraturan');
   const isProfil = location.pathname.endsWith('/profil');
   const isWhatsapp = location.pathname.endsWith('/whatsapp');
   const isPaket = location.pathname.endsWith('/paket');

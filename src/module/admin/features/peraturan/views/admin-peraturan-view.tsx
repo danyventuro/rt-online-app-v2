@@ -213,23 +213,6 @@ export function AdminPeraturanView() {
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25, fontSize: 13 }}>
                   {row.judul}
                 </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
-                  {row.kategori && (
-                    <Box
-                      sx={{
-                        px: 0.75,
-                        py: 0.15,
-                        borderRadius: 0.75,
-                        bgcolor: 'primary.lighter',
-                        color: 'primary.main',
-                        fontSize: 10,
-                        fontWeight: 500,
-                      }}
-                    >
-                      {row.kategori}
-                    </Box>
-                  )}
-                </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                   {isPdf && (
                     <Box sx={{ px: 0.75, py: 0.15, borderRadius: 0.75, bgcolor: 'error.lighter', color: 'error.main', fontSize: 10, fontWeight: 500 }}>
