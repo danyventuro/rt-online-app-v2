@@ -394,7 +394,7 @@ export function AdminProfilView() {
           </Box>
 
           <Accordion variant="outlined" sx={{ borderRadius: 1.5, '&::before': { display: 'none' } }}>
-            <AccordionSummary expandIcon={<Iconify icon="solar:arrow-down-bold" width={16} />}>
+            <AccordionSummary expandIcon={<Typography sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1, color: 'text.secondary' }}>&#8964;</Typography>}>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, fontSize: 11 }}>
                 Bagaimana cara mendapatkan Sheet ID?
               </Typography>

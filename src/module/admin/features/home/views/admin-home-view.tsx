@@ -199,7 +199,7 @@ export function AdminHomeView() {
                     {item.description}
                   </Typography>
                 </Box>
-                <Iconify icon="solar:alt-arrow-right-bold" width={18} sx={{ color: 'text.disabled', flexShrink: 0 }} />
+                <Typography sx={{ color: 'text.disabled', fontSize: 18, fontWeight: 700, lineHeight: 1, flexShrink: 0 }}>&gt;</Typography>
               </Box>
             ))}
           </Stack>
@@ -294,7 +294,7 @@ export function AdminHomeView() {
                 Lihat pilihan paket dan harganya
               </Typography>
             </Box>
-            <Iconify icon="solar:alt-arrow-right-bold" width={16} sx={{ color: 'primary.main' }} />
+            <Typography sx={{ color: 'primary.main', fontSize: 18, fontWeight: 700, lineHeight: 1 }}>&gt;</Typography>
           </Box>
         </Card>
 

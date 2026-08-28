@@ -8,8 +8,6 @@ import Tooltip from '@mui/material/Tooltip';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 
-import { Iconify } from 'src/shared/ui/iconify';
-
 export type AdminLayoutProps = {
   children: ReactNode;
   title?: string;
@@ -94,7 +92,7 @@ export function AdminLayout({
                     '&:active': { bgcolor: 'rgba(255,255,255,0.18)' },
                   }}
                 >
-                  <Iconify icon="solar:alt-arrow-left-bold" width={22} />
+                  <Typography sx={{ color: 'common.white', fontSize: 22, fontWeight: 700, lineHeight: 1 }}>&lt;</Typography>
                 </IconButton>
               </Tooltip>
             )}
