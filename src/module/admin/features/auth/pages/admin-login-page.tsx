@@ -182,7 +182,7 @@ export function AdminLoginPage() {
             variant="text"
             size="small"
             onClick={() => navigate(slug ? paths.share.bySlug.beranda(slug) : paths.share.root)}
-            startIcon={<Typography sx={{ fontSize: 14, fontWeight: 700, lineHeight: 1 }}>&lt;</Typography>}
+            startIcon={<Typography sx={{ fontSize: 14, fontWeight: 700, lineHeight: 1 }}>&lsaquo;</Typography>}
             sx={{ color: 'rgba(255,255,255,0.8)', textTransform: 'none', '&:hover': { color: 'common.white' } }}
           >
             Kembali ke Beranda

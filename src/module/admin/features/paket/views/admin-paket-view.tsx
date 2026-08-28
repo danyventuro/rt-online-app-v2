@@ -283,7 +283,7 @@ export function AdminPaketView() {
         fullWidth
         disabled={!hasPaket}
         onClick={onLanjutkan}
-        startIcon={!hasPaket ? undefined : <Typography sx={{ fontSize: 18, fontWeight: 700, lineHeight: 1 }}>&gt;</Typography>}
+        startIcon={!hasPaket ? undefined : <Typography sx={{ fontSize: 18, fontWeight: 700, lineHeight: 1 }}>&rsaquo;</Typography>}
         sx={{
           bgcolor: hasPaket ? 'primary.main' : 'grey.200',
           color: hasPaket ? 'common.white' : 'grey.500',

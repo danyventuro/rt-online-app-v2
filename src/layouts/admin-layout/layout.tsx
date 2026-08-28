@@ -92,7 +92,7 @@ export function AdminLayout({
                     '&:active': { bgcolor: 'rgba(255,255,255,0.18)' },
                   }}
                 >
-                  <Typography sx={{ color: 'common.white', fontSize: 22, fontWeight: 700, lineHeight: 1 }}>&lt;</Typography>
+                  <Typography sx={{ color: 'common.white', fontSize: 22, fontWeight: 700, lineHeight: 1 }}>&lsaquo;</Typography>
                 </IconButton>
               </Tooltip>
             )}
