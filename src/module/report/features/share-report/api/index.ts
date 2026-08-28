@@ -285,12 +285,21 @@ export async function getLaporanTunggakan(
 // objek. Peraturan tanpa judul atau tanpa PDF dibuang: kartunya akan mengarah
 // ke halaman baca yang kosong.
 
+function normalizeFileUrl(url: string): string {
+  // Data lama (sebelum RO-1932) tersimpan http://…/api/files/xx, sedang FE https.
+  // Origin check di getPeraturanFile() akan anggap beda origin → throw → viewer hilang.
+  // Normalisasi di level mapping supaya PDF langsung ter-view tanpa migrasi DB manual.
+  if (url.startsWith('http://')) return `https://${url.slice(7)}`;
+  return url;
+}
+
 function mapPeraturan(raw: unknown): Peraturan | null {
   if (!isObj(raw)) return null;
   const id = typeof raw.id === 'number' ? String(raw.id) : toStr(raw.id);
   const title = toStr(raw.judul) ?? toStr(raw.title);
-  const fileUrl = toStr(raw.file_url) ?? toStr(raw.fileUrl);
-  if (!id || !title || !fileUrl) return null;
+  const rawFileUrl = toStr(raw.file_url) ?? toStr(raw.fileUrl);
+  if (!id || !title || !rawFileUrl) return null;
+  const fileUrl = normalizeFileUrl(rawFileUrl);
 
   return {
     id,
@@ -341,11 +350,12 @@ export async function getPeraturan(token: string | null): Promise<Peraturan[]> {
 // dikompromikan) bisa mengarahkan permintaan warga ke host mana pun.
 export async function getPeraturanFile(fileUrl: string): Promise<Blob> {
   const base = CONFIG.reportServerUrl;
-  if (!base || new URL(fileUrl, base).origin !== new URL(base).origin) {
+  const normalizedUrl = fileUrl.startsWith('http://') ? `https://${fileUrl.slice(7)}` : fileUrl;
+  if (!base || new URL(normalizedUrl, base).origin !== new URL(base).origin) {
     throw new Error(`file_url di luar origin API laporan: ${fileUrl}`);
   }
 
-  const res = await fetch(fileUrl, { credentials: 'omit' });
+  const res = await fetch(normalizedUrl, { credentials: 'omit' });
   if (!res.ok) throw new Error(`Gagal mengunduh berkas peraturan (${res.status})`);
   return res.blob();
 }
