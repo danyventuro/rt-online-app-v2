@@ -1,3 +1,5 @@
+import type { Theme } from '@mui/material/styles';
+
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 
@@ -6,6 +8,7 @@ import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
+import { alpha } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
@@ -41,7 +44,7 @@ export function AdminHomeView() {
     {
       icon: 'solar:smartphone-2-bold',
       title: 'WhatsApp',
-      description: entry?.waAdmin ? `${entry.waAdmin} — Terhubung` : 'Hubungkan WhatsApp RT via QR atau kode pairing',
+      description: entry?.waAdmin || 'Hubungkan WhatsApp RT via QR atau kode pairing',
       href: slug ? paths.admin.whatsapp(slug) : '#',
       badge: entry?.waAdmin ? 'Terhubung' : null,
     },
@@ -61,7 +64,7 @@ export function AdminHomeView() {
           sx={{
             bgcolor: 'primary.main',
             color: 'common.white',
-            borderRadius: 3,
+            borderRadius: 2,
             overflow: 'hidden',
           }}
         >
@@ -79,19 +82,32 @@ export function AdminHomeView() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  bgcolor: 'rgba(255,255,255,0.12)',
+                  bgcolor: 'rgba(0,0,0,0.18)',
                   borderRadius: 1.5,
-                  p: 1,
+                  py: 0.75,
+                  px: 1.25,
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
-                  <Iconify icon="solar:file-text-bold" width={18} sx={{ color: 'rgba(255,255,255,0.8)', flexShrink: 0 }} />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                  <Iconify icon="solar:bill-list-bold" width={18} sx={{ color: 'rgba(255,255,255,0.8)', flexShrink: 0 }} />
                   <Typography
                     variant="caption"
                     sx={{
                       color: 'rgba(255,255,255,0.8)',
-                      fontFamily: 'monospace',
+                      fontWeight: 700,
                       fontSize: 11,
+                      letterSpacing: '0.08em',
+                      flexShrink: 0,
+                    }}
+                  >
+                    SHEET
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: 'common.white',
+                      fontFamily: 'monospace',
+                      fontSize: 12,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
@@ -103,19 +119,19 @@ export function AdminHomeView() {
                 {sheetLink && (
                   <Button
                     size="small"
-                    onClick={() => window.open(sheetLink, '_blank')}
-                    startIcon={<Iconify icon="solar:export-bold" width={12} />}
+                    onClick={() => window.open(sheetLink, '_blank', 'noopener,noreferrer')}
+                    endIcon={<Iconify icon="eva:external-link-fill" width={14} />}
                     sx={{
                       color: 'common.white',
-                      bgcolor: 'rgba(255,255,255,0.12)',
                       borderRadius: 1,
                       textTransform: 'none',
-                      fontSize: 11,
-                      py: 0.25,
+                      fontSize: 13,
+                      fontWeight: 600,
+                      minHeight: 32,
                       px: 1,
                       flexShrink: 0,
-                      ml: 0.5,
-                      '&:hover': { bgcolor: 'rgba(255,255,255,0.18)' },
+                      ml: 1,
+                      '&:hover': { bgcolor: 'rgba(255,255,255,0.16)' },
                     }}
                   >
                     Buka
@@ -130,7 +146,7 @@ export function AdminHomeView() {
         <Card
           sx={{
             bgcolor: 'common.white',
-            borderRadius: 3,
+            borderRadius: 2,
             border: '1px solid',
             borderColor: 'divider',
             boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
@@ -148,8 +164,10 @@ export function AdminHomeView() {
                   alignItems: 'center',
                   gap: 1.5,
                   p: '12px 16px',
+                  minHeight: 64,
                   width: '100%',
                   textAlign: 'left',
+                  font: 'inherit',
                   bgcolor: 'transparent',
                   border: 'none',
                   borderBottom: index < menuItems.length - 1 ? '1px solid' : 'none',
@@ -158,6 +176,7 @@ export function AdminHomeView() {
                   transition: 'background-color 0.15s',
                   '&:hover': { bgcolor: 'action.hover' },
                   '&:active': { bgcolor: 'divider' },
+                  '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
                 }}
               >
                 <Box
@@ -199,7 +218,7 @@ export function AdminHomeView() {
                     {item.description}
                   </Typography>
                 </Box>
-                <Typography sx={{ color: 'text.disabled', fontSize: 18, fontWeight: 700, lineHeight: 1, flexShrink: 0 }}>&rsaquo;</Typography>
+                <Iconify icon="solar:alt-arrow-right-linear" width={18} sx={{ color: 'text.disabled', flexShrink: 0 }} />
               </Box>
             ))}
           </Stack>
@@ -209,44 +228,47 @@ export function AdminHomeView() {
         <Card
           sx={{
             bgcolor: 'common.white',
-            borderRadius: 3,
+            borderRadius: 2,
             border: '1px solid',
             borderColor: 'divider',
             boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
             overflow: 'hidden',
           }}
         >
-          <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-                Paket Aktif
-              </Typography>
-              <Box
-                sx={{
-                  px: 1,
-                  py: 0.25,
-                  borderRadius: 1,
-                  bgcolor: 'primary.lighter',
-                  color: 'primary.main',
-                  fontSize: 11,
-                  fontWeight: 600,
-                }}
-              >
-                Free
-              </Box>
+          <Box sx={{ px: 2, pt: 2, pb: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography
+              variant="caption"
+              sx={{ fontWeight: 700, color: 'text.secondary', fontSize: 11, letterSpacing: '0.08em' }}
+            >
+              PAKET AKTIF
+            </Typography>
+            <Box
+              sx={{
+                px: 1.25,
+                py: 0.25,
+                borderRadius: 999,
+                border: '1px solid',
+                borderColor: 'primary.light',
+                bgcolor: 'primary.lighter',
+                color: 'primary.main',
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            >
+              Free
             </Box>
           </Box>
-          <Box sx={{ px: 2, py: 1.5 }}>
+          <Box sx={{ px: 2 }}>
             <Stack spacing={1}>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
                 <Box sx={{ width: 18, height: 18, borderRadius: '50%', bgcolor: 'success.lighter', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: 0.25 }}>
                   <Iconify icon="solar:check-circle-bold" width={12} sx={{ color: 'success.main' }} />
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ fontWeight: 500, color: 'text.primary', fontSize: 12 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 13 }}>
                     Kelola data di Google Sheets
                   </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: 11 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: 12, lineHeight: 1.5 }}>
                     Catat keuangan di spreadsheet RT sendiri, tersinkron otomatis tiap menit.
                   </Typography>
                 </Box>
@@ -256,10 +278,10 @@ export function AdminHomeView() {
                   <Iconify icon="solar:check-circle-bold" width={12} sx={{ color: 'success.main' }} />
                 </Box>
                 <Box>
-                  <Typography variant="caption" sx={{ fontWeight: 500, color: 'text.primary', fontSize: 12 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 13 }}>
                     Halaman transparansi publik
                   </Typography>
-                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: 11 }}>
+                  <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: 12, lineHeight: 1.5 }}>
                     Warga dapat melihat saldo, arus kas, daftar program, dan informasi RT.
                   </Typography>
                 </Box>
@@ -267,34 +289,45 @@ export function AdminHomeView() {
             </Stack>
           </Box>
 
-          <Box
-            component="button"
-            onClick={() => navigate(slug ? paths.admin.paket(slug) : '#')}
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              width: '100%',
-              px: 2,
-              py: 1.5,
-              borderTop: '1px solid',
-              borderColor: 'divider',
-              bgcolor: 'primary.lighter',
-              border: 'none',
-              cursor: 'pointer',
-              transition: 'background-color 0.15s',
-              '&:hover': { bgcolor: 'primary.lighter' },
-            }}
-          >
-            <Box sx={{ textAlign: 'left' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'primary.main', fontSize: 13 }}>
-                Tingkatkan paket
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'primary.main', fontSize: 11 }}>
-                Lihat pilihan paket dan harganya
-              </Typography>
+          <Box sx={{ p: 2 }}>
+            <Box
+              component="button"
+              onClick={() => navigate(slug ? paths.admin.paket(slug) : '#')}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 1,
+                width: '100%',
+                px: 1.75,
+                py: 1.5,
+                minHeight: 56,
+                font: 'inherit',
+                textAlign: 'left',
+                borderRadius: 1.5,
+                border: '1px solid',
+                borderColor: 'primary.light',
+                bgcolor: (theme: Theme) => alpha(theme.palette.primary.main, 0.06),
+                cursor: 'pointer',
+                transition: 'background-color 0.15s',
+                '&:hover': { bgcolor: 'primary.light' },
+                '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
+              }}
+            >
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                  Tingkatkan paket
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                  Lihat pilihan paket dan harganya
+                </Typography>
+              </Box>
+              <Iconify
+                icon="eva:diagonal-arrow-right-up-fill"
+                width={20}
+                sx={{ color: 'primary.main', flexShrink: 0 }}
+              />
             </Box>
-            <Typography sx={{ color: 'primary.main', fontSize: 18, fontWeight: 700, lineHeight: 1 }}>&rsaquo;</Typography>
           </Box>
         </Card>
 
@@ -302,7 +335,7 @@ export function AdminHomeView() {
         <Button
           fullWidth
           onClick={() => setLogoutDialog(true)}
-          startIcon={<Iconify icon="solar:import-bold" width={18} />}
+          startIcon={<Iconify icon="ic:round-power-settings-new" width={18} />}
           sx={{
             bgcolor: 'error.lighter',
             color: 'error.main',

@@ -20,6 +20,14 @@ export function AdminGuard() {
   const isWhatsapp = location.pathname.endsWith('/whatsapp');
   const isPaket = location.pathname.endsWith('/paket');
 
+  const getTitle = () => {
+    if (isProfil) return 'Profil RT';
+    if (isWhatsapp) return 'WhatsApp';
+    if (isPaket) return 'Paket';
+    if (isPeraturan) return 'Peraturan Warga';
+    return 'Kelola RT';
+  };
+
   const getBackTo = () => {
     const match = location.pathname.match(/^\/([^/]+)\/admin/);
     const slugMatch = match?.[1];
@@ -29,6 +37,7 @@ export function AdminGuard() {
 
   return (
     <AdminLayout
+      title={getTitle()}
       showBackButton={isPeraturan || isProfil || isWhatsapp || isPaket}
       backTo={getBackTo()}
     >

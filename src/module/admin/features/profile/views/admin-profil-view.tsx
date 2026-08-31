@@ -7,10 +7,7 @@ import Stack from '@mui/material/Stack';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
-import Accordion from '@mui/material/Accordion';
 import Typography from '@mui/material/Typography';
-import AccordionSummary from '@mui/material/AccordionSummary';
-import AccordionDetails from '@mui/material/AccordionDetails';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { paths } from 'src/routes/paths';
@@ -19,6 +16,18 @@ import { CONFIG } from 'src/shared/config';
 import { Iconify } from 'src/shared/ui/iconify';
 
 import { useAdminAuth, getAdminToken } from '../../auth/hooks/use-admin-auth';
+
+const cardSx = {
+  borderRadius: 2,
+  border: '1px solid',
+  borderColor: 'divider',
+  boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+  overflow: 'hidden',
+} as const;
+
+const cardHeaderSx = { px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' } as const;
+
+const fieldSx = { '& .MuiOutlinedInput-root': { borderRadius: 1.5 } } as const;
 
 type RtProfile = {
   id: number | null;
@@ -49,7 +58,6 @@ export function AdminProfilView() {
     alamat: '',
     bannerUrl: '',
   });
-  const [sheetId, setSheetId] = useState<string>('');
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
 
@@ -75,7 +83,6 @@ export function AdminProfilView() {
           if (!cancelled) {
             setForm({ nama: demo.nama, alamat: demo.alamat, bannerUrl: demo.bannerUrl });
             setAwal({ nama: demo.nama, alamat: demo.alamat, bannerUrl: demo.bannerUrl });
-            setSheetId(demo.sheetId ?? '');
             if (demo.bannerUrl) setBannerPreview(demo.bannerUrl);
             setLoading(false);
           }
@@ -89,7 +96,6 @@ export function AdminProfilView() {
           if (!cancelled) {
             setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '' });
             setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '' });
-            setSheetId(data.sheetId || '');
             if (data.bannerUrl) setBannerPreview(data.bannerUrl);
             setLoading(false);
           }
@@ -173,7 +179,7 @@ export function AdminProfilView() {
           bannerUrl: (diff.bannerUrl as string) ?? awal.bannerUrl,
           waAdmin: entry?.waAdmin ?? '',
           slug: entry?.slug ?? slug ?? '',
-          sheetId: entry?.sheetId ?? sheetId ?? null,
+          sheetId: entry?.sheetId ?? null,
         };
         setEntry(newEntry as never);
         setAwal({ nama: newEntry.nama, alamat: newEntry.alamat, bannerUrl: newEntry.bannerUrl });
@@ -230,181 +236,89 @@ export function AdminProfilView() {
 
   return (
     <Stack spacing={1.5}>
-      {/* Page Header */}
-      <Box>
-        <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary', mb: 0.25 }}>
-          Profil RT
-        </Typography>
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          Kelola identitas dan informasi RT yang ditampilkan kepada warga.
-        </Typography>
-      </Box>
+      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+        Kelola identitas dan informasi RT yang ditampilkan kepada warga.
+      </Typography>
 
       {/* Informasi RT */}
-      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 13 }}>
+      <Card sx={cardSx}>
+        <Box sx={cardHeaderSx}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
             Informasi RT
           </Typography>
         </Box>
-        <Stack spacing={0}>
-          <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', mb: 0.5, display: 'block', fontWeight: 500, fontSize: 11 }}>
-              Nama RT
-            </Typography>
-            <TextField
-              value={form.nama}
-              onChange={(e) => setForm((s) => ({ ...s, nama: e.target.value }))}
-              fullWidth
-              size="small"
-              placeholder="Masukkan nama RT"
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 13 } }}
-            />
-          </Box>
-          <Box sx={{ px: 2, py: 1.25 }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', mb: 0.5, display: 'block', fontWeight: 500, fontSize: 11 }}>
-              Alamat
-            </Typography>
-            <TextField
-              value={form.alamat}
-              onChange={(e) => setForm((s) => ({ ...s, alamat: e.target.value }))}
-              fullWidth
-              size="small"
-              multiline
-              minRows={2}
-              placeholder="Masukkan alamat RT"
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5, fontSize: 13 } }}
-            />
-          </Box>
+        <Stack spacing={2} sx={{ p: 2 }}>
+          <TextField
+            label="Nama RT"
+            value={form.nama}
+            onChange={(e) => setForm((s) => ({ ...s, nama: e.target.value }))}
+            fullWidth
+            sx={fieldSx}
+          />
+          <TextField
+            label="Alamat"
+            value={form.alamat}
+            onChange={(e) => setForm((s) => ({ ...s, alamat: e.target.value }))}
+            fullWidth
+            multiline
+            minRows={2}
+            sx={fieldSx}
+          />
         </Stack>
       </Card>
 
       {/* Foto Latar */}
-      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 13 }}>
+      <Card sx={cardSx}>
+        <Box sx={cardHeaderSx}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
             Foto Latar
           </Typography>
         </Box>
         <Box sx={{ p: 2 }}>
-          {bannerPreview ? (
-            <Box>
-              <Box
-                component="img"
-                src={bannerPreview}
-                alt="Banner"
-                sx={{
-                  width: '100%',
-                  height: 120,
-                  objectFit: 'cover',
-                  borderRadius: 1.5,
-                  border: '1px solid',
-                  borderColor: 'divider',
-                }}
-              />
-              <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
-                <Button
-                  component="label"
-                  variant="outlined"
-                  size="small"
-                  startIcon={<Iconify icon="solar:pen-bold" width={12} />}
-                  sx={{ textTransform: 'none', borderRadius: 1.5, borderColor: 'divider', color: 'text.secondary', fontSize: 11, py: 0.5 }}
-                >
-                  Ganti Foto
-                  <input type="file" hidden accept="image/jpeg,image/png" onChange={onPickFile} />
-                </Button>
-                <Button
-                  size="small"
-                  startIcon={<Iconify icon="solar:trash-bin-trash-bold" width={12} />}
-                  onClick={() => { setBannerFile(null); setBannerPreview(null); setForm((s) => ({ ...s, bannerUrl: '' })); }}
-                  sx={{ textTransform: 'none', borderRadius: 1.5, color: 'error.main', fontSize: 11, py: 0.5 }}
-                >
-                  Hapus
-                </Button>
-              </Box>
-            </Box>
-          ) : (
+          {bannerPreview && (
             <Box
+              component="img"
+              src={bannerPreview}
+              alt="Foto latar RT"
               sx={{
-                border: '2px dashed',
+                display: 'block',
+                width: '100%',
+                height: 160,
+                objectFit: 'cover',
+                borderRadius: 1.5,
+                border: '1px solid',
                 borderColor: 'divider',
-                borderRadius: 2,
-                py: 2.5,
-                px: 2,
-                textAlign: 'center',
-                bgcolor: 'action.hover',
+                mb: 1.5,
               }}
-            >
-              <Iconify icon="solar:gallery-wide-bold" width={36} sx={{ color: 'text.disabled', mb: 0.75 }} />
-              <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25, fontSize: 13 }}>
-                Belum ada foto latar
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1.5, fontSize: 11 }}>
-                JPG/PNG, maks. 5 MB
-              </Typography>
-              <Button
-                component="label"
-                variant="contained"
-                size="small"
-                startIcon={<Iconify icon="solar:download-bold" width={12} />}
-                sx={{ textTransform: 'none', borderRadius: 1.5, bgcolor: 'primary.main', fontSize: 11, py: 0.5, '&:hover': { bgcolor: 'primary.dark' } }}
-              >
-                Pilih Foto
-                <input type="file" hidden accept="image/jpeg,image/png" onChange={onPickFile} />
-              </Button>
-            </Box>
-          )}
-        </Box>
-      </Card>
-
-      {/* Google Sheets */}
-      <Card sx={{ borderRadius: 2, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-        <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 13 }}>
-            Google Sheets
-          </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
-            Spreadsheet yang digunakan RT untuk menyimpan dan menyinkronkan data.
-          </Typography>
-        </Box>
-        <Box sx={{ p: 2 }}>
-          <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
-            <TextField
-              value={sheetId}
-              InputProps={{
-                readOnly: true,
-                sx: { fontFamily: 'monospace', fontSize: 12 },
-              }}
-              fullWidth
-              size="small"
-              placeholder="Sheet ID"
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 1.5 } }}
             />
-            {sheetId && (
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<Iconify icon="solar:export-bold" width={12} />}
-                onClick={() => window.open(`https://docs.google.com/spreadsheets/d/${sheetId}`, '_blank')}
-                sx={{ textTransform: 'none', borderRadius: 1.5, borderColor: 'divider', color: 'text.secondary', flexShrink: 0, fontSize: 11, py: 0.5 }}
-              >
-                Buka
-              </Button>
-            )}
-          </Box>
+          )}
 
-          <Accordion variant="outlined" sx={{ borderRadius: 1.5, '&::before': { display: 'none' } }}>
-            <AccordionSummary expandIcon={<Typography sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1, color: 'text.secondary' }}>&#8964;</Typography>}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500, fontSize: 11 }}>
-                Bagaimana cara mendapatkan Sheet ID?
+          <Button
+            component="label"
+            fullWidth
+            sx={{
+              flexDirection: 'column',
+              gap: 0.25,
+              py: 1.5,
+              textTransform: 'none',
+              color: 'text.primary',
+              border: '1px dashed',
+              borderColor: 'divider',
+              borderRadius: 1.5,
+              '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' },
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Iconify icon="solar:gallery-add-bold" width={18} />
+              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                {bannerPreview ? 'Ganti Foto' : 'Pilih Foto'}
               </Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-              <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.6, fontSize: 11 }}>
-                Buka Google Sheets → lihat URL: https://docs.google.com/spreadsheets/d/<b>SheetID</b>/edit — salin bagian SheetID. Pastikan sheet sudah di-share ke service account bot sebagai Editor.
-              </Typography>
-            </AccordionDetails>
-          </Accordion>
+            </Box>
+            <Typography variant="caption" sx={{ color: 'text.secondary', textTransform: 'none' }}>
+              Format JPG atau PNG, maksimal 5 MB.
+            </Typography>
+            <input type="file" hidden accept="image/jpeg,image/png" onChange={onPickFile} />
+          </Button>
         </Box>
       </Card>
 
@@ -422,16 +336,17 @@ export function AdminProfilView() {
         fullWidth
         onClick={onSave}
         disabled={saving}
-        startIcon={saving ? <CircularProgress size={14} sx={{ color: 'white' }} /> : <Iconify icon="solar:check-circle-bold" width={16} />}
+        startIcon={saving ? <CircularProgress size={16} sx={{ color: 'white' }} /> : <Iconify icon="solar:check-circle-bold" width={18} />}
         sx={{
           bgcolor: 'primary.main',
           color: 'common.white',
           borderRadius: 2,
-          py: 1,
+          minHeight: 48,
           fontWeight: 600,
+          fontSize: 15,
           textTransform: 'none',
-          fontSize: 13,
-          '&:hover': { bgcolor: 'primary.dark' },
+          boxShadow: 'none',
+          '&:hover': { bgcolor: 'primary.dark', boxShadow: 'none' },
           '&:disabled': { bgcolor: 'grey.200', color: 'grey.500' },
         }}
       >

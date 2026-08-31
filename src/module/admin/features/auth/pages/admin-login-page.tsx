@@ -1,8 +1,12 @@
+import type { Theme } from '@mui/material/styles';
+
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
+import Link from '@mui/material/Link';
+import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
@@ -24,6 +28,22 @@ function formatSlugToRtName(slug?: string): string {
   return cleaned.replace(/-/g, ' ').toUpperCase();
 }
 
+const fieldSx = {
+  '& .MuiOutlinedInput-root': {
+    borderRadius: 2,
+    minHeight: 56,
+    bgcolor: 'primary.lighter',
+    '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
+    '&.Mui-focused .MuiOutlinedInput-notchedOutline': { border: 'none' },
+    '&.Mui-error .MuiOutlinedInput-notchedOutline': { border: 'none' },
+    // theme menang kalau focus di-style lewat notchedOutline, jadi ring-nya di root
+    '&.Mui-focused': { boxShadow: (theme: Theme) => `0 0 0 2px ${theme.palette.primary.main}` },
+    '&.Mui-error': { boxShadow: (theme: Theme) => `0 0 0 2px ${theme.palette.error.main}` },
+  },
+  // keep the field background when the browser autofills
+  '& input:-webkit-autofill': { transition: 'background-color 600000s 0s' },
+};
+
 export function AdminLoginPage() {
   const { slug } = useParams() as { slug?: string };
   const navigate = useNavigate();
@@ -35,6 +55,8 @@ export function AdminLoginPage() {
   const [error, setError] = useState<string | null>(null);
 
   const rtDisplayName = formatSlugToRtName(slug);
+
+  const goBack = () => navigate(slug ? paths.share.bySlug.beranda(slug) : paths.share.root);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,43 +93,53 @@ export function AdminLoginPage() {
         backgroundSize: 'cover',
       }}
     >
+      <IconButton
+        onClick={goBack}
+        aria-label="Kembali ke beranda"
+        sx={{
+          position: 'absolute',
+          top: 'calc(16px + env(safe-area-inset-top))',
+          left: 16,
+          zIndex: 2,
+          width: 44,
+          height: 44,
+          color: 'common.white',
+          bgcolor: 'rgba(0,0,0,0.28)',
+          backdropFilter: 'blur(4px)',
+          '&:hover': { bgcolor: 'rgba(0,0,0,0.40)' },
+        }}
+      >
+        <Iconify icon="solar:alt-arrow-left-linear" width={22} />
+      </IconButton>
+
       <Container maxWidth="xs" sx={{ position: 'relative', zIndex: 1 }}>
-        <Card sx={{ p: 3, borderRadius: 3, border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)', bgcolor: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(10px)' }}>
+        <Card sx={{ p: 3, borderRadius: 3, boxShadow: '0 8px 32px rgba(0,0,0,0.2)', bgcolor: 'common.white' }}>
           <Stack spacing={2} component="form" onSubmit={onSubmit}>
             <Box sx={{ textAlign: 'center', mb: 1 }}>
               <Box
-                sx={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 2,
-                  bgcolor: 'primary.lighter',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  mx: 'auto',
-                  mb: 1.5,
-                }}
-              >
-                <Iconify icon="solar:shield-check-bold" width={32} sx={{ color: 'primary.main' }} />
-              </Box>
+                component="img"
+                alt="RT Online"
+                src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
+                sx={{ width: 200, maxWidth: '100%', height: 'auto', objectFit: 'contain', mx: 'auto', mb: 2 }}
+              />
               <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary' }}>
                 Login Pengurus
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
-                Kelola RT {rtDisplayName} — pakai No. HP & password pengurus
+                {rtDisplayName}
               </Typography>
             </Box>
 
             <TextField
-              label="No. HP"
               placeholder="No. HP"
+              inputProps={{ inputMode: 'numeric', 'aria-label': 'No. HP' }}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               required
               fullWidth
-              size="small"
               type="tel"
-              inputProps={{ 'aria-label': 'No. HP' }}
+              autoComplete="tel"
+              error={Boolean(error)}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
@@ -115,18 +147,18 @@ export function AdminLoginPage() {
                   </InputAdornment>
                 ),
               }}
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 14, bgcolor: 'background.neutral' } }}
+              sx={fieldSx}
             />
             <TextField
-              label="Password"
               placeholder="Password"
+              inputProps={{ 'aria-label': 'Password' }}
               type={showPw ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
               fullWidth
-              size="small"
-              inputProps={{ 'aria-label': 'Password' }}
+              autoComplete="current-password"
+              error={Boolean(error)}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
@@ -146,12 +178,12 @@ export function AdminLoginPage() {
                   </InputAdornment>
                 ),
               }}
-              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2, fontSize: 14, bgcolor: 'background.neutral' } }}
+              sx={fieldSx}
             />
             {error ? (
-              <Typography variant="body2" sx={{ color: 'error.main', fontSize: 13 }}>
+              <Alert severity="error" role="alert" sx={{ py: 0.5, fontSize: 13, borderRadius: 2 }}>
                 {error}
-              </Typography>
+              </Alert>
             ) : null}
             <Button
               type="submit"
@@ -160,34 +192,30 @@ export function AdminLoginPage() {
               fullWidth
               sx={{
                 bgcolor: 'primary.main',
-                py: 1.2,
+                minHeight: 56,
                 borderRadius: 2,
                 fontWeight: 600,
+                fontSize: 15,
                 textTransform: 'none',
-                '&:hover': { bgcolor: 'primary.dark' },
+                boxShadow: 'none',
+                '&:hover': { bgcolor: 'primary.dark', boxShadow: 'none' },
               }}
             >
               {loading ? 'Memeriksa...' : 'Login'}
             </Button>
             <Typography variant="caption" sx={{ textAlign: 'center', color: 'text.secondary' }}>
               Belum punya akun?{' '}
-              <Box component="span" sx={{ color: 'primary.main', fontWeight: 600, cursor: 'pointer' }} onClick={() => navigate(slug ? paths.share.bySlug.beranda(slug) : paths.share.root)}>
+              <Link
+                component="button"
+                type="button"
+                onClick={goBack}
+                sx={{ color: 'primary.main', fontWeight: 600, fontSize: 'inherit', verticalAlign: 'baseline' }}
+              >
                 Hubungi RT
-              </Box>
+              </Link>
             </Typography>
           </Stack>
         </Card>
-        <Box sx={{ mt: 2, textAlign: 'center' }}>
-          <Button
-            variant="text"
-            size="small"
-            onClick={() => navigate(slug ? paths.share.bySlug.beranda(slug) : paths.share.root)}
-            startIcon={<Typography sx={{ fontSize: 14, fontWeight: 700, lineHeight: 1 }}>&lsaquo;</Typography>}
-            sx={{ color: 'rgba(255,255,255,0.8)', textTransform: 'none', '&:hover': { color: 'common.white' } }}
-          >
-            Kembali ke Beranda
-          </Button>
-        </Box>
       </Container>
     </Box>
   );

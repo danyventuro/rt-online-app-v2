@@ -4,12 +4,19 @@ import { useParams, useNavigate } from 'react-router';
 import { useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
+import Fab from '@mui/material/Fab';
+import Menu from '@mui/material/Menu';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import MenuItem from '@mui/material/MenuItem';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { paths } from 'src/routes/paths';
@@ -31,6 +38,10 @@ export function AdminPeraturanView() {
   const [error, setError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Peraturan | null>(null);
+  const [deleting, setDeleting] = useState<Peraturan | null>(null);
+  const [menu, setMenu] = useState<{ el: HTMLElement; row: Peraturan } | null>(null);
+  // dipisah dari `error`: kegagalan hapus tidak boleh menghilangkan daftar yang sudah tampil
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -49,7 +60,7 @@ export function AdminPeraturanView() {
     void refresh();
   }, [refresh]);
 
-  const handleSave = async (payload: { judul: string; kategori: string; file: File | null; image: File | null; ringkasan: string; berlaku_sejak: string; existingUrl?: string; existingImageUrl?: string }) => {
+  const handleSave = async (payload: { judul: string; file: File | null; image: File | null; ringkasan: string; berlaku_sejak: string; existingUrl?: string; existingImageUrl?: string }) => {
     if (!payload.judul.trim()) throw new Error('Judul wajib diisi');
     if (!editing && !payload.file && !payload.existingUrl) throw new Error('File PDF wajib untuk peraturan baru');
     if (!rtId) throw new Error('Sesi admin tidak valid (rtId kosong), silakan login ulang');
@@ -65,22 +76,28 @@ export function AdminPeraturanView() {
       imageUrl = await api.uploadPeraturanImage(payload.image, rtId);
     }
     if (editing) {
-      await api.updatePeraturan(editing.id, { judul: payload.judul, fileUrl, imageUrl, ringkasan: payload.ringkasan, kategori: payload.kategori, berlakuSejak: payload.berlaku_sejak });
+      await api.updatePeraturan(editing.id, { judul: payload.judul, fileUrl, imageUrl, ringkasan: payload.ringkasan, berlakuSejak: payload.berlaku_sejak });
     } else {
-      await api.createPeraturan({ judul: payload.judul, fileUrl, imageUrl, ringkasan: payload.ringkasan, kategori: payload.kategori, berlakuSejak: payload.berlaku_sejak, rtId });
+      await api.createPeraturan({ judul: payload.judul, fileUrl, imageUrl, ringkasan: payload.ringkasan, berlakuSejak: payload.berlaku_sejak, rtId });
     }
     await refresh();
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Hapus peraturan ini?')) return;
+  const handleDelete = async () => {
+    if (!deleting) return;
+    const id = deleting.id;
+    setDeleting(null);
+    setActionError(null);
     try {
       await api.deletePeraturan(id);
       await refresh();
     } catch (e) {
-      alert((e as Error).message);
+      setActionError((e as Error).message);
     }
   };
+
+  const openDetail = (id: number) => () =>
+    navigate(slug ? paths.admin.peraturanDetail(slug, String(id)) : '#');
 
   const renderContent = () => {
     if (loading) {
@@ -97,11 +114,11 @@ export function AdminPeraturanView() {
           <Alert
             severity="error"
             action={
-              <Button size="small" onClick={refresh} sx={{ textTransform: 'none', fontSize: 11 }}>
+              <Button size="small" onClick={refresh} sx={{ textTransform: 'none' }}>
                 Coba lagi
               </Button>
             }
-            sx={{ borderRadius: 1.5, fontSize: 12 }}
+            sx={{ borderRadius: 1.5 }}
           >
             {error}
           </Alert>
@@ -127,150 +144,12 @@ export function AdminPeraturanView() {
           >
             <Iconify icon="solar:file-text-bold" width={28} sx={{ color: 'primary.main' }} />
           </Box>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25, fontSize: 14 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25 }}>
             Belum ada peraturan
           </Typography>
-          <Typography variant="caption" sx={{ color: 'text.secondary', mb: 2, maxWidth: 280, mx: 'auto', display: 'block', fontSize: 12 }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', mb: 2, maxWidth: 280, mx: 'auto', display: 'block' }}>
             Tambahkan peraturan pertama agar warga dapat melihat tata tertib yang berlaku.
           </Typography>
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<Iconify icon="solar:add-circle-bold" width={16} />}
-            onClick={() => { setEditing(null); setDialogOpen(true); }}
-            sx={{
-              bgcolor: 'primary.main',
-              color: 'common.white',
-              borderRadius: 1.5,
-              textTransform: 'none',
-              fontWeight: 600,
-              fontSize: 12,
-              py: 0.75,
-              '&:hover': { bgcolor: 'primary.dark' },
-            }}
-          >
-            Tambah Peraturan
-          </Button>
-        </Box>
-      );
-    }
-
-    return (
-      <Stack spacing={0}>
-        {items.map((row) => {
-          const isPdf = row.file_url?.toLowerCase().endsWith('.pdf');
-          return (
-            <Box
-              key={row.id}
-              onClick={() => navigate(slug ? paths.admin.peraturanDetail(slug, String(row.id)) : '#')}
-              sx={{
-                px: 2,
-                py: 1.5,
-                borderBottom: '1px solid',
-                borderColor: 'divider',
-                '&:last-child': { borderBottom: 'none' },
-                '&:hover': { bgcolor: 'action.hover' },
-                cursor: 'pointer',
-                transition: 'background-color 0.15s',
-              }}
-            >
-            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-              {row.image_url ? (
-                <Box
-                  component="img"
-                  src={row.image_url}
-                  alt={row.judul}
-                  sx={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 1.5,
-                    objectFit: 'cover',
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    flexShrink: 0,
-                    cursor: 'pointer',
-                  }}
-                  onClick={() => window.open(row.image_url, '_blank')}
-                />
-              ) : (
-                <Box
-                  sx={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 1.5,
-                    bgcolor: 'primary.lighter',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Iconify icon="solar:file-text-bold" width={20} sx={{ color: 'primary.main' }} />
-                </Box>
-              )}
-
-              <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.25, fontSize: 13 }}>
-                  {row.judul}
-                </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  {isPdf && (
-                    <Box sx={{ px: 0.75, py: 0.15, borderRadius: 0.75, bgcolor: 'error.lighter', color: 'error.main', fontSize: 10, fontWeight: 500 }}>
-                      PDF
-                    </Box>
-                  )}
-                  {row.file_url && (
-                    <Button
-                      size="small"
-                      startIcon={<Iconify icon="solar:export-bold" width={12} />}
-                      onClick={(e) => { e.stopPropagation(); window.open(row.file_url, '_blank'); }}
-                      sx={{ textTransform: 'none', color: 'text.secondary', fontSize: 12, minWidth: 0, p: 0 }}
-                    >
-                      {isPdf ? 'Buka' : 'File'}
-                    </Button>
-                  )}
-                  <Typography variant="caption" sx={{ color: 'text.disabled' }}>
-                    {new Date(row.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
-                  </Typography>
-                </Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
-                <IconButton
-                  size="small"
-                  onClick={() => { setEditing(row); setDialogOpen(true); }}
-                  sx={{ color: 'text.secondary', '&:hover': { bgcolor: 'primary.lighter', color: 'primary.main' } }}
-                >
-                  <Iconify icon="solar:pen-bold" width={16} />
-                </IconButton>
-                <IconButton
-                  size="small"
-                  onClick={() => handleDelete(row.id)}
-                  sx={{ color: 'text.disabled', '&:hover': { bgcolor: 'error.lighter', color: 'error.main' } }}
-                >
-                  <Iconify icon="solar:trash-bin-trash-bold" width={16} />
-                </IconButton>
-              </Box>
-            </Box>
-          </Box>
-          );
-        })}
-      </Stack>
-    );
-  };
-
-  return (
-    <Stack spacing={3}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700, color: 'text.primary', mb: 0.5 }}>
-            Peraturan Warga
-          </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            Kelola peraturan dan tata tertib yang berlaku untuk warga.
-          </Typography>
-        </Box>
-        {items.length > 0 && (
           <Button
             variant="contained"
             startIcon={<Iconify icon="solar:add-circle-bold" width={18} />}
@@ -281,17 +160,167 @@ export function AdminPeraturanView() {
               borderRadius: 2,
               textTransform: 'none',
               fontWeight: 600,
-              '&:hover': { bgcolor: 'primary.dark' },
+              minHeight: 48,
+              px: 3,
+              boxShadow: 'none',
+              '&:hover': { bgcolor: 'primary.dark', boxShadow: 'none' },
             }}
           >
-            Tambah
+            Tambah Peraturan
           </Button>
-        )}
-      </Box>
+        </Box>
+      );
+    }
+
+    return (
+      <Stack spacing={0}>
+        {items.map((row) => (
+            <Box
+              key={row.id}
+              role="button"
+              tabIndex={0}
+              aria-label={`Lihat detail ${row.judul}`}
+              onClick={openDetail(row.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openDetail(row.id)();
+                }
+              }}
+              sx={{
+                px: 2,
+                py: 1.5,
+                borderBottom: '1px solid',
+                borderColor: 'divider',
+                '&:last-child': { borderBottom: 'none' },
+                '&:hover': { bgcolor: 'action.hover' },
+                '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 },
+                cursor: 'pointer',
+                transition: 'background-color 0.15s',
+              }}
+            >
+            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
+              {/* thumbnail hanya kalau ada gambar sungguhan — ikon generik di tiap
+                  baris cuma makan lebar judul tanpa membedakan apa pun */}
+              {row.image_url && (
+                <Box
+                  component="img"
+                  src={row.image_url}
+                  alt=""
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 1.5,
+                    objectFit: 'cover',
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    flexShrink: 0,
+                  }}
+                />
+              )}
+
+              <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', mb: 0.5 }}>
+                  {row.judul}
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  {new Date(row.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+                </Typography>
+              </Box>
+
+              <IconButton
+                aria-label={`Aksi untuk ${row.judul}`}
+                onClick={(e) => { e.stopPropagation(); setMenu({ el: e.currentTarget, row }); }}
+                sx={{
+                  width: 40,
+                  height: 40,
+                  alignSelf: 'center',
+                  flexShrink: 0,
+                  color: 'text.secondary',
+                  '&:hover': { bgcolor: 'action.hover', color: 'text.primary' },
+                }}
+              >
+                <Iconify icon="eva:more-vertical-fill" width={20} />
+              </IconButton>
+            </Box>
+          </Box>
+        ))}
+      </Stack>
+    );
+  };
+
+  return (
+    <Stack spacing={1.5} sx={{ pb: 8 }}>
+      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+        Kelola peraturan dan tata tertib yang berlaku untuk warga.
+      </Typography>
+
+      {actionError && (
+        <Alert severity="error" onClose={() => setActionError(null)} sx={{ borderRadius: 1.5 }}>
+          {actionError}
+        </Alert>
+      )}
 
       <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
         {renderContent()}
       </Card>
+
+      {/* Floating — daftar peraturan bisa panjang, tombol di bawah daftar
+          mengharuskan scroll sampai habis dulu. Dibungkus supaya ikut lebar
+          kolom 460px di AdminLayout, bukan menempel ke tepi layar desktop. */}
+      {items.length > 0 && (
+        <Box
+          sx={{
+            position: 'fixed',
+            left: 0,
+            right: 0,
+            bottom: 'calc(16px + env(safe-area-inset-bottom))',
+            zIndex: 10,
+            pointerEvents: 'none',
+          }}
+        >
+          <Box sx={{ maxWidth: 460, mx: 'auto', px: 2, display: 'flex', justifyContent: 'flex-end' }}>
+            <Fab
+              variant="extended"
+              onClick={() => { setEditing(null); setDialogOpen(true); }}
+              sx={{
+                pointerEvents: 'auto',
+                bgcolor: 'primary.main',
+                color: 'common.white',
+                textTransform: 'none',
+                fontWeight: 600,
+                '&:hover': { bgcolor: 'primary.dark' },
+              }}
+            >
+              <Iconify icon="solar:add-circle-bold" width={20} sx={{ mr: 1 }} />
+              Tambah
+            </Fab>
+          </Box>
+        </Box>
+      )}
+
+      <Menu
+        open={Boolean(menu)}
+        anchorEl={menu?.el ?? null}
+        onClose={() => setMenu(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <MenuItem
+          onClick={() => { setEditing(menu?.row ?? null); setDialogOpen(true); setMenu(null); }}
+          sx={{ minHeight: 44, gap: 1.5 }}
+        >
+          <Iconify icon="solar:pen-bold" width={18} sx={{ color: 'text.secondary' }} />
+          Ubah
+        </MenuItem>
+        <MenuItem
+          onClick={() => { setDeleting(menu?.row ?? null); setMenu(null); }}
+          sx={{ minHeight: 44, gap: 1.5, color: 'error.main' }}
+        >
+          <Iconify icon="solar:trash-bin-trash-bold" width={18} />
+          Hapus
+        </MenuItem>
+      </Menu>
 
       <PeraturanDialog
         open={dialogOpen}
@@ -299,6 +328,27 @@ export function AdminPeraturanView() {
         onSave={handleSave}
         initial={editing}
       />
+
+      <Dialog open={Boolean(deleting)} onClose={() => setDeleting(null)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 600 }}>Hapus peraturan?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            &ldquo;{deleting?.judul}&rdquo; akan dihapus dan tidak lagi terlihat oleh warga.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setDeleting(null)} sx={{ textTransform: 'none' }}>
+            Batal
+          </Button>
+          <Button
+            variant="contained"
+            onClick={handleDelete}
+            sx={{ bgcolor: 'error.main', textTransform: 'none', '&:hover': { bgcolor: 'error.dark' } }}
+          >
+            Hapus
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Stack>
   );
 }
