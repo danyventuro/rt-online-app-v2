@@ -7,9 +7,7 @@ import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import Typography from '@mui/material/Typography';
-import ToggleButton from '@mui/material/ToggleButton';
 import CircularProgress from '@mui/material/CircularProgress';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { paths } from 'src/routes/paths';
 
@@ -19,7 +17,6 @@ import {
   DURASI,
   type Mode,
   todayLocal,
-  PAKET_HARGA,
   tambahBulan,
   formatRupiah,
   hitungPesanan,
@@ -31,6 +28,25 @@ import {
 
 import { generateQr } from '../api';
 import { usePaketProfile } from '../hooks/use-paket-profile';
+
+const colors = {
+  primary: {
+    main: '#0F8A78',
+    dark: '#0B7466',
+    light: '#DDF5F0',
+  },
+  background: {
+    page: '#F6F7F8',
+    card: '#FFFFFF',
+  },
+  text: {
+    primary: '#1C252E',
+    secondary: '#637381',
+    muted: '#919EAB',
+  },
+  border: '#DFE3E8',
+  divider: '#E9ECEF',
+};
 
 export function AdminPaketView() {
   const { slug } = useParams() as { slug?: string };
@@ -58,19 +74,16 @@ export function AdminPaketView() {
   const sisaHari = useMemo(() => hitungSisaHari(aktifSampai, hariIni), [aktifSampai, hariIni]);
   const bisaTambah = sisaHari > 0 && addonAktif.length < 2;
 
-  // Default mode: tambah jika bisa, else perpanjang
   useEffect(() => {
     if (!profileLoading) {
       setMode(bisaTambah ? 'tambah' : 'perpanjang');
     }
   }, [bisaTambah, profileLoading]);
 
-  // Reset pilihan saat ganti mode
   useEffect(() => {
     setPaket([]);
   }, [mode]);
 
-  // Refresh hariIni saat tab kembali terlihat (identitas objek dipertahankan jika tanggal sama)
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
@@ -119,7 +132,6 @@ export function AdminPaketView() {
       const status = err.status;
 
       if (status === 401) {
-        // Token invalid/expired — jangan tampilkan pesan teknis.
         setAuthError(true);
         setErrorMsg('Sesi Anda telah berakhir. Silakan masuk kembali untuk melanjutkan pembayaran.');
         setErrorTrxId(null);
@@ -146,7 +158,6 @@ export function AdminPaketView() {
   };
 
   const handleLoginAgain = () => {
-    // Hapus sesi non-valid lalu arahkan ke login, simpan URL saat ini agar bisa kembali.
     logout();
     const current = encodeURIComponent(location.pathname + location.search);
     const loginPath = slug ? `${paths.admin.login(slug)}?returnTo=${current}` : `/admin/login?returnTo=${current}`;
@@ -172,15 +183,19 @@ export function AdminPaketView() {
 
   if (profileLoading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-        <CircularProgress sx={{ color: 'primary.main' }} />
+      <Box sx={{ minHeight: '100vh', bgcolor: colors.background.page, display: 'flex', justifyContent: 'center', py: 8 }}>
+        <CircularProgress sx={{ color: colors.primary.main }} />
       </Box>
     );
   }
 
-  const formatAktifSampai = aktifSampai
-    ? new Date(aktifSampai).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-    : '-';
+  const calculateNextActiveDate = () => {
+    if (!aktifSampai) return '';
+    const cur = parseLocalDate(aktifSampai);
+    const base = cur && cur > hariIni ? cur : hariIni;
+    const next = tambahBulan(base, Number(durasi));
+    return next.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  };
 
   return (
     <>
@@ -239,24 +254,30 @@ export function AdminPaketView() {
                 value={mode}
                 onChange={(_, v) => v && setMode(v)}
                 sx={{
-                  bgcolor: 'grey.100',
-                  borderRadius: 99,
-                  p: 0.5,
-                  '& .MuiToggleButton-root': {
-                    flex: 1,
-                    borderRadius: 99,
-                    border: 'none',
-                    py: 0.75,
-                    textTransform: 'none',
-                    fontWeight: 600,
-                    fontSize: 12,
-                    color: 'text.secondary',
-                    '&.Mui-selected': {
-                      bgcolor: 'primary.main',
-                      color: 'common.white',
-                      '&:hover': { bgcolor: 'primary.dark' },
-                    },
+                  bgcolor: colors.background.card,
+                  border: `1px solid ${isSelected ? colors.primary.main : colors.border}`,
+                  borderWidth: isSelected ? 2 : 1,
+                  borderRadius: 1.5,
+                  p: 2,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 2,
+                  cursor: terkunci ? 'not-allowed' : 'pointer',
+                  opacity: terkunci ? 0.6 : 1,
+                  transition: 'all 0.15s',
+                  '&:hover': {
+                    bgcolor: terkunci ? colors.background.card : isSelected ? colors.primary.light : '#FAFAFA',
+                    borderColor: terkunci ? colors.border : isSelected ? colors.primary.main : colors.divider,
                   },
+                  boxShadow: isSelected ? `0 0 0 2px ${colors.primary.light}` : 'none',
+                }}
+                role="button"
+                tabIndex={terkunci ? -1 : 0}
+                onKeyDown={(e) => {
+                  if (!terkunci && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    togglePaket(pkg.key);
+                  }
                 }}
               >
                 <ToggleButton value="tambah">Tambah paket</ToggleButton>
@@ -286,38 +307,89 @@ export function AdminPaketView() {
               const terkunci = mode === 'tambah' && isAktif;
               return (
                 <Box
-                  key={pkg.key}
-                  onClick={() => !terkunci && togglePaket(pkg.key)}
                   sx={{
-                    p: 2,
+                    width: 40,
+                    height: 40,
+                    borderRadius: '50%',
+                    bgcolor: colors.primary.light,
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 1.5,
-                    cursor: terkunci ? 'not-allowed' : 'pointer',
-                    bgcolor: terkunci ? 'grey.50' : isSelected ? 'primary.lighter' : 'transparent',
-                    border: '1px solid',
-                    borderColor: isSelected ? 'primary.main' : 'divider',
-                    borderRadius: 2,
-                    mx: 1,
-                    my: 0.75,
-                    opacity: terkunci ? 0.6 : 1,
-                    transition: 'all 0.15s',
-                    '&:hover': { bgcolor: terkunci ? 'grey.50' : isSelected ? 'primary.lighter' : 'action.hover' },
+                    justifyContent: 'center',
+                    flexShrink: 0,
                   }}
                 >
+                  <Iconify icon={pkg.icon as any} width={22} sx={{ color: colors.primary.main }} />
+                </Box>
+                <Box sx={{ flexGrow: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.25 }}>
+                    <Typography
+                      variant="body1"
+                      sx={{
+                        fontWeight: 600,
+                        color: colors.text.primary,
+                        fontSize: 15,
+                      }}
+                    >
+                      {pkg.title}
+                    </Typography>
+                    {isAktif && (
+                      <Box
+                        sx={{
+                          px: 1,
+                          py: 0.15,
+                          borderRadius: 99,
+                          bgcolor: colors.divider,
+                          color: colors.text.muted,
+                          fontSize: 10,
+                          fontWeight: 600,
+                        }}
+                      >
+                        Sudah aktif
+                      </Box>
+                    )}
+                  </Box>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: colors.text.secondary,
+                      fontSize: 12,
+                      lineHeight: 1.4,
+                      display: 'block',
+                      mb: 0.5,
+                    }}
+                  >
+                    {pkg.description}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 600,
+                      color: colors.primary.main,
+                      fontSize: 12,
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {formatRupiah(pkg.price)} / bulan
+                  </Typography>
+                </Box>
+                {!terkunci && (
                   <Box
                     sx={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 2,
-                      bgcolor: isSelected ? 'primary.main' : 'primary.lighter',
+                      width: 24,
+                      height: 24,
+                      borderRadius: 4,
+                      border: `2px solid ${isSelected ? colors.primary.main : colors.border}`,
+                      bgcolor: isSelected ? colors.primary.main : colors.background.card,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0,
+                      transition: 'all 0.15s',
                     }}
                   >
-                    <Iconify icon={pkg.icon as any} width={22} sx={{ color: isSelected ? 'common.white' : 'primary.main' }} />
+                    {isSelected && (
+                      <Iconify icon="solar:check-circle-bold" width={14} sx={{ color: '#FFFFFF' }} />
+                    )}
                   </Box>
                   <Box sx={{ flexGrow: 1 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -360,7 +432,7 @@ export function AdminPaketView() {
           </Stack>
         </Box>
 
-        {/* Masa aktif — hanya mode perpanjang — §6.1 ④ */}
+        {/* 3. Masa aktif */}
         {mode === 'perpanjang' && (
           <Box sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
             <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
@@ -380,110 +452,247 @@ export function AdminPaketView() {
                     flexDirection: 'column',
                     py: 1.25,
                     minHeight: 56,
-                    borderRadius: 2,
-                    border: '1px solid',
-                    borderColor: 'divider',
+                    borderRadius: 1.5,
+                    borderColor: durasi === d ? colors.primary.main : colors.border,
+                    bgcolor: durasi === d ? colors.primary.dark : colors.background.card,
+                    color: durasi === d ? '#FFFFFF' : colors.text.primary,
+                    fontWeight: 600,
+                    fontSize: 13,
                     textTransform: 'none',
-                    '&.Mui-selected': {
-                      bgcolor: 'primary.lighter',
-                      borderColor: 'primary.main',
-                      color: 'primary.main',
-                      '&:hover': { bgcolor: 'primary.lighter' },
+                    transition: 'all 0.15s',
+                    '&:hover': {
+                      bgcolor: durasi === d ? colors.primary.main : '#FAFAFA',
+                      borderColor: durasi === d ? colors.primary.main : colors.divider,
                     },
-                  },
-                }}
-              >
-                <ToggleButton value="1">
-                  <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>1 bulan</Typography>
-                </ToggleButton>
-                <ToggleButton value="6">
-                  <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>6 bulan</Typography>
-                  <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600, fontSize: 10 }}>
-                    Hemat 10%
-                  </Typography>
-                </ToggleButton>
-                <ToggleButton value="12">
-                  <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>12 bulan</Typography>
-                  <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600, fontSize: 10 }}>
-                    Hemat 20%
-                  </Typography>
-                </ToggleButton>
-              </ToggleButtonGroup>
+                    '&.Mui-focused': {
+                      boxShadow: `0 0 0 2px ${colors.primary.light}`,
+                    },
+                  }}
+                >
+                  <Box sx={{ textAlign: 'center' }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13, lineHeight: 1.3 }}>
+                      {d} bulan
+                    </Typography>
+                    {d !== '1' && (
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          color: durasi === d ? 'rgba(255,255,255,0.8)' : colors.primary.main,
+                          fontWeight: 600,
+                          fontSize: 10,
+                          lineHeight: 1.3,
+                          mt: 0.25,
+                          display: 'block',
+                        }}
+                      >
+                        Hemat {DURASI[d].diskon * 100}%
+                      </Typography>
+                    )}
+                  </Box>
+                </Button>
+              ))}
             </Box>
           </Box>
         )}
 
-        {/* Rincian pembayaran — §6.1 ⑤ — bentuk sama persis dengan halaman QRIS */}
-        <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-          <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-              Rincian pembayaran
+        {/* 4. Rincian pembayaran */}
+        <Card
+          sx={{
+            bgcolor: colors.background.card,
+            border: `1px solid ${colors.border}`,
+            borderRadius: 2,
+            boxShadow: 'none',
+            p: 2.5,
+            mb: 3,
+          }}
+        >
+          <Typography
+            variant="h6"
+            sx={{
+              fontWeight: 700,
+              color: colors.text.primary,
+              fontSize: 16,
+              mb: 2,
+            }}
+          >
+            Rincian pembayaran
+          </Typography>
+
+          {pesanan.lines.length === 0 ? (
+            <Typography
+              variant="body2"
+              sx={{
+                color: colors.text.secondary,
+                textAlign: 'center',
+                py: 2,
+                fontSize: 13,
+              }}
+            >
+              Pilih minimal satu paket untuk melihat rincian.
             </Typography>
-          </Box>
-          <Box sx={{ p: 2 }}>
-            {pesanan.lines.length === 0 ? (
-              <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', py: 1.5, fontSize: 13 }}>
-                Pilih minimal satu paket untuk melihat rincian.
-              </Typography>
-            ) : (
-              <Stack spacing={1}>
-                {pesanan.lines.map((line) => (
-                  <Box key={line.key} sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <Box>
-                      <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 500, fontSize: 13 }}>
-                        {line.label}
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, fontFamily: 'monospace' }}>
-                        {line.detail}
-                      </Typography>
-                    </Box>
-                    <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 500, fontSize: 13, fontFamily: 'monospace', fontVariantNumeric: 'tabular-nums' }}>
-                      {formatRupiah(line.harga)}
+          ) : (
+            <Stack spacing={1.5}>
+              {pesanan.lines.map((line) => (
+                <Box key={line.key} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                  <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: colors.text.primary,
+                        fontWeight: 600,
+                        fontSize: 13,
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      {line.label}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: colors.text.secondary,
+                        fontSize: 11,
+                        fontFamily: 'monospace',
+                        lineHeight: 1.4,
+                        display: 'block',
+                        mt: 0.25,
+                      }}
+                    >
+                      {line.detail}
                     </Typography>
                   </Box>
-                ))}
-                <Box sx={{ borderTop: '1px dashed', borderColor: 'divider', my: 1 }} />
-                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>Subtotal</Typography>
-                  <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 500, fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
-                    {formatRupiah(pesanan.subtotal)}
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: colors.text.primary,
+                      fontWeight: 600,
+                      fontSize: 13,
+                      fontFamily: 'monospace',
+                      fontVariantNumeric: 'tabular-nums',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {formatRupiah(line.harga)}
                   </Typography>
                 </Box>
-                {pesanan.diskon > 0 && (
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <Typography variant="body2" sx={{ color: 'primary.main', fontSize: 13 }}>
-                      Hemat {DURASI[durasi].diskon * 100}% ({durasi} bulan)
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: 'primary.main', fontWeight: 500, fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
-                      -{formatRupiah(pesanan.diskon)}
-                    </Typography>
-                  </Box>
-                )}
-                <Box sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 1, display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 13 }}>Total</Typography>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main', fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>
+              ))}
+
+              <Box sx={{ borderTop: `1px solid ${colors.divider}`, my: 0.5 }} />
+
+              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                <Typography variant="body2" sx={{ color: colors.text.secondary, fontSize: 13 }}>
+                  Subtotal
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: colors.text.secondary,
+                    fontWeight: 600,
+                    fontSize: 13,
+                    fontFamily: 'monospace',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {formatRupiah(pesanan.subtotal)}
+                </Typography>
+              </Box>
+
+              {pesanan.diskon > 0 && (
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: colors.primary.main,
+                      fontSize: 13,
+                      fontWeight: 500,
+                    }}
+                  >
+                    Diskon {DURASI[durasi].diskon * 100}% ({durasi} bulan)
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: colors.primary.main,
+                      fontWeight: 600,
+                      fontSize: 13,
+                      fontFamily: 'monospace',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    -{formatRupiah(pesanan.diskon)}
+                  </Typography>
+                </Box>
+              )}
+
+              <Box sx={{ borderTop: `1px solid ${colors.border}`, pt: 1.5, mt: 0.5 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <Typography
+                    variant="h6"
+                    sx={{
+                      fontWeight: 700,
+                      color: colors.text.primary,
+                      fontSize: 16,
+                    }}
+                  >
+                    Total
+                  </Typography>
+                  <Typography
+                    variant="h6"
+                    sx={{
+                      fontWeight: 700,
+                      color: colors.primary.dark,
+                      fontSize: 20,
+                      fontFamily: 'monospace',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
                     {formatRupiah(pesanan.total)}
                   </Typography>
                 </Box>
-                {mode === 'perpanjang' && aktifSampai && (
-                  <Box sx={{ bgcolor: 'grey.50', borderRadius: 1.5, p: 1.25, mt: 0.5 }}>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <Iconify icon="solar:clock-circle-bold" width={12} /> Semua paket aktif sampai{' '}
-                      {(() => {
-                        const cur = parseLocalDate(aktifSampai);
-                        const base = cur && cur > hariIni ? cur : hariIni;
-                        const next = tambahBulan(base, Number(durasi));
-                        return next.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-                      })()}
-                    </Typography>
-                  </Box>
-                )}
-                <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: 10 }}>
-                  Harga di atas perkiraan. Total akhir dan cara pembayaran dikonfirmasi setelah QR dibuat.
-                </Typography>
-              </Stack>
-            )}
-          </Box>
+              </Box>
+
+              {mode === 'perpanjang' && aktifSampai && (
+                <Box
+                  sx={{
+                    bgcolor: '#F6F7F8',
+                    borderRadius: 1,
+                    p: 1.5,
+                    mt: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1,
+                  }}
+                >
+                  <Iconify icon="solar:calendar-date-bold" width={18} sx={{ color: colors.text.secondary }} />
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: colors.text.secondary,
+                      fontSize: 11,
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    Semua paket aktif sampai{' '}
+                    <Box component="span" sx={{ fontWeight: 600, color: colors.text.primary }}>
+                      {calculateNextActiveDate()}
+                    </Box>
+                  </Typography>
+                </Box>
+              )}
+
+              <Typography
+                variant="caption"
+                sx={{
+                  color: colors.text.muted,
+                  fontSize: 11,
+                  lineHeight: 1.5,
+                  mt: 1,
+                  display: 'block',
+                }}
+              >
+                Harga di atas perkiraan. Total akhir dan cara pembayaran dikonfirmasi setelah QR dibuat.
+              </Typography>
+            </Stack>
+          )}
         </Card>
 
       </Stack>
@@ -512,10 +721,10 @@ export function AdminPaketView() {
           disabled={!hasPaket || saving}
           onClick={onLanjutkan}
           sx={{
-            bgcolor: hasPaket ? 'primary.main' : 'grey.300',
-            color: hasPaket ? 'common.white' : 'text.disabled',
-            borderRadius: 3,
-            py: 1.75,
+            bgcolor: hasPaket ? colors.primary.main : colors.divider,
+            color: hasPaket ? '#FFFFFF' : colors.text.muted,
+            borderRadius: 1.5,
+            py: 1.5,
             fontWeight: 700,
             textTransform: 'none',
             fontSize: 14,
@@ -523,16 +732,19 @@ export function AdminPaketView() {
           }}
         >
           {saving ? (
-            <CircularProgress size={20} sx={{ color: 'white' }} />
+            <CircularProgress size={20} sx={{ color: '#FFFFFF' }} />
           ) : hasPaket ? (
-            `Lanjutkan Pembayaran › ${formatRupiah(pesanan.total)}`
+            `Lanjutkan Pembayaran — ${formatRupiah(pesanan.total)}`
           ) : (
             'Pilih paket dulu'
           )}
         </Button>
       </Box>
 
-      {/* Modal error — portal ke body, fixed overlay centered, fokus trap via MUI Modal */}
+        <Box sx={{ height: 24 }} />
+      </Box>
+
+      {/* Modal error */}
       <Dialog
         open={errorOpen}
         onClose={closeError}
@@ -547,10 +759,11 @@ export function AdminPaketView() {
           sx: {
             width: '100%',
             maxWidth: 380,
-            borderRadius: 3,
-            mx: 2,
+            borderRadius: 2,
+            mx: 1.5,
             p: 3,
             textAlign: 'center',
+            bgcolor: colors.background.card,
           },
         }}
       >
@@ -560,8 +773,8 @@ export function AdminPaketView() {
               width: 48,
               height: 48,
               borderRadius: '50%',
-              bgcolor: authError ? 'grey.100' : 'error.lighter',
-              color: authError ? 'text.secondary' : 'error.main',
+              bgcolor: authError ? colors.divider : '#FEECEC',
+              color: authError ? colors.text.secondary : '#D93025',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -571,10 +784,18 @@ export function AdminPaketView() {
           >
             <Iconify icon="solar:danger-bold" width={24} />
           </Box>
-          <Typography id="paket-error-title" variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary', mb: 1 }}>
+          <Typography
+            id="paket-error-title"
+            variant="subtitle1"
+            sx={{ fontWeight: 700, color: colors.text.primary, mb: 1 }}
+          >
             {authError ? 'Sesi Berakhir' : 'Terjadi Kesalahan'}
           </Typography>
-          <Typography id="paket-error-desc" variant="body2" sx={{ color: 'text.secondary', mb: 3, fontSize: 13, lineHeight: 1.5 }}>
+          <Typography
+            id="paket-error-desc"
+            variant="body2"
+            sx={{ color: colors.text.secondary, mb: 3, fontSize: 13, lineHeight: 1.5 }}
+          >
             {errorMsg}
           </Typography>
           <Stack direction="column" spacing={1.5} sx={{ width: '100%' }}>
@@ -584,16 +805,14 @@ export function AdminPaketView() {
                 fullWidth
                 onClick={handleLoginAgain}
                 sx={{
-                  bgcolor: 'primary.main',
-                  color: 'common.white',
-                  borderRadius: 2,
-                  py: 1.4,
+                  bgcolor: colors.primary.main,
+                  color: '#FFFFFF',
+                  borderRadius: 1.5,
+                  py: 1.25,
                   minHeight: 48,
                   textTransform: 'none',
                   fontWeight: 600,
-                  display: 'inline-flex',
-                  justifyContent: 'center',
-                  '&:hover': { bgcolor: 'primary.dark' },
+                  '&:hover': { bgcolor: colors.primary.dark },
                 }}
               >
                 Masuk Kembali
@@ -607,16 +826,14 @@ export function AdminPaketView() {
                   navigate(slug ? `${paths.admin.paket(slug)}/qris?trx=${encodeURIComponent(errorTrxId)}` : `/admin/paket/qris?trx=${encodeURIComponent(errorTrxId)}`);
                 }}
                 sx={{
-                  bgcolor: 'primary.main',
-                  color: 'common.white',
-                  borderRadius: 2,
-                  py: 1.4,
+                  bgcolor: colors.primary.main,
+                  color: '#FFFFFF',
+                  borderRadius: 1.5,
+                  py: 1.25,
                   minHeight: 48,
                   textTransform: 'none',
                   fontWeight: 600,
-                  display: 'inline-flex',
-                  justifyContent: 'center',
-                  '&:hover': { bgcolor: 'primary.dark' },
+                  '&:hover': { bgcolor: colors.primary.dark },
                 }}
               >
                 Lanjutkan Pembayaran
@@ -627,16 +844,14 @@ export function AdminPaketView() {
               fullWidth
               onClick={closeError}
               sx={{
-                borderColor: 'divider',
-                color: 'text.primary',
-                borderRadius: 2,
-                py: 1.4,
+                borderColor: colors.border,
+                color: colors.text.primary,
+                borderRadius: 1.5,
+                py: 1.25,
                 minHeight: 48,
                 textTransform: 'none',
                 fontWeight: 600,
-                display: 'inline-flex',
-                justifyContent: 'center',
-                '&:hover': { bgcolor: 'action.hover', borderColor: 'divider' },
+                '&:hover': { bgcolor: '#FAFAFA', borderColor: colors.divider },
               }}
             >
               Tutup
@@ -644,8 +859,6 @@ export function AdminPaketView() {
           </Stack>
         </Box>
       </Dialog>
-    </>
+    </Box>
   );
 }
-
-
