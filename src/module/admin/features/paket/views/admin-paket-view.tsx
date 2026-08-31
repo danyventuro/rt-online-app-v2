@@ -31,18 +31,18 @@ import { usePaketProfile } from '../hooks/use-paket-profile';
 
 const colors = {
   primary: {
-    main: '#0F8A78',
-    dark: '#0B7466',
-    light: '#DDF5F0',
+    main: '#3878B8',
+    dark: '#2E6399',
+    light: '#E8F0FA',
   },
   background: {
-    page: '#F6F7F8',
+    page: '#F4F6F8',
     card: '#FFFFFF',
   },
   text: {
-    primary: '#1C252E',
-    secondary: '#637381',
-    muted: '#919EAB',
+    primary: '#1A1D21',
+    secondary: '#5E6C84',
+    muted: '#8B95A5',
   },
   border: '#DFE3E8',
   divider: '#E9ECEF',
@@ -199,7 +199,7 @@ export function AdminPaketView() {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: colors.background.page }}>
-      <Box sx={{ width: '100%', maxWidth: 640, mx: 'auto', px: 1.5, py: 3 }}>
+      <Box sx={{ width: '100%', maxWidth: 640, mx: 'auto', px: 1, py: 2 }}>
         {/* 1. Informasi paket aktif */}
         <Card
           sx={{
@@ -207,49 +207,33 @@ export function AdminPaketView() {
             border: `1px solid ${colors.border}`,
             borderRadius: 2,
             boxShadow: 'none',
-            p: 2,
-            mb: 3,
+            p: 1.5,
+            mb: 2,
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
-            <Box
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography
+              variant="h6"
               sx={{
-                width: 40,
-                height: 40,
-                borderRadius: '50%',
-                bgcolor: colors.primary.light,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
+                fontWeight: 700,
+                color: colors.text.primary,
+                fontSize: 16,
+                lineHeight: 1.3,
+                mb: 0.5,
               }}
             >
-              <Iconify icon="solar:wad-of-money-bold" width={20} sx={{ color: colors.primary.main }} />
-            </Box>
-            <Box sx={{ flexGrow: 1, pt: 0.5 }}>
-              <Typography
-                variant="h6"
-                sx={{
-                  fontWeight: 700,
-                  color: colors.text.primary,
-                  fontSize: 18,
-                  lineHeight: 1.3,
-                  mb: 0.5,
-                }}
-              >
-                Free
-              </Typography>
-              <Typography
-                variant="body2"
-                sx={{
-                  color: colors.text.secondary,
-                  fontSize: 13,
-                  lineHeight: 1.5,
-                }}
-              >
-                Belum ada paket berbayar. Pilih paket di bawah untuk menambah layanan.
-              </Typography>
-            </Box>
+              Free
+            </Typography>
+            <Typography
+              variant="body2"
+              sx={{
+                color: colors.text.secondary,
+                fontSize: 13,
+                lineHeight: 1.5,
+              }}
+            >
+              Belum ada paket berbayar. Pilih paket di bawah untuk menambah layanan.
+            </Typography>
           </Box>
         </Card>
 
@@ -261,13 +245,12 @@ export function AdminPaketView() {
             color: colors.text.primary,
             fontSize: 16,
             mb: 1,
-            ml: 0.5,
           }}
         >
           Pilih paket
         </Typography>
 
-        <Stack spacing={1} mb={3}>
+        <Stack spacing={0.75} mb={2}>
           {packages.map((pkg) => {
             const isAktif = addonAktif.includes(pkg.key);
             const isSelected = paket.includes(pkg.key);
@@ -282,10 +265,10 @@ export function AdminPaketView() {
                   border: `1px solid ${isSelected ? colors.primary.main : colors.border}`,
                   borderWidth: isSelected ? 2 : 1,
                   borderRadius: 1.5,
-                  p: 2,
+                  p: 1.5,
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 2,
+                  gap: 1.5,
                   cursor: terkunci ? 'not-allowed' : 'pointer',
                   opacity: terkunci ? 0.6 : 1,
                   transition: 'all 0.15s',
@@ -306,8 +289,8 @@ export function AdminPaketView() {
               >
                 <Box
                   sx={{
-                    width: 40,
-                    height: 40,
+                    width: 36,
+                    height: 36,
                     borderRadius: '50%',
                     bgcolor: colors.primary.light,
                     display: 'flex',
@@ -316,7 +299,7 @@ export function AdminPaketView() {
                     flexShrink: 0,
                   }}
                 >
-                  <Iconify icon={pkg.icon as any} width={22} sx={{ color: colors.primary.main }} />
+                  <Iconify icon={pkg.icon as any} width={20} sx={{ color: colors.primary.main }} />
                 </Box>
                 <Box sx={{ flexGrow: 1 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.25 }}>
@@ -405,7 +388,6 @@ export function AdminPaketView() {
                 color: colors.text.primary,
                 fontSize: 16,
                 mb: 1,
-                ml: 0.5,
               }}
             >
               Masa aktif
@@ -415,7 +397,7 @@ export function AdminPaketView() {
                 display: 'grid',
                 gridTemplateColumns: 'repeat(3, 1fr)',
                 gap: 1,
-                mb: 3,
+                mb: 2,
               }}
             >
               {(['1', '6', '12'] as DurasiKey[]).map((d) => (
@@ -478,8 +460,8 @@ export function AdminPaketView() {
             border: `1px solid ${colors.border}`,
             borderRadius: 2,
             boxShadow: 'none',
-            p: 2.5,
-            mb: 3,
+            p: 2,
+            mb: 2,
           }}
         >
           <Typography
@@ -488,7 +470,7 @@ export function AdminPaketView() {
               fontWeight: 700,
               color: colors.text.primary,
               fontSize: 16,
-              mb: 2,
+              mb: 1.5,
             }}
           >
             Rincian pembayaran
@@ -629,9 +611,9 @@ export function AdminPaketView() {
               {mode === 'perpanjang' && aktifSampai && (
                 <Box
                   sx={{
-                    bgcolor: '#F6F7F8',
+                    bgcolor: colors.background.page,
                     borderRadius: 1,
-                    p: 1.5,
+                    p: 1.25,
                     mt: 1,
                     display: 'flex',
                     alignItems: 'center',
@@ -705,7 +687,7 @@ export function AdminPaketView() {
           )}
         </Button>
 
-        <Box sx={{ height: 24 }} />
+        <Box sx={{ height: 16 }} />
       </Box>
 
       {/* Modal error */}
