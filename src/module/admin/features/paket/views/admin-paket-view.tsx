@@ -1,5 +1,5 @@
-import { useMemo, useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router';
+import { useRef, useMemo, useState, useEffect } from 'react';
+import { useParams, useNavigate, useLocation } from 'react-router';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -14,6 +14,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { paths } from 'src/routes/paths';
 
 import { Iconify } from 'src/shared/ui/iconify';
+import { useAdminAuth } from 'src/module/admin/features/auth/hooks/use-admin-auth';
 import {
   DURASI,
   type Mode,
@@ -34,7 +35,9 @@ import { usePaketProfile } from '../hooks/use-paket-profile';
 export function AdminPaketView() {
   const { slug } = useParams() as { slug?: string };
   const navigate = useNavigate();
+  const location = useLocation();
   const { data: profile, loading: profileLoading } = usePaketProfile();
+  const { logout } = useAdminAuth(slug);
 
   const [mode, setMode] = useState<Mode>('perpanjang');
   const [paket, setPaket] = useState<PaketKey[]>([]);
@@ -44,6 +47,8 @@ export function AdminPaketView() {
   const [errorOpen, setErrorOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [errorTrxId, setErrorTrxId] = useState<string | null>(null);
+  const [authError, setAuthError] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const langganan = profile?.langganan;
   const addonAktif = useMemo(() => (langganan?.addon ?? []) as PaketKey[], [langganan?.addon]);
@@ -102,6 +107,8 @@ export function AdminPaketView() {
     setSaving(true);
     setErrorMsg(null);
     setErrorTrxId(null);
+    setAuthError(false);
+    setErrorOpen(false);
     try {
       const paketStr = paket.join(',');
       const bulanNum = mode === 'tambah' ? 0 : Number(durasi);
@@ -109,12 +116,22 @@ export function AdminPaketView() {
       navigate(slug ? `${paths.admin.paket(slug)}/qris?trx=${encodeURIComponent(res.trx_id)}` : `/admin/paket/qris?trx=${encodeURIComponent(res.trx_id)}`);
     } catch (e) {
       const err = e as Error & { status?: number };
-      const msg = err.message || 'Gagal membuat tagihan';
-      setErrorMsg(msg);
-      // Cek apakah error membawa trx_id (409)
-      const maybeTrxId = (e as unknown as { trx_id?: string })?.trx_id || (e as unknown as { response?: { data?: { trx_id?: string } } })?.response?.data?.trx_id || null;
-      if (maybeTrxId) setErrorTrxId(maybeTrxId);
-      // Juga coba parse dari message jika mengandung trx
+      const status = err.status;
+      const payload = (e as unknown as { response?: { data?: Record<string, unknown> } })?.response?.data ?? {};
+
+      if (status === 401) {
+        // Token invalid/expired — jangan tampilkan pesan teknis.
+        setAuthError(true);
+        setErrorMsg('Sesi Anda telah berakhir. Silakan masuk kembali untuk melanjutkan pembayaran.');
+        setErrorTrxId(null);
+        setErrorOpen(true);
+        return;
+      }
+
+      const maybeTrxId = (payload.trx_id as string) || (e as unknown as { trx_id?: string })?.trx_id || null;
+      setErrorMsg(err.message || 'Gagal membuat tagihan');
+      setErrorTrxId(maybeTrxId);
+      setAuthError(false);
       setErrorOpen(true);
     } finally {
       setSaving(false);
@@ -125,6 +142,16 @@ export function AdminPaketView() {
     setErrorOpen(false);
     setErrorMsg(null);
     setErrorTrxId(null);
+    setAuthError(false);
+    triggerRef.current?.focus();
+  };
+
+  const handleLoginAgain = () => {
+    // Hapus sesi non-valid lalu arahkan ke login, simpan URL saat ini agar bisa kembali.
+    logout();
+    const current = encodeURIComponent(location.pathname + location.search);
+    const loginPath = slug ? `${paths.admin.login(slug)}?returnTo=${current}` : `/admin/login?returnTo=${current}`;
+    window.location.href = loginPath;
   };
 
   const packages: { key: PaketKey; icon: string; title: string; description: string; price: number }[] = [
@@ -466,60 +493,90 @@ export function AdminPaketView() {
         sx={{
           position: 'fixed',
           bottom: 0,
-          left: '50%',
-          transform: 'translateX(-50%)',
+          left: 0,
+          right: 0,
           width: '100%',
-          maxWidth: 460,
+          display: 'flex',
+          justifyContent: 'center',
+          px: 2,
+          pb: 'calc(1rem + env(safe-area-inset-bottom))',
+          pt: 2,
           bgcolor: 'background.paper',
           borderTop: '1px solid',
           borderColor: 'divider',
-          p: 2,
-          pb: 'calc(1rem + env(safe-area-inset-bottom))',
           zIndex: 10,
+          pointerEvents: 'none',
         }}
       >
-        <Button
-          variant="contained"
-          fullWidth
-          disabled={!hasPaket || saving}
-          onClick={onLanjutkan}
+        <Box
           sx={{
-            bgcolor: hasPaket ? 'primary.main' : 'grey.300',
-            color: hasPaket ? 'common.white' : 'text.disabled',
-            borderRadius: 3,
-            py: 1.75,
-            fontWeight: 700,
-            textTransform: 'none',
-            fontSize: 14,
-            '&:hover': { bgcolor: hasPaket ? 'primary.dark' : 'grey.300' },
+            width: '100%',
+            maxWidth: 460,
+            mx: 'auto',
+            pointerEvents: 'auto',
           }}
         >
-          {saving ? (
-            <CircularProgress size={20} sx={{ color: 'white' }} />
-          ) : hasPaket ? (
-            `Lanjutkan Pembayaran › ${formatRupiah(pesanan.total)}`
-          ) : (
-            'Pilih paket dulu'
-          )}
-        </Button>
+          <Button
+            ref={triggerRef}
+            variant="contained"
+            fullWidth
+            disabled={!hasPaket || saving}
+            onClick={onLanjutkan}
+            sx={{
+              bgcolor: hasPaket ? 'primary.main' : 'grey.300',
+              color: hasPaket ? 'common.white' : 'text.disabled',
+              borderRadius: 3,
+              py: 1.75,
+              fontWeight: 700,
+              textTransform: 'none',
+              fontSize: 14,
+              display: 'inline-flex',
+              justifyContent: 'center',
+              textAlign: 'center',
+              '&:hover': { bgcolor: hasPaket ? 'primary.dark' : 'grey.300' },
+            }}
+          >
+            {saving ? (
+              <CircularProgress size={20} sx={{ color: 'white' }} />
+            ) : hasPaket ? (
+              `Lanjutkan Pembayaran › ${formatRupiah(pesanan.total)}`
+            ) : (
+              'Pilih paket dulu'
+            )}
+          </Button>
+        </Box>
       </Box>
 
-      {/* Modal error — §6.1 */}
+      {/* Modal error — portal ke body, fixed overlay centered, fokus trap via MUI Modal */}
       <Dialog
         open={errorOpen}
         onClose={closeError}
+        aria-labelledby="paket-error-title"
+        aria-describedby="paket-error-desc"
         maxWidth="xs"
         fullWidth
-        slotProps={{ backdrop: { sx: { bgcolor: 'rgba(0,0,0,0.4)' } } }}
+        slotProps={{
+          backdrop: { sx: { bgcolor: 'rgba(0,0,0,0.4)' } },
+        }}
+        PaperProps={{
+          sx: {
+            width: '100%',
+            maxWidth: 380,
+            borderRadius: 3,
+            mx: 2,
+            p: 3,
+            textAlign: 'center',
+          },
+        }}
       >
-        <Box sx={{ p: 3, textAlign: 'center' }}>
+        <Box>
           <Box
             sx={{
               width: 48,
               height: 48,
               borderRadius: '50%',
-              bgcolor: 'error.lighter',
-              color: 'error.main',
+              bgcolor: authError ? 'grey.100' : 'error.lighter',
+              color: authError ? 'text.secondary' : 'error.main',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -529,33 +586,77 @@ export function AdminPaketView() {
           >
             <Iconify icon="solar:danger-bold" width={24} />
           </Box>
-          <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary', mb: 0.5 }}>
-            Terjadi Kesalahan
+          <Typography id="paket-error-title" variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary', mb: 1 }}>
+            {authError ? 'Sesi Berakhir' : 'Terjadi Kesalahan'}
           </Typography>
-          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2.5, fontSize: 13 }}>
+          <Typography id="paket-error-desc" variant="body2" sx={{ color: 'text.secondary', mb: 3, fontSize: 13, lineHeight: 1.5 }}>
             {errorMsg}
           </Typography>
-          {errorTrxId && (
+          <Stack direction="column" spacing={1.5} sx={{ width: '100%' }}>
+            {authError ? (
+              <Button
+                variant="contained"
+                fullWidth
+                onClick={handleLoginAgain}
+                sx={{
+                  bgcolor: 'primary.main',
+                  color: 'common.white',
+                  borderRadius: 2,
+                  py: 1.4,
+                  minHeight: 48,
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  justifyContent: 'center',
+                  '&:hover': { bgcolor: 'primary.dark' },
+                }}
+              >
+                Masuk Kembali
+              </Button>
+            ) : errorTrxId ? (
+              <Button
+                variant="contained"
+                fullWidth
+                onClick={() => {
+                  closeError();
+                  navigate(slug ? `${paths.admin.paket(slug)}/qris?trx=${encodeURIComponent(errorTrxId)}` : `/admin/paket/qris?trx=${encodeURIComponent(errorTrxId)}`);
+                }}
+                sx={{
+                  bgcolor: 'primary.main',
+                  color: 'common.white',
+                  borderRadius: 2,
+                  py: 1.4,
+                  minHeight: 48,
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  justifyContent: 'center',
+                  '&:hover': { bgcolor: 'primary.dark' },
+                }}
+              >
+                Lanjutkan Pembayaran
+              </Button>
+            ) : null}
             <Button
-              variant="contained"
+              variant="outlined"
               fullWidth
-              onClick={() => {
-                closeError();
-                navigate(slug ? `${paths.admin.paket(slug)}/qris?trx=${encodeURIComponent(errorTrxId)}` : `/admin/paket/qris?trx=${encodeURIComponent(errorTrxId)}`);
+              onClick={closeError}
+              sx={{
+                borderColor: 'divider',
+                color: 'text.primary',
+                borderRadius: 2,
+                py: 1.4,
+                minHeight: 48,
+                textTransform: 'none',
+                fontWeight: 600,
+                display: 'inline-flex',
+                justifyContent: 'center',
+                '&:hover': { bgcolor: 'action.hover', borderColor: 'divider' },
               }}
-              sx={{ bgcolor: 'primary.main', borderRadius: 2, py: 1.25, mb: 1, textTransform: 'none', fontWeight: 600 }}
             >
-              Lanjutkan Pembayaran
+              Tutup
             </Button>
-          )}
-          <Button
-            variant="outlined"
-            fullWidth
-            onClick={closeError}
-            sx={{ borderRadius: 2, py: 1.25, textTransform: 'none', borderColor: 'divider', color: 'text.primary' }}
-          >
-            Tutup
-          </Button>
+          </Stack>
         </Box>
       </Dialog>
     </>

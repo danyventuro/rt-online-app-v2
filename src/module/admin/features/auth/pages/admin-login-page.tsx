@@ -73,6 +73,12 @@ export function AdminLoginPage() {
       return;
     }
     const targetSlug = res.entry?.slug || slug;
+    // Kembalikan ke halaman yang diminta (returnTo) setelah login ulang (mis. pembayaran paket).
+    const returnTo = new URLSearchParams(window.location.search).get('returnTo');
+    if (returnTo && returnTo.startsWith('/' + (targetSlug || slug))) {
+      navigate(returnTo, { replace: true });
+      return;
+    }
     if (targetSlug) navigate(paths.admin.home(targetSlug), { replace: true });
     else navigate(paths.share.root, { replace: true });
   };
