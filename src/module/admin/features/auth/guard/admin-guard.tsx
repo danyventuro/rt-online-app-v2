@@ -30,7 +30,6 @@ export function AdminGuard() {
 
   return (
     <AdminLayout
-      title={getTitle()}
       showBackButton={isPeraturan || isProfil || isWhatsapp || isPaket}
       backTo={getBackTo()}
     >
