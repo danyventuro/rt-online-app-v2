@@ -115,9 +115,8 @@ export function AdminPaketView() {
       const res = await generateQr({ paket: paketStr, bulan: bulanNum, mode });
       navigate(slug ? `${paths.admin.paket(slug)}/qris?trx=${encodeURIComponent(res.trx_id)}` : `/admin/paket/qris?trx=${encodeURIComponent(res.trx_id)}`);
     } catch (e) {
-      const err = e as Error & { status?: number };
+      const err = e as Error & { status?: number; trx_id?: string };
       const status = err.status;
-      const payload = (e as unknown as { response?: { data?: Record<string, unknown> } })?.response?.data ?? {};
 
       if (status === 401) {
         // Token invalid/expired — jangan tampilkan pesan teknis.
@@ -128,7 +127,7 @@ export function AdminPaketView() {
         return;
       }
 
-      const maybeTrxId = (payload.trx_id as string) || (e as unknown as { trx_id?: string })?.trx_id || null;
+      const maybeTrxId = err.trx_id || null;
       setErrorMsg(err.message || 'Gagal membuat tagihan');
       setErrorTrxId(maybeTrxId);
       setAuthError(false);
@@ -487,7 +486,25 @@ export function AdminPaketView() {
           </Box>
         </Card>
 
-        {/* CTA — di dalam container utama, tepat setelah kartu Rincian */}
+      </Stack>
+
+      {/* CTA bar — di luar scroll, posisi semula (fixed footer), §6.1 */}
+      <Box
+        sx={{
+          position: 'fixed',
+          bottom: 0,
+          left: '50%',
+          transform: 'translateX(-50%)',
+          width: '100%',
+          maxWidth: 460,
+          bgcolor: 'background.paper',
+          borderTop: '1px solid',
+          borderColor: 'divider',
+          p: 2,
+          pb: 'calc(1rem + env(safe-area-inset-bottom))',
+          zIndex: 10,
+        }}
+      >
         <Button
           ref={triggerRef}
           variant="contained"
@@ -502,9 +519,6 @@ export function AdminPaketView() {
             fontWeight: 700,
             textTransform: 'none',
             fontSize: 14,
-            display: 'inline-flex',
-            justifyContent: 'center',
-            textAlign: 'center',
             '&:hover': { bgcolor: hasPaket ? 'primary.dark' : 'grey.300' },
           }}
         >
@@ -516,7 +530,7 @@ export function AdminPaketView() {
             'Pilih paket dulu'
           )}
         </Button>
-      </Stack>
+      </Box>
 
       {/* Modal error — portal ke body, fixed overlay centered, fokus trap via MUI Modal */}
       <Dialog

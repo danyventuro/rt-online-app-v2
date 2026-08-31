@@ -132,14 +132,19 @@ axiosInstance.interceptors.response.use(
 );
 
 function normalizeError(error: unknown): Error {
-  if (axios.isAxiosError(error)) {
-    const payload = error.response?.data as
-      | { message?: string; errors?: string | null }
-      | undefined;
-    const detail = payload?.errors || payload?.message || error.message || 'Something went wrong!';
-    const wrapped = new Error(detail);
-    (wrapped as Error & { status?: number }).status = error.response?.status;
-    return wrapped;
+    if (axios.isAxiosError(error)) {
+      const payload = error.response?.data as Record<string, unknown> | undefined;
+      const detail =
+        (payload?.error as string) ||
+        (payload?.message as string) ||
+        error.message ||
+        'Something went wrong!';
+      const wrapped = new Error(detail);
+      (wrapped as Error & { status?: number }).status = error.response?.status;
+      if (payload?.trx_id) {
+        (wrapped as Error & { trx_id?: string }).trx_id = payload.trx_id as string;
+      }
+      return wrapped;
   }
   if (error instanceof Error) return error;
   return new Error('Something went wrong!');
