@@ -159,14 +159,14 @@ export function AdminPaketView() {
       icon: 'solar:wallet-2-bold',
       title: 'Auto Payment',
       description: 'Otomatiskan proses pembayaran dan pencatatan.',
-      price: (hargaMap.auto_payment ?? PAKET_HARGA.auto_payment) as number,
+      price: 5,
     },
     {
       key: 'chatbot_wa',
       icon: 'solar:smartphone-2-bold',
       title: 'Chatbot WhatsApp',
       description: 'Layanan chatbot WhatsApp untuk membantu komunikasi RT.',
-      price: (hargaMap.chatbot_wa ?? PAKET_HARGA.chatbot_wa) as number,
+      price: 10,
     },
   ];
 
@@ -194,8 +194,8 @@ export function AdminPaketView() {
           </Box>
           <Box sx={{ px: 2, py: 1.5 }}>
             {addonAktif.length === 0 ? (
-              <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>
-                Belum ada layanan tambahan aktif.
+              <Typography variant="body2" sx={{ color: 'primary.main', fontSize: 13, fontWeight: 600 }}>
+                FREE Belum ada paket berbayar. Pilih paket dibawah untuk menambah layanan.
               </Typography>
             ) : (
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 1 }}>
@@ -219,20 +219,21 @@ export function AdminPaketView() {
                 ))}
               </Box>
             )}
+            {aktifSampai && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: sisaHari > 0 ? 'text.secondary' : 'error.main' }}>
               <Iconify icon="solar:clock-circle-bold" width={14} sx={{ color: sisaHari > 0 ? 'text.secondary' : 'error.main' }} />
               <Typography variant="caption" sx={{ fontSize: 11, color: sisaHari > 0 ? 'text.secondary' : 'error.main', fontWeight: sisaHari === 0 ? 700 : 400 }}>
-                {aktifSampai ? `Aktif sampai ${formatAktifSampai} · ${sisaHari > 0 ? `${sisaHari} hari lagi` : 'Habis'}` : 'Belum ada masa aktif'}
+                Aktif sampai {formatAktifSampai} · {sisaHari > 0 ? `${sisaHari} hari lagi` : 'Habis'}
               </Typography>
             </Box>
+          )}
           </Box>
         </Card>
 
         {/* Mode toggle — hanya bila bisaTambah */}
         {bisaTambah && (
-          <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-            <Box sx={{ p: 1 }}>
-              <ToggleButtonGroup
+          <Box sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', p: 1 }}>
+            <ToggleButtonGroup
                 exclusive
                 fullWidth
                 value={mode}
@@ -261,7 +262,6 @@ export function AdminPaketView() {
                 <ToggleButton value="tambah">Tambah paket</ToggleButton>
                 <ToggleButton value="perpanjang">Perpanjang</ToggleButton>
               </ToggleButtonGroup>
-            </Box>
             <Box sx={{ px: 2, pb: 1.5 }}>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
                 {mode === 'tambah'
@@ -269,11 +269,11 @@ export function AdminPaketView() {
                   : 'Semua paket aktif ikut diperpanjang, berlaku diskon durasi.'}
               </Typography>
             </Box>
-          </Card>
+          </Box>
         )}
 
         {/* Pilih paket — §6.1 ③ */}
-        <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+        <Box sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
           <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
               Pilih paket
@@ -358,11 +358,11 @@ export function AdminPaketView() {
               );
             })}
           </Stack>
-        </Card>
+        </Box>
 
         {/* Masa aktif — hanya mode perpanjang — §6.1 ④ */}
         {mode === 'perpanjang' && (
-          <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
+          <Box sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
             <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
                 Masa aktif
@@ -410,7 +410,7 @@ export function AdminPaketView() {
                 </ToggleButton>
               </ToggleButtonGroup>
             </Box>
-          </Card>
+          </Box>
         )}
 
         {/* Rincian pembayaran — §6.1 ⑤ — bentuk sama persis dengan halaman QRIS */}
