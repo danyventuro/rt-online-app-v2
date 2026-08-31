@@ -198,61 +198,85 @@ export function AdminPaketView() {
   };
 
   return (
-    <>
-      <Stack spacing={2} sx={{ pb: 10 }}>
-        {/* Paket Aktif — §6.1 ① */}
-        <Card sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', overflow: 'hidden' }}>
-          <Box sx={{ px: 2, py: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 10, letterSpacing: '0.12em', fontWeight: 700, textTransform: 'uppercase' }}>
-              Paket Aktif
-            </Typography>
-          </Box>
-          <Box sx={{ px: 2, py: 1.5 }}>
-            {addonAktif.length === 0 ? (
-              <Typography variant="body2" sx={{ color: 'primary.main', fontSize: 13, fontWeight: 600 }}>
-                FREE Belum ada paket berbayar. Pilih paket dibawah untuk menambah layanan.
+    <Box sx={{ minHeight: '100vh', bgcolor: colors.background.page }}>
+      <Box sx={{ width: '100%', maxWidth: 640, mx: 'auto', px: 1.5, py: 3 }}>
+        {/* 1. Informasi paket aktif */}
+        <Card
+          sx={{
+            bgcolor: colors.background.card,
+            border: `1px solid ${colors.border}`,
+            borderRadius: 2,
+            boxShadow: 'none',
+            p: 2,
+            mb: 3,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+            <Box
+              sx={{
+                width: 40,
+                height: 40,
+                borderRadius: '50%',
+                bgcolor: colors.primary.light,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <Iconify icon="solar:wad-of-money-bold" width={20} sx={{ color: colors.primary.main }} />
+            </Box>
+            <Box sx={{ flexGrow: 1, pt: 0.5 }}>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontWeight: 700,
+                  color: colors.text.primary,
+                  fontSize: 18,
+                  lineHeight: 1.3,
+                  mb: 0.5,
+                }}
+              >
+                Free
               </Typography>
-            ) : (
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 1 }}>
-                {addonAktif.map((k) => (
-                  <Box
-                    key={k}
-                    sx={{
-                      px: 1.25,
-                      py: 0.5,
-                      borderRadius: 99,
-                      bgcolor: 'primary.lighter',
-                      border: '1px solid',
-                      borderColor: 'primary.light',
-                      color: 'primary.main',
-                      fontSize: 11,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {k === 'auto_payment' ? 'Auto Payment' : 'Chatbot WA'}
-                  </Box>
-                ))}
-              </Box>
-            )}
-            {aktifSampai && (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: sisaHari > 0 ? 'text.secondary' : 'error.main' }}>
-              <Iconify icon="solar:clock-circle-bold" width={14} sx={{ color: sisaHari > 0 ? 'text.secondary' : 'error.main' }} />
-              <Typography variant="caption" sx={{ fontSize: 11, color: sisaHari > 0 ? 'text.secondary' : 'error.main', fontWeight: sisaHari === 0 ? 700 : 400 }}>
-                Aktif sampai {formatAktifSampai} · {sisaHari > 0 ? `${sisaHari} hari lagi` : 'Habis'}
+              <Typography
+                variant="body2"
+                sx={{
+                  color: colors.text.secondary,
+                  fontSize: 13,
+                  lineHeight: 1.5,
+                }}
+              >
+                Belum ada paket berbayar. Pilih paket di bawah untuk menambah layanan.
               </Typography>
             </Box>
-          )}
           </Box>
         </Card>
 
-        {/* Mode toggle — hanya bila bisaTambah */}
-        {bisaTambah && (
-          <Box sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider', p: 1 }}>
-            <ToggleButtonGroup
-                exclusive
-                fullWidth
-                value={mode}
-                onChange={(_, v) => v && setMode(v)}
+        {/* 2. Pilih paket */}
+        <Typography
+          variant="subtitle1"
+          sx={{
+            fontWeight: 600,
+            color: colors.text.primary,
+            fontSize: 16,
+            mb: 1,
+            ml: 0.5,
+          }}
+        >
+          Pilih paket
+        </Typography>
+
+        <Stack spacing={1} mb={3}>
+          {packages.map((pkg) => {
+            const isAktif = addonAktif.includes(pkg.key);
+            const isSelected = paket.includes(pkg.key);
+            const terkunci = mode === 'tambah' && isAktif;
+
+            return (
+              <Box
+                key={pkg.key}
+                onClick={() => !terkunci && togglePaket(pkg.key)}
                 sx={{
                   bgcolor: colors.background.card,
                   border: `1px solid ${isSelected ? colors.primary.main : colors.border}`,
@@ -280,32 +304,6 @@ export function AdminPaketView() {
                   }
                 }}
               >
-                <ToggleButton value="tambah">Tambah paket</ToggleButton>
-                <ToggleButton value="perpanjang">Perpanjang</ToggleButton>
-              </ToggleButtonGroup>
-            <Box sx={{ px: 2, pb: 1.5 }}>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
-                {mode === 'tambah'
-                  ? 'Paket baru ikut masa aktif yang berjalan, dihitung pro-rata.'
-                  : 'Semua paket aktif ikut diperpanjang, berlaku diskon durasi.'}
-              </Typography>
-            </Box>
-          </Box>
-        )}
-
-        {/* Pilih paket — §6.1 ③ */}
-        <Box sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
-          <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-              Pilih paket
-            </Typography>
-          </Box>
-          <Stack spacing={0}>
-            {packages.map((pkg) => {
-              const isAktif = addonAktif.includes(pkg.key);
-              const isSelected = paket.includes(pkg.key);
-              const terkunci = mode === 'tambah' && isAktif;
-              return (
                 <Box
                   sx={{
                     width: 40,
@@ -391,66 +389,44 @@ export function AdminPaketView() {
                       <Iconify icon="solar:check-circle-bold" width={14} sx={{ color: '#FFFFFF' }} />
                     )}
                   </Box>
-                  <Box sx={{ flexGrow: 1 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary', fontSize: 13 }}>
-                        {pkg.title}
-                      </Typography>
-                      {isAktif && (
-                        <Box sx={{ px: 0.75, py: 0.15, borderRadius: 0.75, bgcolor: 'grey.200', color: 'text.secondary', fontSize: 10, fontWeight: 600 }}>
-                          Sudah aktif
-                        </Box>
-                      )}
-                    </Box>
-                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: 11 }}>
-                      {pkg.description}
-                    </Typography>
-                    <Typography variant="caption" sx={{ fontWeight: 600, color: 'primary.main', display: 'block', mt: 0.25, fontSize: 11 }}>
-                      {formatRupiah(pkg.price)} / bulan
-                    </Typography>
-                  </Box>
-                  {!terkunci && (
-                    <Box
-                      sx={{
-                        width: 22,
-                        height: 22,
-                        borderRadius: '50%',
-                        border: '2px solid',
-                        borderColor: isSelected ? 'primary.main' : 'divider',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {isSelected && <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: 'primary.main' }} />}
-                    </Box>
-                  )}
-                </Box>
-              );
-            })}
-          </Stack>
-        </Box>
+                )}
+              </Box>
+            );
+          })}
+        </Stack>
 
         {/* 3. Masa aktif */}
         {mode === 'perpanjang' && (
-          <Box sx={{ borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
-            <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
-                Masa aktif
-              </Typography>
-            </Box>
-            <Box sx={{ p: 2 }}>
-              <ToggleButtonGroup
-                exclusive
-                fullWidth
-                value={durasi}
-                onChange={(_, v) => v && setDurasi(v as DurasiKey)}
-                sx={{
-                  '& .MuiToggleButton-root': {
-                    flex: 1,
-                    flexDirection: 'column',
-                    py: 1.25,
+          <>
+            <Typography
+              variant="subtitle1"
+              sx={{
+                fontWeight: 600,
+                color: colors.text.primary,
+                fontSize: 16,
+                mb: 1,
+                ml: 0.5,
+              }}
+            >
+              Masa aktif
+            </Typography>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, 1fr)',
+                gap: 1,
+                mb: 3,
+              }}
+            >
+              {(['1', '6', '12'] as DurasiKey[]).map((d) => (
+                <Button
+                  key={d}
+                  variant="outlined"
+                  fullWidth
+                  disabled={false}
+                  onClick={() => setDurasi(d)}
+                  sx={{
+                    py: 1.5,
                     minHeight: 56,
                     borderRadius: 1.5,
                     borderColor: durasi === d ? colors.primary.main : colors.border,
@@ -492,7 +468,7 @@ export function AdminPaketView() {
                 </Button>
               ))}
             </Box>
-          </Box>
+          </>
         )}
 
         {/* 4. Rincian pembayaran */}
@@ -695,25 +671,7 @@ export function AdminPaketView() {
           )}
         </Card>
 
-      </Stack>
-
-      {/* CTA bar — di luar scroll, posisi semula (fixed footer), §6.1 */}
-      <Box
-        sx={{
-          position: 'fixed',
-          bottom: 0,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: '100%',
-          maxWidth: 460,
-          bgcolor: 'background.paper',
-          borderTop: '1px solid',
-          borderColor: 'divider',
-          p: 2,
-          pb: 'calc(1rem + env(safe-area-inset-bottom))',
-          zIndex: 10,
-        }}
-      >
+        {/* 5. Tombol Lanjutkan Pembayaran */}
         <Button
           ref={triggerRef}
           variant="contained"
@@ -728,7 +686,14 @@ export function AdminPaketView() {
             fontWeight: 700,
             textTransform: 'none',
             fontSize: 14,
-            '&:hover': { bgcolor: hasPaket ? 'primary.dark' : 'grey.300' },
+            minHeight: 52,
+            '&:hover': {
+              bgcolor: hasPaket ? colors.primary.dark : colors.divider,
+            },
+            '&:disabled': {
+              bgcolor: colors.divider,
+              color: colors.text.muted,
+            },
           }}
         >
           {saving ? (
@@ -739,7 +704,6 @@ export function AdminPaketView() {
             'Pilih paket dulu'
           )}
         </Button>
-      </Box>
 
         <Box sx={{ height: 24 }} />
       </Box>

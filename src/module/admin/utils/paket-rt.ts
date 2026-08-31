@@ -2,8 +2,8 @@
 // Adaptasi dari plan 2026-08-29-fitur-pembelian-paket.md §2 & §8
 
 export const PAKET_HARGA = {
-  auto_payment: 5000,
-  chatbot_wa: 15000,
+  auto_payment: 5,
+  chatbot_wa: 10,
 } as const;
 
 export type PaketKey = keyof typeof PAKET_HARGA;
