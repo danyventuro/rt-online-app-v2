@@ -18,7 +18,7 @@ export function AdminGuard() {
   const isPeraturan = location.pathname.includes('/peraturan');
   const isProfil = location.pathname.endsWith('/profil');
   const isWhatsapp = location.pathname.endsWith('/whatsapp');
-  const isPaket = location.pathname.endsWith('/paket');
+  const isPaket = location.pathname.includes('/paket');
 
   const getTitle = () => {
     if (isProfil) return 'Profil RT';
@@ -31,8 +31,9 @@ export function AdminGuard() {
   const getBackTo = () => {
     const match = location.pathname.match(/^\/([^/]+)\/admin/);
     const slugMatch = match?.[1];
-    if (slugMatch) return `/${slugMatch}/admin`;
-    return '/';
+    if (!slugMatch) return '/';
+    if (location.pathname.includes('/paket/qris')) return `/${slugMatch}/admin/paket`;
+    return `/${slugMatch}/admin`;
   };
 
   return (

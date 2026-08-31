@@ -29,6 +29,7 @@ export const paths = {
     profil: (slug: string) => `/${slug}/admin/profil`,
     whatsapp: (slug: string) => `/${slug}/admin/whatsapp`,
     paket: (slug: string) => `/${slug}/admin/paket`,
+    paketQris: (slug: string) => `/${slug}/admin/paket/qris`,
     peraturan: (slug: string) => `/${slug}/admin/peraturan`,
     peraturanDetail: (slug: string, id: string) => `/${slug}/admin/peraturan/${id}`,
   },

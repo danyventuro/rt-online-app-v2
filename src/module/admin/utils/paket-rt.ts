@@ -1,4 +1,6 @@
 // Paket RT — modul murni, hariIni selalu param biar test deterministik
+// Adaptasi dari plan 2026-08-29-fitur-pembelian-paket.md §2 & §8
+
 export const PAKET_HARGA = {
   auto_payment: 5000,
   chatbot_wa: 15000,
@@ -13,7 +15,152 @@ export const DURASI = {
 } as const;
 
 export type DurasiKey = keyof typeof DURASI;
+export type Mode = 'tambah' | 'perpanjang';
 
+// ------------------------------------------------------------------
+// Date helpers — §2 Aturan tanggal
+// ------------------------------------------------------------------
+
+/** Parse YYYY-MM-DD sebagai tanggal lokal (bukan UTC). Return null jika invalid/rusak. */
+export function parseLocalDate(s: string | null | undefined): Date | null {
+  if (!s || typeof s !== 'string') return null;
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (y < 2000 || y > 2100) return null;
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return dt;
+}
+
+/** Tambah N bulan, clamp ke hari terakhir bulan tujuan (31 Jan +1 = 28 Feb). */
+export function tambahBulan(date: Date, n: number): Date {
+  const y = date.getFullYear();
+  const m = date.getMonth();
+  const d = date.getDate();
+  const targetMonth = m + n;
+  const lastDay = new Date(y, targetMonth + 1, 0).getDate();
+  const clampedDay = Math.min(d, lastDay);
+  return new Date(y, targetMonth, clampedDay);
+}
+
+/** Format Date -> YYYY-MM-DD (lokal). */
+export function formatLocalDate(d: Date): string {
+  const y = d.getFullYear();
+  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${mo}-${day}`;
+}
+
+/** Hari ini sebagai Date lokal tanpa jam (00:00). */
+export function todayLocal(): Date {
+  const n = new Date();
+  return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+}
+
+/** Sisa hari dari hariIni sampai aktifSampai (inklusif? dihitung selisih hari biasa, 0 jika sudah lewat). */
+export function hitungSisaHari(aktifSampaiStr: string | null | undefined, hariIni: Date): number {
+  const aktif = parseLocalDate(aktifSampaiStr);
+  if (!aktif) return 0;
+  // Aktif sampai = hari terakhir masih aktif, jadi sisa = ceil((aktif - hariIni)/86400000) +1? 
+  // Plan contoh: aktifSampai 20 Feb 2027, hariIni 27 Aug 2026 -> 176 hari lagi (inklusif).
+  // Kita hitung selisih ms lalu ceil ke hari, tanpa +1 jika aktif==hariIni =1 hari.
+  const diffMs = aktif.getTime() - hariIni.getTime();
+  if (diffMs < 0) return 0;
+  return Math.floor(diffMs / 86400000) + 1;
+}
+
+// ------------------------------------------------------------------
+// Harga helpers
+// ------------------------------------------------------------------
+
+export function hargaBulanan(key: PaketKey, hargaMap?: Record<string, number>): number {
+  if (hargaMap && typeof hargaMap[key] === 'number') return hargaMap[key]!;
+  return PAKET_HARGA[key] ?? 0;
+}
+
+/** Bulatkan ke atas per Rp 100 (untuk pro-rata tambah). */
+export function bulatKeAtas100(n: number): number {
+  return Math.ceil(n / 100) * 100;
+}
+
+export type PesananLine = {
+  key: PaketKey;
+  label: string;
+  hargaBulanan: number;
+  harga: number; // untuk mode perpanjang: hargaBulanan*bulan; untuk tambah: pro-rata
+  detail: string; // "6 bulan × Rp 15.000" atau "12 hari × Rp 500 (pro-rata)"
+};
+
+export type HitungPesananResult = {
+  lines: PesananLine[];
+  subtotal: number;
+  diskon: number;
+  total: number;
+  mode: Mode;
+  bulan: number;
+  sisaHari: number;
+};
+
+/**
+ * Hitung pesanan sesuai plan §2.
+ * - mode tambah: hanya paket yang belum aktif, pro-rata sisaHari/30
+ * - mode perpanjang: semua paket terpilih ∪ aktif, hargaBulanan*bulan - diskon
+ */
+export function hitungPesanan(opts: {
+  pilihan: PaketKey[];
+  mode: Mode;
+  durasi: DurasiKey;
+  aktifSampai: string | null | undefined;
+  hariIni: Date;
+  hargaMap?: Record<string, number>;
+  addonAktif?: PaketKey[];
+}): HitungPesananResult {
+  const { pilihan, mode, durasi, aktifSampai, hariIni, hargaMap, addonAktif = [] } = opts;
+  const bulan = Number(durasi) as 1 | 6 | 12;
+  const diskonRate = DURASI[durasi]?.diskon ?? 0;
+  const sisaHari = hitungSisaHari(aktifSampai, hariIni);
+
+  // Tentukan paket yang ditagih
+  let keys: PaketKey[];
+  if (mode === 'perpanjang') {
+    const gabung = new Set<PaketKey>([...addonAktif, ...pilihan]);
+    keys = [...gabung];
+  } else {
+    // tambah: hanya yang belum aktif
+    const aktifSet = new Set(addonAktif);
+    keys = pilihan.filter((k) => !aktifSet.has(k));
+  }
+
+  // Filter hanya key yang valid
+  keys = keys.filter((k) => k in PAKET_HARGA);
+
+  const lines: PesananLine[] = [];
+  let subtotal = 0;
+
+  for (const key of keys) {
+    const hb = hargaBulanan(key, hargaMap);
+    const label = key === 'auto_payment' ? 'Auto Payment' : 'Chatbot WA';
+    if (mode === 'tambah') {
+      const proRata = bulatKeAtas100((hb * sisaHari) / 30);
+      lines.push({ key, label, hargaBulanan: hb, harga: proRata, detail: `${sisaHari} hari × ${formatRupiah(hb)} /30` });
+      subtotal += proRata;
+    } else {
+      const harga = hb * bulan;
+      lines.push({ key, label, hargaBulanan: hb, harga, detail: `${bulan} bulan × ${formatRupiah(hb)}` });
+      subtotal += harga;
+    }
+  }
+
+  const diskon = mode === 'perpanjang' ? Math.round(subtotal * diskonRate) : 0;
+  const total = Math.max(0, subtotal - diskon);
+
+  return { lines, subtotal, diskon, total, mode, bulan, sisaHari };
+}
+
+// Legacy helpers (dipakai view lama, tetap ada untuk kompatibilitas)
 export function hitungTotal(paket: PaketKey[], durasi: DurasiKey): number {
   const perBulan = paket.reduce((sum, k) => sum + (PAKET_HARGA[k] || 0), 0);
   const bulan = Number(durasi);
@@ -32,9 +179,14 @@ export function formatRupiah(n: number): string {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
 }
 
-// Untuk CTA WA
+// Untuk CTA WA (legacy, tetap dipakai fallback)
 export function buildPaketRingkasan(paket: PaketKey[], durasi: DurasiKey, total: number): string {
   const names = paket.map((k) => (k === 'auto_payment' ? 'Auto Payment' : 'Chatbot WA')).join(' + ') || '-';
   const dur = DURASI[durasi]?.label ?? `${durasi} bulan`;
   return `Halo RT, saya ingin pesan paket ${names} durasi ${dur} total ${formatRupiah(total)}. Mohon konfirmasi.`;
+}
+
+// Validasi tenant: tahun 2000-2100, clamp aktifSampai
+export function isValidAktifSampai(s: string | null | undefined): boolean {
+  return parseLocalDate(s) !== null;
 }

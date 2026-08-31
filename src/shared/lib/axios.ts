@@ -222,4 +222,11 @@ export const endpoints = {
     // menampilkan peraturan RT lain. Token dikirim di getPeraturan().
     peraturan: '/api/peraturan',
   },
+  paket: {
+    generateQr: '/api/payment/generate-qr',
+    qrisImage: '/api/payment/qris-image',
+    status: (trxId: string) => `/api/payment/status/${trxId}`,
+    cancel: (trxId: string) => `/api/payment/pending/${trxId}`,
+    profile: '/api/account/profile',
+  },
 } as const;
