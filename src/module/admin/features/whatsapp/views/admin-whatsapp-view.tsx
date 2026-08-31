@@ -51,6 +51,28 @@ const cardSx = {
 
 const cardHeaderSx = { px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider' } as const;
 
+// Ditampilkan di fase idle. Sengaja hanya memuat yang SUDAH benar-benar jalan
+// hari ini (notifikasi pembayaran per-RT + putus kapan saja). Chatbot tanya
+// tagihan lewat chat belum dijanjikan di sini karena masih menunggu agent
+// template khusus RT Online — jangan menjanjikan yang belum menyala.
+const MANFAAT = [
+  {
+    icon: 'solar:bell-bing-bold',
+    title: 'Notifikasi pembayaran otomatis',
+    desc: 'Warga langsung dapat konfirmasi lewat WhatsApp begitu iurannya tercatat lunas.',
+  },
+  {
+    icon: 'solar:smartphone-2-bold',
+    title: 'Pakai nomor WhatsApp RT sendiri',
+    desc: 'Pesan datang dari nomor RT, bukan nomor bersama — warga tahu itu resmi.',
+  },
+  {
+    icon: 'solar:shield-check-bold',
+    title: 'Bisa diputus kapan saja',
+    desc: 'Sambungan bisa dihentikan sendiri dari halaman ini tanpa menghubungi siapa pun.',
+  },
+] as const;
+
 const QR_STEPS = [
   'Buka WhatsApp di HP pengurus RT.',
   'Masuk ke menu Perangkat Tertaut.',
@@ -340,6 +362,7 @@ export function AdminWhatsappView() {
 
   if (phase === 'idle') {
     return (
+      <Stack spacing={1.5}>
       <Card sx={cardSx}>
         <Box sx={{ p: 3, textAlign: 'center' }}>
           <Box
@@ -393,6 +416,68 @@ export function AdminWhatsappView() {
           </Button>
         </Box>
       </Card>
+
+      <Card sx={cardSx}>
+        <Box sx={cardHeaderSx}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+            Kenapa perlu disambungkan?
+          </Typography>
+        </Box>
+        <Stack spacing={0}>
+          {MANFAAT.map((m, i) => (
+            <Box
+              key={m.title}
+              sx={{
+                display: 'flex',
+                gap: 1.5,
+                alignItems: 'flex-start',
+                px: 2,
+                py: 1.75,
+                borderBottom: i < MANFAAT.length - 1 ? '1px solid' : 'none',
+                borderColor: 'divider',
+              }}
+            >
+              <Box
+                aria-hidden
+                sx={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 1.5,
+                  bgcolor: 'primary.lighter',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <Iconify icon={m.icon} width={20} sx={{ color: 'primary.main' }} />
+              </Box>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                  {m.title}
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.5 }}>
+                  {m.desc}
+                </Typography>
+              </Box>
+            </Box>
+          ))}
+        </Stack>
+      </Card>
+
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', px: 0.5 }}>
+        <Iconify
+          icon="solar:info-circle-bold"
+          width={16}
+          aria-hidden
+          sx={{ color: 'text.disabled', flexShrink: 0, mt: 0.25 }}
+        />
+        <Typography variant="caption" sx={{ color: 'text.secondary', lineHeight: 1.5 }}>
+          Siapkan HP pengurus yang WhatsApp-nya aktif. Menautkan perangkat tidak membuat pesan
+          pribadi di HP itu terbaca oleh Sistem RT Online.
+        </Typography>
+      </Box>
+      </Stack>
     );
   }
 
