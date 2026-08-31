@@ -486,66 +486,37 @@ export function AdminPaketView() {
             )}
           </Box>
         </Card>
-      </Stack>
 
-      {/* CTA bar — di luar scroll, §6.1 */}
-      <Box
-        sx={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          width: '100%',
-          display: 'flex',
-          justifyContent: 'center',
-          px: 2,
-          pb: 'calc(1rem + env(safe-area-inset-bottom))',
-          pt: 2,
-          bgcolor: 'background.paper',
-          borderTop: '1px solid',
-          borderColor: 'divider',
-          zIndex: 10,
-          pointerEvents: 'none',
-        }}
-      >
-        <Box
+        {/* CTA — di dalam container utama, tepat setelah kartu Rincian */}
+        <Button
+          ref={triggerRef}
+          variant="contained"
+          fullWidth
+          disabled={!hasPaket || saving}
+          onClick={onLanjutkan}
           sx={{
-            width: '100%',
-            maxWidth: 460,
-            mx: 'auto',
-            pointerEvents: 'auto',
+            bgcolor: hasPaket ? 'primary.main' : 'grey.300',
+            color: hasPaket ? 'common.white' : 'text.disabled',
+            borderRadius: 3,
+            py: 1.75,
+            fontWeight: 700,
+            textTransform: 'none',
+            fontSize: 14,
+            display: 'inline-flex',
+            justifyContent: 'center',
+            textAlign: 'center',
+            '&:hover': { bgcolor: hasPaket ? 'primary.dark' : 'grey.300' },
           }}
         >
-          <Button
-            ref={triggerRef}
-            variant="contained"
-            fullWidth
-            disabled={!hasPaket || saving}
-            onClick={onLanjutkan}
-            sx={{
-              bgcolor: hasPaket ? 'primary.main' : 'grey.300',
-              color: hasPaket ? 'common.white' : 'text.disabled',
-              borderRadius: 3,
-              py: 1.75,
-              fontWeight: 700,
-              textTransform: 'none',
-              fontSize: 14,
-              display: 'inline-flex',
-              justifyContent: 'center',
-              textAlign: 'center',
-              '&:hover': { bgcolor: hasPaket ? 'primary.dark' : 'grey.300' },
-            }}
-          >
-            {saving ? (
-              <CircularProgress size={20} sx={{ color: 'white' }} />
-            ) : hasPaket ? (
-              `Lanjutkan Pembayaran › ${formatRupiah(pesanan.total)}`
-            ) : (
-              'Pilih paket dulu'
-            )}
-          </Button>
-        </Box>
-      </Box>
+          {saving ? (
+            <CircularProgress size={20} sx={{ color: 'white' }} />
+          ) : hasPaket ? (
+            `Lanjutkan Pembayaran › ${formatRupiah(pesanan.total)}`
+          ) : (
+            'Pilih paket dulu'
+          )}
+        </Button>
+      </Stack>
 
       {/* Modal error — portal ke body, fixed overlay centered, fokus trap via MUI Modal */}
       <Dialog
