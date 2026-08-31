@@ -183,7 +183,7 @@ export function AdminPaketView() {
 
   if (profileLoading) {
     return (
-      <Box sx={{ minHeight: '100vh', bgcolor: colors.background.page, display: 'flex', justifyContent: 'center', py: 8 }}>
+      <Box sx={{ minHeight: '100vh', bgcolor: colors.background.page, display: 'flex', justifyContent: 'center', py: 3 }}>
         <CircularProgress sx={{ color: colors.primary.main }} />
       </Box>
     );
@@ -309,6 +309,7 @@ export function AdminPaketView() {
                         fontWeight: 600,
                         color: colors.text.primary,
                         fontSize: 15,
+                        lineHeight: 1.3,
                       }}
                     >
                       {pkg.title}
@@ -336,7 +337,7 @@ export function AdminPaketView() {
                       fontSize: 12,
                       lineHeight: 1.4,
                       display: 'block',
-                      mb: 0.5,
+                      mb: 0.5, // 4px
                     }}
                   >
                     {pkg.description}
@@ -348,6 +349,7 @@ export function AdminPaketView() {
                       color: colors.primary.main,
                       fontSize: 12,
                       fontVariantNumeric: 'tabular-nums',
+                      lineHeight: 1.3,
                     }}
                   >
                     {formatRupiah(pkg.price)} / bulan
@@ -408,7 +410,7 @@ export function AdminPaketView() {
                   disabled={false}
                   onClick={() => setDurasi(d)}
                   sx={{
-                    py: 1.5,
+                    py: 1, // 8px (with minHeight 56px ensures 56px total)
                     minHeight: 56,
                     borderRadius: 1.5,
                     borderColor: durasi === d ? colors.primary.main : colors.border,
@@ -417,6 +419,7 @@ export function AdminPaketView() {
                     fontWeight: 600,
                     fontSize: 13,
                     textTransform: 'none',
+                    px: 1, // 8px horizontal padding
                     transition: 'all 0.15s',
                     '&:hover': {
                       bgcolor: durasi === d ? colors.primary.main : '#FAFAFA',
@@ -482,14 +485,15 @@ export function AdminPaketView() {
               sx={{
                 color: colors.text.secondary,
                 textAlign: 'center',
-                py: 2,
+                py: 3, // 24px
                 fontSize: 13,
+                mt: 0.5, // 4px
               }}
             >
               Pilih minimal satu paket untuk melihat rincian.
             </Typography>
           ) : (
-            <Stack spacing={1.5}>
+            <Stack spacing={1.25}> {/* 10px gap between items */}
               {pesanan.lines.map((line) => (
                 <Box key={line.key} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
                   <Box sx={{ flexGrow: 1, minWidth: 0 }}>
@@ -500,6 +504,7 @@ export function AdminPaketView() {
                         fontWeight: 600,
                         fontSize: 13,
                         lineHeight: 1.4,
+                        mb: 0.25, // 2px
                       }}
                     >
                       {line.label}
@@ -512,7 +517,7 @@ export function AdminPaketView() {
                         fontFamily: 'monospace',
                         lineHeight: 1.4,
                         display: 'block',
-                        mt: 0.25,
+                        mt: 0,
                       }}
                     >
                       {line.detail}
@@ -534,7 +539,7 @@ export function AdminPaketView() {
                 </Box>
               ))}
 
-              <Box sx={{ borderTop: `1px solid ${colors.divider}`, my: 0.5 }} />
+              <Box sx={{ borderTop: `1px solid ${colors.divider}`, my: 1.5 }} /> {/* 12px before/after */}
 
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                 <Typography variant="body2" sx={{ color: colors.text.secondary, fontSize: 13 }}>
@@ -555,7 +560,7 @@ export function AdminPaketView() {
               </Box>
 
               {pesanan.diskon > 0 && (
-                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}> {/* 8px */}
                   <Typography
                     variant="body2"
                     sx={{
@@ -581,7 +586,7 @@ export function AdminPaketView() {
                 </Box>
               )}
 
-              <Box sx={{ borderTop: `1px solid ${colors.border}`, pt: 1.5, mt: 0.5 }}>
+              <Box sx={{ borderTop: `1px solid ${colors.border}`, pt: 1.5, mt: 1.5 }}> {/* 12px before/after divider */}
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <Typography
                     variant="h6"
@@ -589,6 +594,7 @@ export function AdminPaketView() {
                       fontWeight: 700,
                       color: colors.text.primary,
                       fontSize: 16,
+                      lineHeight: 1.3,
                     }}
                   >
                     Total
@@ -601,6 +607,7 @@ export function AdminPaketView() {
                       fontSize: 20,
                       fontFamily: 'monospace',
                       fontVariantNumeric: 'tabular-nums',
+                      lineHeight: 1.3,
                     }}
                   >
                     {formatRupiah(pesanan.total)}
@@ -617,7 +624,7 @@ export function AdminPaketView() {
                     mt: 1,
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 1,
+                    gap: 1, // 8px
                   }}
                 >
                   <Iconify icon="solar:calendar-date-bold" width={18} sx={{ color: colors.text.secondary }} />
@@ -643,7 +650,7 @@ export function AdminPaketView() {
                   color: colors.text.muted,
                   fontSize: 11,
                   lineHeight: 1.5,
-                  mt: 1,
+                  mt: 1.5, // 12px
                   display: 'block',
                 }}
               >
@@ -664,10 +671,11 @@ export function AdminPaketView() {
             bgcolor: hasPaket ? colors.primary.main : colors.divider,
             color: hasPaket ? '#FFFFFF' : colors.text.muted,
             borderRadius: 1.5,
-            py: 1.5,
+            py: 1.75, // 14px
             fontWeight: 700,
             textTransform: 'none',
             fontSize: 14,
+            mt: 1.5, // 12px from card
             minHeight: 52,
             '&:hover': {
               bgcolor: hasPaket ? colors.primary.dark : colors.divider,
