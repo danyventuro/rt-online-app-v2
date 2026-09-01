@@ -226,6 +226,12 @@ export const endpoints = {
     // `?share_token=<sheetId>`; tanpa itu ia jatuh ke RT utama (id=1) dan
     // menampilkan peraturan RT lain. Token dikirim di getPeraturan().
     peraturan: '/api/peraturan',
+    // Bukti pembayaran iuran — publik (tanpa JWT), host yang sama dengan
+    // `peraturan`. Kode ref-nya (mis. "PI/rt-02-rw-01/004/09/2026") memang
+    // mengandung garis miring dan dikirim APA ADANYA: BE mencocokkan string
+    // utuh itu, dan URL yang dibagikan ke warga lewat Google Sheet juga tidak
+    // ter-encode. JANGAN encodeURIComponent di sini.
+    bukti: (kodeRef: string) => `/api/bukti/${kodeRef}`,
   },
   paket: {
     generateQr: '/api/payment/generate-qr',

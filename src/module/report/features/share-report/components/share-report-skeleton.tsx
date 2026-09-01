@@ -19,7 +19,7 @@ import {
 
 // ----------------------------------------------------------------------
 
-export type ShareReportSkeletonVariant = 'home' | 'financial' | 'dues' | 'peraturan';
+export type ShareReportSkeletonVariant = 'home' | 'financial' | 'dues' | 'peraturan' | 'bukti';
 
 type ShareReportSkeletonProps = SkeletonProps & {
   inverse?: boolean;
@@ -89,6 +89,7 @@ export function ShareReportRouteSkeleton({ variant }: { variant: ShareReportSkel
         {variant === 'financial' ? <FinancialRouteSkeleton /> : null}
         {variant === 'dues' ? <DuesRouteSkeleton /> : null}
         {variant === 'peraturan' ? <PeraturanRouteSkeleton /> : null}
+        {variant === 'bukti' ? <BuktiRouteSkeleton /> : null}
       </Container>
 
       <SkeletonBottomNav />
@@ -276,6 +277,61 @@ export function PeraturanRouteSkeleton() {
           <ShareReportSkeleton width="64%" height={18} />
         </Box>
         <ShareReportSkeleton variant="rounded" sx={{ height: { xs: '60dvh', sm: '70dvh' } }} />
+      </Stack>
+    </Card>
+  );
+}
+
+// Dipakai juga oleh halaman bukti pembayaran selagi buktinya diambil dari BE.
+export function BuktiRouteSkeleton() {
+  // Bentuk sama dengan struk bukti: kop, judul + status, baris keterangan,
+  // rincian per bulan, lalu total. Lebarnya dikunci selebar kertasnya (460)
+  // supaya tidak melar lebih lebar dari struk yang menggantikannya.
+  return (
+    <Card
+      sx={{
+        mx: 'auto',
+        maxWidth: 460,
+        mt: { xs: -8, sm: -9, md: -11 },
+        position: 'relative',
+        zIndex: 1,
+      }}
+    >
+      <Stack sx={{ px: SHARE_CARD_PAD, py: 3, gap: 2 }}>
+        <Stack sx={{ gap: 0.5, alignItems: 'center' }}>
+          <ShareReportSkeleton width={180} height={20} />
+          <ShareReportSkeleton width={120} height={16} />
+        </Stack>
+
+        <Divider sx={{ borderStyle: 'dashed' }} />
+
+        <Stack sx={{ gap: 0.5, alignItems: 'center' }}>
+          <ShareReportSkeleton width={160} height={22} />
+          <ShareReportSkeleton variant="rounded" width={76} height={24} />
+          <ShareReportSkeleton width={200} height={20} />
+        </Stack>
+
+        <Stack>
+          {[0, 1, 2, 3].map((item) => (
+            <Stack
+              key={item}
+              direction="row"
+              sx={{ py: SHARE_ROW_PY / 2, gap: 2, justifyContent: 'space-between' }}
+            >
+              <ShareReportSkeleton width={72} height={16} />
+              <ShareReportSkeleton width={140} height={16} />
+            </Stack>
+          ))}
+        </Stack>
+
+        <Divider sx={{ borderStyle: 'dashed' }} />
+
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <ShareReportSkeleton width={64} height={22} />
+          <ShareReportSkeleton width={120} height={30} />
+        </Stack>
+
+        <ShareReportSkeleton width="70%" height={14} sx={{ mx: 'auto' }} />
       </Stack>
     </Card>
   );

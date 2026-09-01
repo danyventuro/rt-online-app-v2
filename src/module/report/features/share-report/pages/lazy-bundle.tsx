@@ -1,4 +1,5 @@
 export { default as ShareHomePage } from 'src/module/report/features/share-report/pages/index';
+export { default as ShareBuktiPage } from 'src/module/report/features/share-report/pages/bukti';
 export { default as ShareWargaPage } from 'src/module/report/features/share-report/pages/warga';
 export { default as SharePeraturanPage } from 'src/module/report/features/share-report/pages/peraturan';
 export { default as ShareLaporanKeuanganPage } from 'src/module/report/features/share-report/pages/laporan-keuangan';

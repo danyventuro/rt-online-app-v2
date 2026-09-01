@@ -124,6 +124,46 @@ export type Peraturan = {
 };
 
 // ----------------------------------------------------------------------
+// Bukti Pembayaran — GET /api/bukti/{kodeRef} (publik, tanpa token). Kode ref
+// dicetak BE ke Google Sheet sebagai hyperlink bukti yang dibagikan ke warga,
+// jadi halaman ini dibuka orang yang belum pernah login gate RT.
+
+/** Satu bulan iuran yang dilunasi pembayaran ini. */
+export type BuktiAlokasi = {
+  /** Label bulan siap tampil dari BE, mis. "April 2026". */
+  bulan: string;
+  bayar: number;
+};
+
+export type BuktiPembayaran = {
+  /** Nomor bukti; sama dengan segmen URL-nya, mis. "PI/rt-02-rw-01/004/09/2026". */
+  kodeRef: string;
+  /** Tanggal siap tampil dari BE, mis. "Selasa, 01 Sep 2026". FE tidak memformat ulang. */
+  tanggalTampil: string | null;
+  /** "YYYY-MM-DD HH:mm:ss" — jam transaksi, pelengkap tanggalTampil. */
+  waktu: string | null;
+  /** Kode rumah + nama, mis. "D-16A PARNYOTO". */
+  wargaLabel: string | null;
+  perihal: string | null;
+  kegiatan: string | null;
+  total: number;
+  /** Nominal sebelum kode unik. Sama dengan `total` kalau `sufiks` null. */
+  base: number;
+  /** Kode unik penanda transfer; null kalau pembayarannya tunai. */
+  sufiks: number | null;
+  status: string | null;
+  rt: {
+    slug: string | null;
+    namaRt: string | null;
+    /** Bisa null (RT belum mengisi) — bisa berupa URL gambar atau teks. */
+    profilRt: string | null;
+    profilRw: string | null;
+  } | null;
+  /** Bisa kosong: pembayaran yang tidak dipecah per bulan. */
+  alokasi: BuktiAlokasi[];
+};
+
+// ----------------------------------------------------------------------
 // RT Profile — resolved via /:slug/beranda public link (GET /api/rt-profile/by-slug).
 // `sheetId` is the RT's actual data token (== share_token used by
 // /laporan-keuangan and /laporan-tunggakan-iuran): non-null means this RT is

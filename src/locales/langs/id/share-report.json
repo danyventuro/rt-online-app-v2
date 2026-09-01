@@ -39,6 +39,23 @@
     "viewerHint": "Tidak bisa membaca PDF di sini?",
     "openFile": "Buka di tab baru"
   },
+  "bukti": {
+    "title": "Bukti Pembayaran",
+    "back": "Beranda",
+    "docTitle": "Bukti Pembayaran Iuran",
+    "tanggal": "Tanggal",
+    "waktu": "Waktu",
+    "kegiatan": "Kegiatan",
+    "perihal": "Perihal",
+    "rincian": "Rincian pembayaran",
+    "nominal": "Nominal",
+    "kodeUnik": "Kode unik",
+    "total": "Total dibayar",
+    "nomorBukti": "Nomor bukti",
+    "footnote": "Simpan bukti ini. Sebutkan nomor bukti di atas bila ada yang perlu ditanyakan ke pengurus RT.",
+    "notFound": "Bukti pembayaran tidak ditemukan",
+    "notFoundDetail": "Nomor bukti {{kodeRef}} tidak ada dalam catatan RT. Pastikan tautannya tersalin utuh, atau tanyakan ke pengurus RT."
+  },
   "shell": {
     "download": "Unduh PDF",
     "share": "Bagikan",
