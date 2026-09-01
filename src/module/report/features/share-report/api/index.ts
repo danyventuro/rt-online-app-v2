@@ -7,6 +7,7 @@ import type {
   TunggakanWarga,
   TunggakanDetail,
   KeuanganSection,
+  BuktiPembayaran,
   LaporanKeuanganData,
   LaporanTunggakanData,
   LaporanKeuanganParams,
@@ -358,6 +359,71 @@ export async function getPeraturanFile(fileUrl: string): Promise<Blob> {
   const res = await fetch(normalizedUrl, { credentials: 'omit' });
   if (!res.ok) throw new Error(`Gagal mengunduh berkas peraturan (${res.status})`);
   return res.blob();
+}
+
+// ----------------------------------------------------------------------
+// Bukti Pembayaran — GET /api/bukti/{kodeRef} (publik, tanpa token). Kode ref
+// dikirim APA ADANYA, garis miring dan semuanya: itu string yang dicocokkan BE
+// dan yang tercetak di hyperlink Google Sheet. encodeURIComponent akan
+// mengubahnya jadi %2F dan tidak pernah ketemu.
+//
+// Kembalian `null` = bukti tidak ada (payload tanpa kode_ref). BE menjawab 404
+// untuk kode ref yang tidak dikenal, dan itu keluar sebagai Error ber-`status`
+// dari interceptor axios — useShareBukti() yang membedakannya dari error jaringan.
+
+function mapBukti(raw: unknown): BuktiPembayaran | null {
+  if (!isObj(raw)) return null;
+  const kodeRef = toStr(raw.kode_ref);
+  if (!kodeRef) return null;
+
+  const rt = isObj(raw.rt) ? raw.rt : null;
+  const base = raw.base !== undefined ? toNumber(raw.base) : toNumber(raw.total);
+  // sufiks boleh null (tunai). 0 juga bukan kode unik, jadi tidak perlu dipajang.
+  const sufiks =
+    raw.sufiks === null || raw.sufiks === undefined ? null : toNumber(raw.sufiks) || null;
+
+  return {
+    kodeRef,
+    tanggalTampil: toStr(raw.tanggal_tampil),
+    waktu: toStr(raw.waktu),
+    wargaLabel: toStr(raw.warga_label),
+    perihal: toStr(raw.perihal),
+    kegiatan: toStr(raw.kegiatan),
+    total: toNumber(raw.total),
+    base,
+    sufiks,
+    status: toStr(raw.status),
+    rt: rt
+      ? {
+          slug: toStr(rt.slug),
+          namaRt: toStr(rt.nama_rt),
+          profilRt: toStr(rt.profil_rt),
+          profilRw: toStr(rt.profil_rw),
+        }
+      : null,
+    // `alokasi` boleh kosong — pembayaran yang tidak dipecah per bulan tetap
+    // punya total yang sah, jadi daftar kosong bukan alasan menolak buktinya.
+    alokasi: toArray(raw.alokasi)
+      .map((item) => {
+        if (!isObj(item)) return null;
+        const bulan = toStr(item.bulan);
+        return bulan ? { bulan, bayar: toNumber(item.bayar) } : null;
+      })
+      .filter(isPresent),
+  };
+}
+
+export async function getBukti(kodeRef: string): Promise<BuktiPembayaran | null> {
+  // Tanpa BE laporan (build demo) tidak ada bukti yang bisa diverifikasi.
+  // Struk karangan lebih berbahaya daripada "tidak ditemukan" — sama dengan
+  // alasan getPeraturan() menolak contoh bawaan.
+  if (!CONFIG.reportServerUrl || !kodeRef) return null;
+
+  const res = await axios.get<unknown>(
+    endpoints.report.bukti(kodeRef),
+    withoutAuthRefresh({ baseURL: CONFIG.reportServerUrl })
+  );
+  return mapBukti(unwrapRoot(res.data));
 }
 
 // ----------------------------------------------------------------------

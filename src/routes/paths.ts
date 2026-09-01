@@ -21,6 +21,11 @@ export const paths = {
       laporanTunggakanIuran: (slug: string) => `/${slug}/laporan-tunggakan-iuran`,
       warga: (slug: string) => `/${slug}/warga`,
       peraturanDetail: (slug: string, id: string) => `/${slug}/peraturan/${id}`,
+      // Kode ref bukti pembayaran mengandung garis miring ("PI/rt-02-rw-01/004/09/2026"),
+      // jadi ia menempati BEBERAPA segmen URL — rutenya splat (':slug/bukti/*'),
+      // dan kode ref-nya tidak di-encode supaya alamat yang dibagikan BE ke
+      // Google Sheet sama persis dengan yang dibaca FE.
+      bukti: (slug: string, kodeRef: string) => `/${slug}/bukti/${kodeRef}`,
     },
   },
   admin: {

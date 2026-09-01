@@ -21,9 +21,9 @@ import { useRouter, usePathname, useSearchParams } from '../hooks';
 // (no redirect), but the data needs a signed-in session; the report `token`
 // query param is still what scopes the data on the BE.
 
-// All five point at the SAME dynamic import specifier on purpose — see
+// All of them point at the SAME dynamic import specifier on purpose — see
 // pages/lazy-bundle.tsx. That collapses them into one chunk, fetched once,
-// so switching between beranda/keuangan/iuran/warga/peraturan after the
+// so switching between beranda/keuangan/iuran/warga/peraturan/bukti after the
 // first share page load never triggers another network fetch.
 const shareBundle = () => import('src/module/report/features/share-report/pages/lazy-bundle');
 const ShareLaporanKeuanganPage = lazy(() =>
@@ -37,6 +37,7 @@ const SharePeraturanPage = lazy(() =>
   shareBundle().then((m) => ({ default: m.SharePeraturanPage }))
 );
 const ShareHomePage = lazy(() => shareBundle().then((m) => ({ default: m.ShareHomePage })));
+const ShareBuktiPage = lazy(() => shareBundle().then((m) => ({ default: m.ShareBuktiPage })));
 
 // ----------------------------------------------------------------------
 
@@ -50,7 +51,9 @@ function SuspenseOutlet() {
       ? 'dues'
       : /\/peraturan\//.test(pathname)
         ? 'peraturan'
-        : 'home';
+        : /\/bukti\//.test(pathname)
+          ? 'bukti'
+          : 'home';
 
   // Gate punya URL sendiri (/login) supaya alamat yang dibuka warga selalu
   // menunjukkan halaman yang benar-benar dibuka, bukan /beranda dipakai-ulang
@@ -66,6 +69,13 @@ function SuspenseOutlet() {
   // /:slug/beranda is a direct, intentionally shareable link — the slug isn't
   // a secret (unlike the RT password), so it skips the gate entirely.
   const isSlugBerandaPath = /^\/[^/]+\/beranda$/.test(pathname) && pathname !== paths.share.root;
+  // /:slug/bukti/<kode ref> ikut melewati gate. Link ini ditulis BE ke Google
+  // Sheet sebagai hyperlink bukti pembayaran dan diteruskan pengurus ke warga
+  // lewat WhatsApp — penerimanya hampir tidak pernah tahu password RT. Yang
+  // menjaga halaman ini bukan gate melainkan kode ref-nya sendiri: ia hanya
+  // membuka SATU transaksi milik warga yang sudah menerima linknya, bukan
+  // laporan se-RT seperti halaman ber-gate lain.
+  const isBuktiPath = /^\/[^/]+\/bukti\/.+/.test(pathname);
 
   // Share reports are consumed by warga and have no language switcher, so they
   // always render in Bahasa Indonesia. (The i18n detector caches the app
@@ -76,7 +86,7 @@ function SuspenseOutlet() {
     }
   }, []);
 
-  if (!isLoginPath && !isSlugBerandaPath && !revealed && !CONFIG.auth.skip) {
+  if (!isLoginPath && !isSlugBerandaPath && !isBuktiPath && !revealed && !CONFIG.auth.skip) {
     const token = searchParams.get('token');
     const next = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
     const loginParams = new URLSearchParams();
@@ -153,6 +163,15 @@ export const shareRoutes: RouteObject[] = [
       { path: ':slug/warga', element: <ShareWargaPage /> },
       { path: 'peraturan/:id', element: <SharePeraturanPage /> },
       { path: ':slug/peraturan/:id', element: <SharePeraturanPage /> },
+      // Bukti pembayaran iuran. Kode ref-nya ("PI/rt-02-rw-01/004/09/2026")
+      // memang mengandung garis miring, jadi ia menempati beberapa segmen dan
+      // HARUS splat — ':slug/bukti/:kodeRef' cuma pernah cocok dengan satu
+      // segmen dan tidak akan pernah kena. Kode ref dibaca dari params['*'].
+      //
+      // Ditaruh paling akhir supaya urutannya jelas dibaca manusia. React
+      // Router v6+ memberi ranking rute statis di atas splat, jadi
+      // ':slug/warga' dkk di atas tetap menang walau posisi ini digeser.
+      { path: ':slug/bukti/*', element: <ShareBuktiPage /> },
     ],
   },
 ];
