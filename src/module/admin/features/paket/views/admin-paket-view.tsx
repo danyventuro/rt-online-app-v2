@@ -813,6 +813,6 @@ export function AdminPaketView() {
           </Stack>
         </Box>
       </Dialog>
-    </Box>
+    </>
   );
 }
