@@ -1,7 +1,7 @@
 {
   "name": "rt-online-fe",
   "author": "RT Online",
-  "version": "7.6.1",
+  "version": "7.601",
   "description": "Vite Starter & TypeScript",
   "private": true,
   "type": "module",
