@@ -197,6 +197,13 @@ export function AdminPaketView() {
     return next.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   };
 
+  const formatAktifSampai = (d?: string | null) =>
+    d ? new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+
+  const addonLabel = (k: PaketKey) => (k === 'auto_payment' ? 'Auto Payment' : 'Chatbot WA');
+
+  const hasAktif = addonAktif.length > 0 && !!aktifSampai;
+
   return (
     <>
       <Stack spacing={0}>
