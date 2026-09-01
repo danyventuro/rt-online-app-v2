@@ -183,8 +183,8 @@ export function AdminPaketView() {
 
   if (profileLoading) {
     return (
-      <Box sx={{ minHeight: '100vh', bgcolor: colors.background.page, display: 'flex', justifyContent: 'center', py: 3 }}>
-        <CircularProgress sx={{ color: colors.primary.main }} />
+      <Box sx={{ py: 4, display: 'flex', justifyContent: 'center' }}>
+        <CircularProgress sx={{ color: colors.primary.main }} size={28} />
       </Box>
     );
   }
@@ -198,8 +198,8 @@ export function AdminPaketView() {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: colors.background.page }}>
-      <Box sx={{ width: '100%', maxWidth: 640, mx: 'auto', px: 1, py: 2 }}>
+    <>
+      <Stack spacing={0}>
         {/* 1. Informasi paket aktif */}
         <Card
           sx={{
@@ -207,8 +207,8 @@ export function AdminPaketView() {
             border: `1px solid ${colors.border}`,
             borderRadius: 2,
             boxShadow: 'none',
-            p: 1.5,
-            mb: 2,
+            p: { xs: 1.5, sm: 2 }, // 12px/16px mobile, 16px/20px desktop
+            mb: 2, // 16px
           }}
         >
           <Box sx={{ flexGrow: 1 }}>
@@ -219,7 +219,7 @@ export function AdminPaketView() {
                 color: colors.text.primary,
                 fontSize: 16,
                 lineHeight: 1.3,
-                mb: 0.5,
+                mb: 0.5, // 4px
               }}
             >
               Free
@@ -230,6 +230,7 @@ export function AdminPaketView() {
                 color: colors.text.secondary,
                 fontSize: 13,
                 lineHeight: 1.5,
+                mb: 0,
               }}
             >
               Belum ada paket berbayar. Pilih paket di bawah untuk menambah layanan.
@@ -244,13 +245,15 @@ export function AdminPaketView() {
             fontWeight: 600,
             color: colors.text.primary,
             fontSize: 16,
-            mb: 1,
+            mb: 1, // 8px
+            mt: 0,
+            lineHeight: 1.3,
           }}
         >
           Pilih paket
         </Typography>
 
-        <Stack spacing={0.75} mb={2}>
+        <Stack spacing={1} mb={2}> {/* 8px gap, 16px after last card */}
           {packages.map((pkg) => {
             const isAktif = addonAktif.includes(pkg.key);
             const isSelected = paket.includes(pkg.key);
@@ -265,10 +268,10 @@ export function AdminPaketView() {
                   border: `1px solid ${isSelected ? colors.primary.main : colors.border}`,
                   borderWidth: isSelected ? 2 : 1,
                   borderRadius: 1.5,
-                  p: 1.5,
+                  p: 1.5, // 12px
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 1.5,
+                  gap: 1.5, // 12px icon to content
                   cursor: terkunci ? 'not-allowed' : 'pointer',
                   opacity: terkunci ? 0.6 : 1,
                   transition: 'all 0.15s',
@@ -389,7 +392,9 @@ export function AdminPaketView() {
                 fontWeight: 600,
                 color: colors.text.primary,
                 fontSize: 16,
-                mb: 1,
+                mb: 1, // 8px
+                mt: 0,
+                lineHeight: 1.3,
               }}
             >
               Masa aktif
@@ -398,8 +403,8 @@ export function AdminPaketView() {
               sx={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: 1,
-                mb: 2,
+                gap: 1, // 8px
+                mb: 2, // 16px
               }}
             >
               {(['1', '6', '12'] as DurasiKey[]).map((d) => (
@@ -463,8 +468,8 @@ export function AdminPaketView() {
             border: `1px solid ${colors.border}`,
             borderRadius: 2,
             boxShadow: 'none',
-            p: 2,
-            mb: 2,
+            p: 2, // 16px
+            mb: 1.5, // 12px
           }}
         >
           <Typography
@@ -473,7 +478,8 @@ export function AdminPaketView() {
               fontWeight: 700,
               color: colors.text.primary,
               fontSize: 16,
-              mb: 1.5,
+              mb: 1, // 8px
+              lineHeight: 1.3,
             }}
           >
             Rincian pembayaran
@@ -493,7 +499,7 @@ export function AdminPaketView() {
               Pilih minimal satu paket untuk melihat rincian.
             </Typography>
           ) : (
-            <Stack spacing={1.25}> {/* 10px gap between items */}
+            <Stack spacing={1}> {/* 8px gap between items */}
               {pesanan.lines.map((line) => (
                 <Box key={line.key} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
                   <Box sx={{ flexGrow: 1, minWidth: 0 }}>
@@ -539,7 +545,7 @@ export function AdminPaketView() {
                 </Box>
               ))}
 
-              <Box sx={{ borderTop: `1px solid ${colors.divider}`, my: 1.5 }} /> {/* 12px before/after */}
+              <Box sx={{ borderTop: `1px solid ${colors.divider}`, my: 1 }} /> {/* 8px before/after */}
 
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                 <Typography variant="body2" sx={{ color: colors.text.secondary, fontSize: 13 }}>
@@ -586,7 +592,7 @@ export function AdminPaketView() {
                 </Box>
               )}
 
-              <Box sx={{ borderTop: `1px solid ${colors.border}`, pt: 1.5, mt: 1.5 }}> {/* 12px before/after divider */}
+              <Box sx={{ borderTop: `1px solid ${colors.border}`, pt: 1, mt: 1 }}> {/* 8px before/after divider */}
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <Typography
                     variant="h6"
@@ -620,8 +626,9 @@ export function AdminPaketView() {
                   sx={{
                     bgcolor: colors.background.page,
                     borderRadius: 1,
-                    p: 1.25,
-                    mt: 1,
+                    px: 1.5, // 12px horizontal
+                    py: 1.25, // 10px vertical
+                    mt: 1, // 8px
                     display: 'flex',
                     alignItems: 'center',
                     gap: 1, // 8px
@@ -644,16 +651,16 @@ export function AdminPaketView() {
                 </Box>
               )}
 
-              <Typography
-                variant="caption"
-                sx={{
-                  color: colors.text.muted,
-                  fontSize: 11,
-                  lineHeight: 1.5,
-                  mt: 1.5, // 12px
-                  display: 'block',
-                }}
-              >
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: colors.text.muted,
+                    fontSize: 11,
+                    lineHeight: 1.5,
+                    mt: 1, // 8px
+                    display: 'block',
+                  }}
+                >
                 Harga di atas perkiraan. Total akhir dan cara pembayaran dikonfirmasi setelah QR dibuat.
               </Typography>
             </Stack>
@@ -694,9 +701,7 @@ export function AdminPaketView() {
             'Pilih paket dulu'
           )}
         </Button>
-
-        <Box sx={{ height: 16 }} />
-      </Box>
+      </Stack>
 
       {/* Modal error */}
       <Dialog
