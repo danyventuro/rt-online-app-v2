@@ -292,10 +292,10 @@ export function AdminPaketView() {
           <Box
             sx={{
               borderRadius: 2,
-              border: '1px solid',
-              borderColor: colors.divider,
-              bgcolor: colors.background.page,
-              p: 1,
+              border: 'none',
+              bgcolor: 'common.white',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+              p: 1.5,
               mb: 2,
             }}
           >
@@ -306,13 +306,11 @@ export function AdminPaketView() {
               onChange={(_, v) => v && setMode(v)}
               sx={{
                 bgcolor: 'transparent',
-                borderRadius: 2,
                 p: 0,
                 '& .MuiToggleButton-root': {
                   flex: 1,
-                  borderRadius: 1.5,
-                  border: '1px solid',
-                  borderColor: colors.divider,
+                  borderRadius: 2,
+                  border: 'none',
                   py: 0.875,
                   textTransform: 'none',
                   fontWeight: 600,
@@ -321,12 +319,10 @@ export function AdminPaketView() {
                   '&.Mui-selected': {
                     bgcolor: colors.primary.main,
                     color: '#FFFFFF',
-                    borderColor: colors.primary.main,
                     '&:hover': { bgcolor: colors.primary.dark },
                   },
-'&:hover': {
+                  '&:hover': {
                     bgcolor: colors.background.page,
-                    borderColor: colors.primary.light,
                   },
                 },
               }}

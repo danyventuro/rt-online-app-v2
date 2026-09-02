@@ -4,7 +4,8 @@
     "home": "Home",
     "financialReport": "Keuangan",
     "duesReport": "Iuran",
-    "contactRt": "Halo RT"
+    "contactRt": "Halo RT",
+    "contactRtMessage": "Halo {{rt}}, saya warga. Saya ingin bertanya."
   },
   "home": {
     "title": "Beranda"
