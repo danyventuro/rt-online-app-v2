@@ -138,3 +138,17 @@ export function normalizeWaPhone(local: string): string {
   const stripped = digits.startsWith('0') ? digits.slice(1) : digits.replace(/^62/, '');
   return `+62${stripped}`;
 }
+
+/**
+ * Nilai raw WAHA (`wahaStatus`) yang berarti sesi WhatsApp sudah tertaut/hidup.
+ * Terverifikasi live 2026-09-02: channel connected → `status:'connected'`,
+ * `wahaStatus:'WORKING'`. `SYNCING`/`CONNECTED` ditambahkan untuk jendela
+ * transisi scan → siap pakai, supaya device yang sudah tertaut tidak pernah
+ * memunculkan QR lagi hanya karena field `status` belum bertransisi.
+ */
+const LINKED_WAHA_STATUS = new Set(['WORKING', 'CONNECTED', 'SYNCING', 'SYNC']);
+
+/** True bila channel dianggap sudah terhubung — status eksplisit ATAU sesi WAHA hidup. */
+export function isConnected(status: Pick<ChannelStatus, 'status' | 'wahaStatus'>): boolean {
+  return status.status === 'connected' || (!!status.wahaStatus && LINKED_WAHA_STATUS.has(status.wahaStatus));
+}
