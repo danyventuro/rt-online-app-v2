@@ -292,8 +292,7 @@ export function AdminPaketView() {
           <Box
             sx={{
               borderRadius: 2,
-              border: '1px solid',
-              borderColor: colors.divider,
+              border: 'none',
               bgcolor: 'common.white',
               boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
               p: 1.5,
@@ -311,8 +310,7 @@ export function AdminPaketView() {
                 '& .MuiToggleButton-root': {
                   flex: 1,
                   borderRadius: 2,
-                  border: '1px solid',
-                  borderColor: colors.divider,
+                  border: 'none',
                   py: 0.875,
                   textTransform: 'none',
                   fontWeight: 600,
