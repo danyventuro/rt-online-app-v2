@@ -23,7 +23,7 @@ type State = {
 
 const INITIAL: State = { data: null, loading: true, error: null, notFound: false };
 
-export function useShareBukti(kodeRef: string | null) {
+export function useShareBukti(kodeRef: string | null, slug?: string) {
   const [state, setState] = useState<State>(INITIAL);
 
   const load = useCallback(async () => {
@@ -36,7 +36,7 @@ export function useShareBukti(kodeRef: string | null) {
 
     setState((prev) => ({ ...prev, loading: true, error: null, notFound: false }));
     try {
-      const data = await getBukti(kodeRef);
+      const data = await getBukti(kodeRef, slug);
       setState({ data, loading: false, error: null, notFound: !data });
     } catch (err) {
       // Interceptor axios menempelkan `status` ke Error-nya (shared/lib/axios.ts).
@@ -53,7 +53,7 @@ export function useShareBukti(kodeRef: string | null) {
         notFound: status === 404,
       });
     }
-  }, [kodeRef]);
+  }, [kodeRef, slug]);
 
   useEffect(() => {
     load();

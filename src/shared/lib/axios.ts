@@ -227,11 +227,18 @@ export const endpoints = {
     // menampilkan peraturan RT lain. Token dikirim di getPeraturan().
     peraturan: '/api/peraturan',
     // Bukti pembayaran iuran — publik (tanpa JWT), host yang sama dengan
-    // `peraturan`. Kode ref-nya (mis. "PI/rt-02-rw-01/004/09/2026") memang
-    // mengandung garis miring dan dikirim APA ADANYA: BE mencocokkan string
-    // utuh itu, dan URL yang dibagikan ke warga lewat Google Sheet juga tidak
-    // ter-encode. JANGAN encodeURIComponent di sini.
-    bukti: (kodeRef: string) => `/api/bukti/${kodeRef}`,
+    // `peraturan`. Kode ref-nya (mis. "PI/004/09/2026") memang mengandung garis
+    // miring dan dikirim APA ADANYA: BE mencocokkan string utuh itu, dan URL
+    // yang dibagikan ke warga lewat Google Sheet juga tidak ter-encode. JANGAN
+    // encodeURIComponent di sini.
+    //
+    // `slug` menentukan RT-nya. Sejak kode ref dipendekkan (slug RT dikeluarkan
+    // dari kodenya), "PI/004/09/2026" bisa dimiliki setiap RT — BE menolak
+    // mencarinya tanpa slug daripada berisiko menyajikan bukti RT lain. Slug-nya
+    // sendiri ada di URL halaman (/:slug/bukti/*), jadi meneruskannya gratis.
+    // Kode format LAMA (yang masih memuat slug) tetap dilayani tanpa param ini.
+    bukti: (kodeRef: string, slug?: string) =>
+      `/api/bukti/${kodeRef}${slug ? `?slug=${encodeURIComponent(slug)}` : ''}`,
   },
   paket: {
     generateQr: '/api/payment/generate-qr',
