@@ -15,7 +15,7 @@ COPY . .
 
 # Vite inlines env at build time. `.env.prod` never existed in this repo, so the
 # image build failed here — `.env.staging` is the file that is actually kept.
-COPY .env.staging .env
+COPY .env.production .env
 
 RUN yarn build
 
