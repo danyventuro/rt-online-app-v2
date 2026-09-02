@@ -280,10 +280,10 @@ export function ShareReportShell({
           <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
             {t('shell.sharedVia')}
           </Typography>
-          {showAdminLogin && (
+{showAdminLogin && (
             <Button
               component={RouterLink}
-              href={paths.admin.login(adminSlug)}
+              href={paths.admin.loginGeneric()}
               variant="text"
               size="small"
               sx={{ color: 'text.disabled', textTransform: 'none' }}

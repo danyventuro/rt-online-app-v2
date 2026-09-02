@@ -47,7 +47,8 @@ const fieldSx = {
 export function AdminLoginPage() {
   const { slug } = useParams() as { slug?: string };
   const navigate = useNavigate();
-  const { login } = useAdminAuth(slug);
+  // useAdminAuth without slug since login is generic now
+  const { login } = useAdminAuth();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -56,7 +57,7 @@ export function AdminLoginPage() {
 
   const rtDisplayName = formatSlugToRtName(slug);
 
-  const goBack = () => navigate(slug ? paths.share.bySlug.beranda(slug) : paths.share.root);
+  const goBack = () => navigate(paths.share.root);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,10 +73,10 @@ export function AdminLoginPage() {
       setError(res.message || 'Gagal login');
       return;
     }
-    const targetSlug = res.entry?.slug || slug;
+    const targetSlug = res.entry?.slug;
     // Kembalikan ke halaman yang diminta (returnTo) setelah login ulang (mis. pembayaran paket).
     const returnTo = new URLSearchParams(window.location.search).get('returnTo');
-    if (returnTo && returnTo.startsWith('/' + (targetSlug || slug))) {
+    if (returnTo && returnTo.startsWith('/')) {
       navigate(returnTo, { replace: true });
       return;
     }
