@@ -23,6 +23,7 @@ import { useAdminAuth } from '../../auth/hooks/use-admin-auth';
 import {
   getQr,
   HubungError,
+  isConnected,
   createChannel,
   deleteChannel,
   restartChannel,
@@ -255,7 +256,7 @@ export function AdminWhatsappView() {
     try {
       const status = await getChannelStatus();
       if (unmountedRef.current) return;
-      if (status.status === 'connected') {
+      if (isConnected(status)) {
         reconnectCountRef.current = 0;
         clearQr();
         setAccount({ identifier: status.identifier, displayName: status.displayName });
@@ -279,7 +280,7 @@ export function AdminWhatsappView() {
       try {
         const status = await getChannelStatus();
         if (unmountedRef.current) return;
-        if (status.status === 'connected') {
+        if (isConnected(status)) {
           setAccount({ identifier: status.identifier, displayName: status.displayName });
           setPhase('connected');
           if (status.identifier) syncEntry(status.identifier);
