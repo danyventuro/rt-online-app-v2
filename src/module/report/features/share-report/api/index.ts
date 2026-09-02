@@ -362,10 +362,14 @@ export async function getPeraturanFile(fileUrl: string): Promise<Blob> {
 }
 
 // ----------------------------------------------------------------------
-// Bukti Pembayaran — GET /api/bukti/{kodeRef} (publik, tanpa token). Kode ref
-// dikirim APA ADANYA, garis miring dan semuanya: itu string yang dicocokkan BE
-// dan yang tercetak di hyperlink Google Sheet. encodeURIComponent akan
-// mengubahnya jadi %2F dan tidak pernah ketemu.
+// Bukti Pembayaran — GET /api/bukti/{kodeRef}?slug={slug} (publik, tanpa token).
+// Kode ref dikirim APA ADANYA, garis miring dan semuanya: itu string yang
+// dicocokkan BE dan yang tercetak di hyperlink Google Sheet. encodeURIComponent
+// akan mengubahnya jadi %2F dan tidak pernah ketemu.
+//
+// `slug` menentukan RT-nya — kode ref format baru ("PI/004/09/2026") cuma unik
+// per RT. Tanpa slug, BE menjawab 404 untuk kode format baru daripada berisiko
+// menyajikan bukti RT lain.
 //
 // Kembalian `null` = bukti tidak ada (payload tanpa kode_ref). BE menjawab 404
 // untuk kode ref yang tidak dikenal, dan itu keluar sebagai Error ber-`status`
@@ -413,14 +417,14 @@ function mapBukti(raw: unknown): BuktiPembayaran | null {
   };
 }
 
-export async function getBukti(kodeRef: string): Promise<BuktiPembayaran | null> {
+export async function getBukti(kodeRef: string, slug?: string): Promise<BuktiPembayaran | null> {
   // Tanpa BE laporan (build demo) tidak ada bukti yang bisa diverifikasi.
   // Struk karangan lebih berbahaya daripada "tidak ditemukan" — sama dengan
   // alasan getPeraturan() menolak contoh bawaan.
   if (!CONFIG.reportServerUrl || !kodeRef) return null;
 
   const res = await axios.get<unknown>(
-    endpoints.report.bukti(kodeRef),
+    endpoints.report.bukti(kodeRef, slug),
     withoutAuthRefresh({ baseURL: CONFIG.reportServerUrl })
   );
   return mapBukti(unwrapRoot(res.data));

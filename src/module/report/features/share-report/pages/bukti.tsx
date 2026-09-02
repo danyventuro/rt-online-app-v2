@@ -23,7 +23,10 @@ export default function Page() {
   // sama persis dengan hyperlink yang ditulis BE ke Google Sheet.
   const kodeRef = params['*'] ?? '';
 
-  const { data, loading, error, notFound, refresh } = useShareBukti(kodeRef);
+  // :slug ikut dikirim ke BE. Sejak kode ref dipendekkan ("PI/004/09/2026"),
+  // kode itu cuma unik per RT — slug di URL inilah yang memberitahu BE bukti
+  // milik RT mana yang diminta.
+  const { data, loading, error, notFound, refresh } = useShareBukti(kodeRef, params.slug);
 
   // Dipanggil demi efek sampingnya: me-resolve profil RT dari :slug dan
   // menyimpannya sebagai RT aktif sesi (setActiveRt). Tanpa ini, warga yang
