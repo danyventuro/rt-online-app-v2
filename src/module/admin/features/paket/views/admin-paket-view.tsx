@@ -607,7 +607,7 @@ export function AdminPaketView() {
                       sx={{
                         color: colors.text.primary,
                         fontWeight: 600,
-                        fontSize: 13,
+                        fontSize: 14,
                         lineHeight: 1.4,
                         mb: 0.25, // 2px
                       }}
@@ -618,7 +618,7 @@ export function AdminPaketView() {
                       variant="caption"
                       sx={{
                         color: colors.text.secondary,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontFamily: 'monospace',
                         lineHeight: 1.4,
                         display: 'block',
@@ -633,7 +633,7 @@ export function AdminPaketView() {
                     sx={{
                       color: colors.text.primary,
                       fontWeight: 600,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontFamily: 'monospace',
                       fontVariantNumeric: 'tabular-nums',
                       whiteSpace: 'nowrap',
@@ -647,7 +647,7 @@ export function AdminPaketView() {
               <Box sx={{ borderTop: `1px solid ${colors.divider}`, my: 1 }} /> {/* 8px before/after */}
 
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" sx={{ color: colors.text.secondary, fontSize: 13 }}>
+                <Typography variant="body2" sx={{ color: colors.text.secondary, fontSize: 14 }}>
                   Subtotal
                 </Typography>
                 <Typography
@@ -655,7 +655,7 @@ export function AdminPaketView() {
                   sx={{
                     color: colors.text.secondary,
                     fontWeight: 600,
-                    fontSize: 13,
+                    fontSize: 14,
                     fontFamily: 'monospace',
                     fontVariantNumeric: 'tabular-nums',
                   }}
@@ -670,7 +670,7 @@ export function AdminPaketView() {
                     variant="body2"
                     sx={{
                       color: colors.primary.main,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: 500,
                     }}
                   >
@@ -681,7 +681,7 @@ export function AdminPaketView() {
                     sx={{
                       color: colors.primary.main,
                       fontWeight: 600,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontFamily: 'monospace',
                       fontVariantNumeric: 'tabular-nums',
                     }}
@@ -698,7 +698,7 @@ export function AdminPaketView() {
                     sx={{
                       fontWeight: 700,
                       color: colors.text.primary,
-                      fontSize: 16,
+                      fontSize: 15,
                       lineHeight: 1.3,
                     }}
                   >
@@ -709,7 +709,7 @@ export function AdminPaketView() {
                     sx={{
                       fontWeight: 700,
                       color: colors.primary.dark,
-                      fontSize: 20,
+                      fontSize: 17,
                       fontFamily: 'monospace',
                       fontVariantNumeric: 'tabular-nums',
                       lineHeight: 1.3,
@@ -795,7 +795,7 @@ export function AdminPaketView() {
           {saving ? (
             <CircularProgress size={20} sx={{ color: '#FFFFFF' }} />
           ) : hasPaket ? (
-            `Lanjutkan Pembayaran — ${formatRupiah(pesanan.total)}`
+            'Lanjutkan Pembayaran'
           ) : (
             'Pilih paket dulu'
           )}
