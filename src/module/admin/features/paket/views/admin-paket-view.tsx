@@ -14,6 +14,10 @@ import { paths } from 'src/routes/paths';
 import { Iconify } from 'src/shared/ui/iconify';
 import { useAdminAuth } from 'src/module/admin/features/auth/hooks/use-admin-auth';
 import {
+  addonLabel,
+  formatAktifSampaiId,
+} from 'src/module/admin/utils/subscription-status';
+import {
   DURASI,
   type Mode,
   todayLocal,
@@ -52,7 +56,7 @@ export function AdminPaketView() {
   const { slug } = useParams() as { slug?: string };
   const navigate = useNavigate();
   const location = useLocation();
-  const { data: profile, loading: profileLoading } = usePaketProfile();
+  const { data: profile, loading: profileLoading, status: subStatus } = usePaketProfile();
   const { logout } = useAdminAuth(slug);
 
   const [mode, setMode] = useState<Mode>('perpanjang');
@@ -67,8 +71,8 @@ export function AdminPaketView() {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const langganan = profile?.langganan;
-  const addonAktif = useMemo(() => (langganan?.addon ?? []) as PaketKey[], [langganan?.addon]);
-  const aktifSampai = langganan?.aktifSampai ?? null;
+  const addonAktif = useMemo(() => subStatus.addons as PaketKey[], [subStatus.addons]);
+  const aktifSampai = subStatus.activeUntil ?? langganan?.aktifSampai ?? null;
   const hargaMap = useMemo(() => langganan?.harga ?? {}, [langganan?.harga]);
 
   const sisaHari = useMemo(() => hitungSisaHari(aktifSampai, hariIni), [aktifSampai, hariIni]);
@@ -197,12 +201,7 @@ export function AdminPaketView() {
     return next.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   };
 
-  const formatAktifSampai = (d?: string | null) =>
-    d ? new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-
-  const addonLabel = (k: PaketKey) => (k === 'auto_payment' ? 'Auto Payment' : 'Chatbot WA');
-
-  const hasAktif = addonAktif.length > 0 && !!aktifSampai;
+  const hasAktif = subStatus.isActive;
 
   return (
     <>
@@ -219,29 +218,70 @@ export function AdminPaketView() {
           }}
         >
           <Box sx={{ flexGrow: 1 }}>
-            <Typography
-              variant="h6"
-              sx={{
-                fontWeight: 700,
-                color: colors.text.primary,
-                fontSize: 16,
-                lineHeight: 1.3,
-                mb: 0.5, // 4px
-              }}
-            >
-              Free
-            </Typography>
-            <Typography
-              variant="body2"
-              sx={{
-                color: colors.text.secondary,
-                fontSize: 13,
-                lineHeight: 1.5,
-                mb: 0,
-              }}
-            >
-              Belum ada paket berbayar. Pilih paket di bawah untuk menambah layanan.
-            </Typography>
+            {hasAktif ? (
+              <>
+                <Typography
+                  variant="h6"
+                  sx={{
+                    fontWeight: 700,
+                    color: colors.text.primary,
+                    fontSize: 16,
+                    lineHeight: 1.3,
+                    mb: 0.5, // 4px
+                  }}
+                >
+                  {addonAktif.map((k) => addonLabel(k)).join(', ')}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: colors.text.secondary,
+                    fontSize: 13,
+                    lineHeight: 1.5,
+                    mb: 0.25,
+                  }}
+                >
+                  Aktif sampai {formatAktifSampaiId(subStatus.activeUntil)}
+                  {sisaHari > 0 ? ` · ${sisaHari} hari lagi` : ''}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: colors.text.muted,
+                    fontSize: 11,
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Paket aktif. Pilih paket di bawah untuk menambah atau memperpanjang.
+                </Typography>
+              </>
+            ) : (
+              <>
+                <Typography
+                  variant="h6"
+                  sx={{
+                    fontWeight: 700,
+                    color: colors.text.primary,
+                    fontSize: 16,
+                    lineHeight: 1.3,
+                    mb: 0.5, // 4px
+                  }}
+                >
+                  Free
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: colors.text.secondary,
+                    fontSize: 13,
+                    lineHeight: 1.5,
+                    mb: 0,
+                  }}
+                >
+                  Belum ada paket berbayar. Pilih paket di bawah untuk menambah layanan.
+                </Typography>
+              </>
+            )}
           </Box>
         </Card>
 

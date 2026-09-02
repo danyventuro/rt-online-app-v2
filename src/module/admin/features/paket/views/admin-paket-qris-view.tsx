@@ -11,6 +11,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { paths } from 'src/routes/paths';
 
 import { Iconify } from 'src/shared/ui/iconify';
+import { formatAktifSampaiId } from 'src/module/admin/utils/subscription-status';
 import { todayLocal, formatRupiah, hitungPesanan, parseLocalDate } from 'src/module/admin/utils/paket-rt';
 
 import { usePaketProfile } from '../hooks/use-paket-profile';
@@ -25,7 +26,7 @@ export function AdminPaketQrisView() {
   const [searchParams] = useSearchParams();
   const trxId = searchParams.get('trx') || '';
 
-  const { data: profile, refresh: refreshProfile } = usePaketProfile();
+  const { refresh: refreshProfile, status: subStatus } = usePaketProfile(slug);
 
   const [status, setStatus] = useState<PaketStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -160,9 +161,9 @@ export function AdminPaketQrisView() {
   const paketKeys = isAddon ? (status.paket as { keys: string[] }).keys : [];
   const paketMode = isAddon ? (status.paket as { mode: string }).mode as 'tambah' | 'perpanjang' : 'perpanjang';
   const paketBulan = isAddon ? (status.paket as { bulan: number }).bulan : 0;
-  const addonAktif = (profile?.langganan.addon ?? []) as string[];
-  const aktifSampai = profile?.langganan.aktifSampai ?? null;
-  const hargaMap = profile?.langganan.harga ?? {};
+  const addonAktif = subStatus.addons as string[];
+  const aktifSampai = subStatus.activeUntil ?? null;
+  const hargaMap = subStatus.prices;
 
   const pesanan = isAddon
     ? hitungPesanan({
@@ -201,9 +202,9 @@ export function AdminPaketQrisView() {
               <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>Total</Typography>
               <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 600, fontSize: 13 }}>{formatRupiah(status.nominal)}</Typography>
             </Box>
-            {profile?.langganan.aktifSampai && (
+            {subStatus.activeUntil && (
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
-                Aktif sampai {new Date(profile.langganan.aktifSampai).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                Aktif sampai {formatAktifSampaiId(subStatus.activeUntil)}
               </Typography>
             )}
           </Box>
