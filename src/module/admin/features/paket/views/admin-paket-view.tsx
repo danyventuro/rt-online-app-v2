@@ -287,13 +287,14 @@ export function AdminPaketView() {
           </Box>
         </Card>
 
-        {/* Mode toggle — hanya bila bisaTambah */}
+{/* Mode toggle — hanya bila bisaTambah */}
         {bisaTambah && (
           <Box
             sx={{
-              borderRadius: 3,
+              borderRadius: 2,
               border: '1px solid',
-              borderColor: colors.border,
+              borderColor: colors.divider,
+              bgcolor: colors.background.page,
               p: 1,
               mb: 2,
             }}
@@ -304,22 +305,28 @@ export function AdminPaketView() {
               value={mode}
               onChange={(_, v) => v && setMode(v)}
               sx={{
-                bgcolor: colors.background.page,
-                borderRadius: 99,
-                p: 0.5,
+                bgcolor: 'transparent',
+                borderRadius: 2,
+                p: 0,
                 '& .MuiToggleButton-root': {
                   flex: 1,
-                  borderRadius: 99,
-                  border: 'none',
-                  py: 0.75,
+                  borderRadius: 1.5,
+                  border: '1px solid',
+                  borderColor: colors.divider,
+                  py: 0.875,
                   textTransform: 'none',
                   fontWeight: 600,
-                  fontSize: 12,
+                  fontSize: 13,
                   color: colors.text.secondary,
                   '&.Mui-selected': {
                     bgcolor: colors.primary.main,
                     color: '#FFFFFF',
+                    borderColor: colors.primary.main,
                     '&:hover': { bgcolor: colors.primary.dark },
+                  },
+'&:hover': {
+                    bgcolor: colors.background.page,
+                    borderColor: colors.primary.light,
                   },
                 },
               }}
