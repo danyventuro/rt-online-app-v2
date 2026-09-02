@@ -77,7 +77,10 @@ export function ShareReportShell({
   const { t } = useTranslate('share-report');
   const { slug: paramSlug } = useParams() as { slug?: string };
   const activeSlug = useActiveShareSlug();
-  const adminSlug = paramSlug || activeSlug || 'perum-bumi-palapa';
+  // Only show admin login link if there's a valid RT context (paramSlug or activeSlug)
+  // Don't hardcode a default RT slug ('perum-bumi-palapa' -> rt-02-rw-01)
+  const adminSlug = paramSlug || activeSlug;
+  const showAdminLogin = !!adminSlug;
 
   return (
     <Box
@@ -277,15 +280,17 @@ export function ShareReportShell({
           <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
             {t('shell.sharedVia')}
           </Typography>
-          <Button
-            component={RouterLink}
-            href={paths.admin.login(adminSlug)}
-            variant="text"
-            size="small"
-            sx={{ color: 'text.disabled', textTransform: 'none' }}
-          >
-            Masuk Pengurus
-          </Button>
+          {showAdminLogin && (
+            <Button
+              component={RouterLink}
+              href={paths.admin.login(adminSlug)}
+              variant="text"
+              size="small"
+              sx={{ color: 'text.disabled', textTransform: 'none' }}
+            >
+              Masuk Pengurus
+            </Button>
+          )}
         </Stack>
       </Container>
 
