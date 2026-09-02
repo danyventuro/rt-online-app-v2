@@ -7,7 +7,9 @@ import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import Typography from '@mui/material/Typography';
+import ToggleButton from '@mui/material/ToggleButton';
 import CircularProgress from '@mui/material/CircularProgress';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { paths } from 'src/routes/paths';
 
@@ -284,6 +286,56 @@ export function AdminPaketView() {
             )}
           </Box>
         </Card>
+
+        {/* Mode toggle — hanya bila bisaTambah */}
+        {bisaTambah && (
+          <Box
+            sx={{
+              borderRadius: 3,
+              border: '1px solid',
+              borderColor: colors.border,
+              p: 1,
+              mb: 2,
+            }}
+          >
+            <ToggleButtonGroup
+              exclusive
+              fullWidth
+              value={mode}
+              onChange={(_, v) => v && setMode(v)}
+              sx={{
+                bgcolor: colors.background.page,
+                borderRadius: 99,
+                p: 0.5,
+                '& .MuiToggleButton-root': {
+                  flex: 1,
+                  borderRadius: 99,
+                  border: 'none',
+                  py: 0.75,
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  fontSize: 12,
+                  color: colors.text.secondary,
+                  '&.Mui-selected': {
+                    bgcolor: colors.primary.main,
+                    color: '#FFFFFF',
+                    '&:hover': { bgcolor: colors.primary.dark },
+                  },
+                },
+              }}
+            >
+              <ToggleButton value="tambah">Tambah paket</ToggleButton>
+              <ToggleButton value="perpanjang">Perpanjang</ToggleButton>
+            </ToggleButtonGroup>
+            <Box sx={{ px: 1, pt: 1 }}>
+              <Typography variant="caption" sx={{ color: colors.text.secondary, fontSize: 11 }}>
+                {mode === 'tambah'
+                  ? 'Paket baru ikut masa aktif yang berjalan, dihitung pro-rata.'
+                  : 'Semua paket aktif ikut diperpanjang, berlaku diskon durasi.'}
+              </Typography>
+            </Box>
+          </Box>
+        )}
 
         {/* 2. Pilih paket */}
         <Typography
