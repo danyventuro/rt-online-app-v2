@@ -9,6 +9,7 @@ import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import { alpha } from '@mui/material/styles';
+import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
@@ -19,11 +20,13 @@ import { paths } from 'src/routes/paths';
 import { Iconify } from 'src/shared/ui/iconify';
 
 import { useAdminAuth } from '../../auth/hooks/use-admin-auth';
+import { usePaketProfile } from '../../paket/hooks/use-paket-profile';
 
 export function AdminHomeView() {
   const { slug } = useParams() as { slug?: string };
   const navigate = useNavigate();
   const { entry, logout } = useAdminAuth(slug);
+  const { loading: profileLoading, status: subStatus } = usePaketProfile(slug);
   const [logoutDialog, setLogoutDialog] = useState(false);
 
   const sheetId = entry?.sheetId || '';
@@ -44,9 +47,11 @@ export function AdminHomeView() {
     {
       icon: 'solar:smartphone-2-bold',
       title: 'WhatsApp',
-      description: entry?.waAdmin || 'Hubungkan WhatsApp RT via QR atau kode pairing',
+      description: entry?.noHubung
+        ? `+${entry.noHubung}`
+        : 'Hubungkan WhatsApp RT via QR atau kode pairing',
       href: slug ? paths.admin.whatsapp(slug) : '#',
-      badge: entry?.waAdmin ? 'Terhubung' : null,
+      badge: entry?.noHubung ? 'Terhubung' : null,
     },
     {
       icon: 'solar:file-text-bold',
@@ -242,22 +247,40 @@ export function AdminHomeView() {
             >
               PAKET AKTIF
             </Typography>
-            <Box
-              sx={{
-                px: 1.25,
-                py: 0.25,
-                borderRadius: 999,
-                border: '1px solid',
-                borderColor: 'primary.light',
-                bgcolor: 'primary.lighter',
-                color: 'primary.main',
-                fontSize: 12,
-                fontWeight: 600,
-              }}
-            >
-              Free
-            </Box>
+            {profileLoading ? (
+              <Skeleton variant="rounded" width={96} height={22} />
+            ) : (
+              <Box
+                sx={{
+                  px: 1.25,
+                  py: 0.25,
+                  borderRadius: 999,
+                  border: '1px solid',
+                  borderColor: subStatus.isActive ? 'success.light' : 'primary.light',
+                  bgcolor: subStatus.isActive ? 'success.lighter' : 'primary.lighter',
+                  color: subStatus.isActive ? 'success.main' : 'primary.main',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  maxWidth: 160,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {subStatus.isActive ? subStatus.addons.join(', ') : 'Free'}
+              </Box>
+            )}
           </Box>
+          {!profileLoading && subStatus.isActive && (
+            <Box sx={{ px: 2, pb: 1 }}>
+              <Typography
+                variant="caption"
+                sx={{ color: 'text.secondary', fontSize: 11 }}
+              >
+                Aktif sampai {new Date(`${subStatus.activeUntil}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+              </Typography>
+            </Box>
+          )}
           <Box sx={{ px: 2 }}>
             <Stack spacing={1}>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>

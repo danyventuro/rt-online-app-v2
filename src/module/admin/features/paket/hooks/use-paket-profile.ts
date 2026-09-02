@@ -1,47 +1,77 @@
 import { useState, useEffect, useCallback } from 'react';
 
+import { toSubscriptionStatus, type SubscriptionStatus } from 'src/module/admin/utils/subscription-status';
+
 import { getAccountProfile, type AccountProfile } from '../api';
 
-const CACHE_KEY = 'paket_profile_cache';
+const CACHE_PREFIX = 'paket_profile_cache';
 
-function getCachedProfile(): AccountProfile | null {
+function tenantKey(): string {
+  if (typeof window === 'undefined') return 'anonymous';
+  try {
+    const raw = localStorage.getItem('rtonline.active_rt');
+    const parsed = raw ? JSON.parse(raw) as { slug?: string } : null;
+    return parsed?.slug || 'anonymous';
+  } catch {
+    return 'anonymous';
+  }
+}
+
+function cacheKey(): string {
+  return `${CACHE_PREFIX}.${tenantKey()}`;
+}
+
+function clearAllProfileCaches() {
+  if (typeof window === 'undefined') return;
+  try {
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(CACHE_PREFIX)) sessionStorage.removeItem(k);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function getCachedProfile(slug?: string): AccountProfile | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = sessionStorage.getItem(CACHE_KEY);
+    const raw = sessionStorage.getItem(slug ? `${CACHE_PREFIX}.${slug}` : cacheKey());
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 }
 
-function setCachedProfile(profile: AccountProfile) {
+function setCachedProfile(profile: AccountProfile, slug?: string) {
   if (typeof window === 'undefined') return;
   try {
-    sessionStorage.setItem(CACHE_KEY, JSON.stringify(profile));
+    sessionStorage.setItem(slug ? `${CACHE_PREFIX}.${slug}` : cacheKey(), JSON.stringify(profile));
   } catch {
     // ignore
   }
 }
 
-export function usePaketProfile() {
-  const [data, setData] = useState<AccountProfile | null>(() => getCachedProfile());
-  const [loading, setLoading] = useState(() => !getCachedProfile());
+export function usePaketProfile(slugOverride?: string) {
+  const key = slugOverride || cacheKey();
+  const [data, setData] = useState<AccountProfile | null>(() => getCachedProfile(slugOverride));
+  const [loading, setLoading] = useState(() => !getCachedProfile(slugOverride));
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const hasCache = !!getCachedProfile();
+    const hasCache = !!getCachedProfile(slugOverride);
     if (!hasCache) setLoading(true);
     setError(null);
     try {
       const res = await getAccountProfile();
       setData(res);
-      setCachedProfile(res);
+      setCachedProfile(res, slugOverride);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [slugOverride]);
 
   useEffect(() => {
     refresh();
@@ -57,5 +87,19 @@ export function usePaketProfile() {
     };
   }, [refresh]);
 
-  return { data, loading, error, refresh };
+  // Beri akses slug/key agar caller bisa invalidate cache untuk tenant ini.
+  const invalidateCache = useCallback(() => {
+    setData(null);
+    setLoading(true);
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      // ignore
+    }
+    void refresh();
+  }, [key, refresh]);
+
+  const status: SubscriptionStatus = toSubscriptionStatus(data);
+
+  return { data, loading, error, refresh, status, invalidateCache, clearAllProfileCaches };
 }

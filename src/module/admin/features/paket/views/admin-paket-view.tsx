@@ -7,12 +7,18 @@ import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import Typography from '@mui/material/Typography';
+import ToggleButton from '@mui/material/ToggleButton';
 import CircularProgress from '@mui/material/CircularProgress';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { paths } from 'src/routes/paths';
 
 import { Iconify } from 'src/shared/ui/iconify';
 import { useAdminAuth } from 'src/module/admin/features/auth/hooks/use-admin-auth';
+import {
+  addonLabel,
+  formatAktifSampaiId,
+} from 'src/module/admin/utils/subscription-status';
 import {
   DURASI,
   type Mode,
@@ -52,7 +58,7 @@ export function AdminPaketView() {
   const { slug } = useParams() as { slug?: string };
   const navigate = useNavigate();
   const location = useLocation();
-  const { data: profile, loading: profileLoading } = usePaketProfile();
+  const { data: profile, loading: profileLoading, status: subStatus } = usePaketProfile();
   const { logout } = useAdminAuth(slug);
 
   const [mode, setMode] = useState<Mode>('perpanjang');
@@ -67,8 +73,8 @@ export function AdminPaketView() {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const langganan = profile?.langganan;
-  const addonAktif = useMemo(() => (langganan?.addon ?? []) as PaketKey[], [langganan?.addon]);
-  const aktifSampai = langganan?.aktifSampai ?? null;
+  const addonAktif = useMemo(() => subStatus.addons as PaketKey[], [subStatus.addons]);
+  const aktifSampai = subStatus.activeUntil ?? langganan?.aktifSampai ?? null;
   const hargaMap = useMemo(() => langganan?.harga ?? {}, [langganan?.harga]);
 
   const sisaHari = useMemo(() => hitungSisaHari(aktifSampai, hariIni), [aktifSampai, hariIni]);
@@ -197,12 +203,7 @@ export function AdminPaketView() {
     return next.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   };
 
-  const formatAktifSampai = (d?: string | null) =>
-    d ? new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-
-  const addonLabel = (k: PaketKey) => (k === 'auto_payment' ? 'Auto Payment' : 'Chatbot WA');
-
-  const hasAktif = addonAktif.length > 0 && !!aktifSampai;
+  const hasAktif = subStatus.isActive;
 
   return (
     <>
@@ -219,31 +220,125 @@ export function AdminPaketView() {
           }}
         >
           <Box sx={{ flexGrow: 1 }}>
-            <Typography
-              variant="h6"
-              sx={{
-                fontWeight: 700,
-                color: colors.text.primary,
-                fontSize: 16,
-                lineHeight: 1.3,
-                mb: 0.5, // 4px
-              }}
-            >
-              Free
-            </Typography>
-            <Typography
-              variant="body2"
-              sx={{
-                color: colors.text.secondary,
-                fontSize: 13,
-                lineHeight: 1.5,
-                mb: 0,
-              }}
-            >
-              Belum ada paket berbayar. Pilih paket di bawah untuk menambah layanan.
-            </Typography>
+            {hasAktif ? (
+              <>
+                <Typography
+                  variant="h6"
+                  sx={{
+                    fontWeight: 700,
+                    color: colors.text.primary,
+                    fontSize: 16,
+                    lineHeight: 1.3,
+                    mb: 0.5, // 4px
+                  }}
+                >
+                  {addonAktif.map((k) => addonLabel(k)).join(', ')}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: colors.text.secondary,
+                    fontSize: 13,
+                    lineHeight: 1.5,
+                    mb: 0.25,
+                  }}
+                >
+                  Aktif sampai {formatAktifSampaiId(subStatus.activeUntil)}
+                  {sisaHari > 0 ? ` · ${sisaHari} hari lagi` : ''}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: colors.text.muted,
+                    fontSize: 11,
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Paket aktif. Pilih paket di bawah untuk menambah atau memperpanjang.
+                </Typography>
+              </>
+            ) : (
+              <>
+                <Typography
+                  variant="h6"
+                  sx={{
+                    fontWeight: 700,
+                    color: colors.text.primary,
+                    fontSize: 16,
+                    lineHeight: 1.3,
+                    mb: 0.5, // 4px
+                  }}
+                >
+                  Free
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: colors.text.secondary,
+                    fontSize: 13,
+                    lineHeight: 1.5,
+                    mb: 0,
+                  }}
+                >
+                  Belum ada paket berbayar. Pilih paket di bawah untuk menambah layanan.
+                </Typography>
+              </>
+            )}
           </Box>
         </Card>
+
+{/* Mode toggle — hanya bila bisaTambah */}
+        {bisaTambah && (
+          <Box
+            sx={{
+              borderRadius: 2,
+              border: 'none',
+              bgcolor: 'common.white',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+              p: 1.5,
+              mb: 2,
+            }}
+          >
+            <ToggleButtonGroup
+              exclusive
+              fullWidth
+              value={mode}
+              onChange={(_, v) => v && setMode(v)}
+              sx={{
+                bgcolor: 'transparent',
+                p: 0,
+                '& .MuiToggleButton-root': {
+                  flex: 1,
+                  borderRadius: 2,
+                  border: 'none',
+                  py: 0.875,
+                  textTransform: 'none',
+                  fontWeight: 600,
+                  fontSize: 13,
+                  color: colors.text.secondary,
+                  '&.Mui-selected': {
+                    bgcolor: colors.primary.main,
+                    color: '#FFFFFF',
+                    '&:hover': { bgcolor: colors.primary.dark },
+                  },
+                  '&:hover': {
+                    bgcolor: colors.background.page,
+                  },
+                },
+              }}
+            >
+              <ToggleButton value="tambah">Tambah paket</ToggleButton>
+              <ToggleButton value="perpanjang">Perpanjang</ToggleButton>
+            </ToggleButtonGroup>
+            <Box sx={{ px: 1, pt: 1 }}>
+              <Typography variant="caption" sx={{ color: colors.text.secondary, fontSize: 11 }}>
+                {mode === 'tambah'
+                  ? 'Paket baru ikut masa aktif yang berjalan, dihitung pro-rata.'
+                  : 'Semua paket aktif ikut diperpanjang, berlaku diskon durasi.'}
+              </Typography>
+            </Box>
+          </Box>
+        )}
 
         {/* 2. Pilih paket */}
         <Typography
@@ -515,7 +610,7 @@ export function AdminPaketView() {
                       sx={{
                         color: colors.text.primary,
                         fontWeight: 600,
-                        fontSize: 13,
+                        fontSize: 14,
                         lineHeight: 1.4,
                         mb: 0.25, // 2px
                       }}
@@ -526,7 +621,7 @@ export function AdminPaketView() {
                       variant="caption"
                       sx={{
                         color: colors.text.secondary,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontFamily: 'monospace',
                         lineHeight: 1.4,
                         display: 'block',
@@ -541,7 +636,7 @@ export function AdminPaketView() {
                     sx={{
                       color: colors.text.primary,
                       fontWeight: 600,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontFamily: 'monospace',
                       fontVariantNumeric: 'tabular-nums',
                       whiteSpace: 'nowrap',
@@ -555,7 +650,7 @@ export function AdminPaketView() {
               <Box sx={{ borderTop: `1px solid ${colors.divider}`, my: 1 }} /> {/* 8px before/after */}
 
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" sx={{ color: colors.text.secondary, fontSize: 13 }}>
+                <Typography variant="body2" sx={{ color: colors.text.secondary, fontSize: 14 }}>
                   Subtotal
                 </Typography>
                 <Typography
@@ -563,7 +658,7 @@ export function AdminPaketView() {
                   sx={{
                     color: colors.text.secondary,
                     fontWeight: 600,
-                    fontSize: 13,
+                    fontSize: 14,
                     fontFamily: 'monospace',
                     fontVariantNumeric: 'tabular-nums',
                   }}
@@ -578,7 +673,7 @@ export function AdminPaketView() {
                     variant="body2"
                     sx={{
                       color: colors.primary.main,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: 500,
                     }}
                   >
@@ -589,7 +684,7 @@ export function AdminPaketView() {
                     sx={{
                       color: colors.primary.main,
                       fontWeight: 600,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontFamily: 'monospace',
                       fontVariantNumeric: 'tabular-nums',
                     }}
@@ -606,7 +701,7 @@ export function AdminPaketView() {
                     sx={{
                       fontWeight: 700,
                       color: colors.text.primary,
-                      fontSize: 16,
+                      fontSize: 15,
                       lineHeight: 1.3,
                     }}
                   >
@@ -617,7 +712,7 @@ export function AdminPaketView() {
                     sx={{
                       fontWeight: 700,
                       color: colors.primary.dark,
-                      fontSize: 20,
+                      fontSize: 17,
                       fontFamily: 'monospace',
                       fontVariantNumeric: 'tabular-nums',
                       lineHeight: 1.3,
@@ -703,7 +798,7 @@ export function AdminPaketView() {
           {saving ? (
             <CircularProgress size={20} sx={{ color: '#FFFFFF' }} />
           ) : hasPaket ? (
-            `Lanjutkan Pembayaran — ${formatRupiah(pesanan.total)}`
+            'Lanjutkan Pembayaran'
           ) : (
             'Pilih paket dulu'
           )}
