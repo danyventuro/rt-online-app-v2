@@ -137,6 +137,7 @@ export type RtProfile = {
   alamat: string | null;
   bannerUrl: string | null;
   waAdmin: string | null;
+  noHubung: string | null;
   slug: string | null;
   sheetId: string | null;
 };

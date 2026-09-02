@@ -10,6 +10,7 @@ type AdminEntry = {
   alamat: string;
   bannerUrl: string;
   waAdmin: string;
+  noHubung: string;
   slug: string;
   sheetId: string | null;
 };
@@ -112,6 +113,7 @@ export function useAdminAuth(slug?: string) {
           alamat: 'Jl. Demo No. 1',
           bannerUrl: '',
           waAdmin: normPhone,
+          noHubung: '',
           slug: slug || 'demo',
           sheetId: CONFIG.reportToken || 'demo-sheet',
         };

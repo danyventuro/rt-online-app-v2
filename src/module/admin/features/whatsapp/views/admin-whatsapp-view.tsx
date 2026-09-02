@@ -1,3 +1,4 @@
+import { useParams } from 'react-router';
 import { useRef, useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
@@ -18,6 +19,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { toast } from 'src/shared/ui/snackbar';
 import { Iconify } from 'src/shared/ui/iconify';
 
+import { useAdminAuth } from '../../auth/hooks/use-admin-auth';
 import {
   getQr,
   HubungError,
@@ -157,6 +159,9 @@ export function AdminWhatsappView() {
   // Memutus ketergantungan melingkar fetchQr <-> reconnect.
   const fetchQrRef = useRef<(() => Promise<void>) | null>(null);
 
+  const { slug } = useParams() as { slug?: string };
+  const { entry, setEntry } = useAdminAuth(slug);
+
   useEffect(() => {
     tabRef.current = tab;
   }, [tab]);
@@ -167,6 +172,19 @@ export function AdminWhatsappView() {
     setQrUrl(null);
   }, []);
 
+  function syncEntry(noHubung: string) {
+    setEntry({
+      id: entry?.id ?? null,
+      nama: entry?.nama ?? '',
+      alamat: entry?.alamat ?? '',
+      bannerUrl: entry?.bannerUrl ?? '',
+      waAdmin: entry?.waAdmin ?? '',
+      noHubung,
+      slug: entry?.slug ?? '',
+      sheetId: entry?.sheetId ?? null,
+    });
+  }
+
   const resetToIdle = useCallback(() => {
     clearQr();
     reconnectCountRef.current = 0;
@@ -174,6 +192,7 @@ export function AdminWhatsappView() {
     setPairingCode('');
     setAccount({ identifier: null, displayName: null });
     setPhase('idle');
+    syncEntry('');
   }, [clearQr]);
 
   const fetchQr = useCallback(async () => {
@@ -241,6 +260,7 @@ export function AdminWhatsappView() {
         clearQr();
         setAccount({ identifier: status.identifier, displayName: status.displayName });
         setPhase('connected');
+        if (status.identifier) syncEntry(status.identifier);
         return;
       }
       if (status.status === 'error') void reconnect('error');
@@ -262,6 +282,7 @@ export function AdminWhatsappView() {
         if (status.status === 'connected') {
           setAccount({ identifier: status.identifier, displayName: status.displayName });
           setPhase('connected');
+          if (status.identifier) syncEntry(status.identifier);
         } else {
           setPhase('connecting');
         }
