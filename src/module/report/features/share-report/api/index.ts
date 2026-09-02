@@ -7,6 +7,7 @@ import type {
   TunggakanWarga,
   TunggakanDetail,
   KeuanganSection,
+  BuktiPembayaran,
   LaporanKeuanganData,
   LaporanTunggakanData,
   LaporanKeuanganParams,
@@ -361,6 +362,75 @@ export async function getPeraturanFile(fileUrl: string): Promise<Blob> {
 }
 
 // ----------------------------------------------------------------------
+// Bukti Pembayaran — GET /api/bukti/{kodeRef}?slug={slug} (publik, tanpa token).
+// Kode ref dikirim APA ADANYA, garis miring dan semuanya: itu string yang
+// dicocokkan BE dan yang tercetak di hyperlink Google Sheet. encodeURIComponent
+// akan mengubahnya jadi %2F dan tidak pernah ketemu.
+//
+// `slug` menentukan RT-nya — kode ref format baru ("PI/004/09/2026") cuma unik
+// per RT. Tanpa slug, BE menjawab 404 untuk kode format baru daripada berisiko
+// menyajikan bukti RT lain.
+//
+// Kembalian `null` = bukti tidak ada (payload tanpa kode_ref). BE menjawab 404
+// untuk kode ref yang tidak dikenal, dan itu keluar sebagai Error ber-`status`
+// dari interceptor axios — useShareBukti() yang membedakannya dari error jaringan.
+
+function mapBukti(raw: unknown): BuktiPembayaran | null {
+  if (!isObj(raw)) return null;
+  const kodeRef = toStr(raw.kode_ref);
+  if (!kodeRef) return null;
+
+  const rt = isObj(raw.rt) ? raw.rt : null;
+  const base = raw.base !== undefined ? toNumber(raw.base) : toNumber(raw.total);
+  // sufiks boleh null (tunai). 0 juga bukan kode unik, jadi tidak perlu dipajang.
+  const sufiks =
+    raw.sufiks === null || raw.sufiks === undefined ? null : toNumber(raw.sufiks) || null;
+
+  return {
+    kodeRef,
+    tanggalTampil: toStr(raw.tanggal_tampil),
+    waktu: toStr(raw.waktu),
+    wargaLabel: toStr(raw.warga_label),
+    perihal: toStr(raw.perihal),
+    kegiatan: toStr(raw.kegiatan),
+    total: toNumber(raw.total),
+    base,
+    sufiks,
+    status: toStr(raw.status),
+    rt: rt
+      ? {
+          slug: toStr(rt.slug),
+          namaRt: toStr(rt.nama_rt),
+          profilRt: toStr(rt.profil_rt),
+          profilRw: toStr(rt.profil_rw),
+        }
+      : null,
+    // `alokasi` boleh kosong — pembayaran yang tidak dipecah per bulan tetap
+    // punya total yang sah, jadi daftar kosong bukan alasan menolak buktinya.
+    alokasi: toArray(raw.alokasi)
+      .map((item) => {
+        if (!isObj(item)) return null;
+        const bulan = toStr(item.bulan);
+        return bulan ? { bulan, bayar: toNumber(item.bayar) } : null;
+      })
+      .filter(isPresent),
+  };
+}
+
+export async function getBukti(kodeRef: string, slug?: string): Promise<BuktiPembayaran | null> {
+  // Tanpa BE laporan (build demo) tidak ada bukti yang bisa diverifikasi.
+  // Struk karangan lebih berbahaya daripada "tidak ditemukan" — sama dengan
+  // alasan getPeraturan() menolak contoh bawaan.
+  if (!CONFIG.reportServerUrl || !kodeRef) return null;
+
+  const res = await axios.get<unknown>(
+    endpoints.report.bukti(kodeRef, slug),
+    withoutAuthRefresh({ baseURL: CONFIG.reportServerUrl })
+  );
+  return mapBukti(unwrapRoot(res.data));
+}
+
+// ----------------------------------------------------------------------
 // RT Profile by slug — /:slug/beranda deep link (RTOnline-Express /api/rt-profile/by-slug).
 // No share_token involved; the slug itself identifies the RT row.
 
@@ -377,6 +447,7 @@ function mapRtProfile(raw: unknown, slug: string): RtProfile | null {
     alamat: toStr(raw.alamat),
     bannerUrl: toStr(raw.bannerUrl),
     waAdmin: toStr(raw.waAdmin),
+    noHubung: toStr(raw.noHubung),
     slug: toStr(raw.slug) ?? slug,
     sheetId: toStr(raw.sheetId),
   };
@@ -391,6 +462,7 @@ export async function getRtProfileBySlug(slug: string): Promise<RtProfile | null
       alamat: shareRtFallback.address ?? null,
       bannerUrl: null,
       waAdmin: berandaSummary.waPakRt,
+      noHubung: null,
       slug,
       sheetId: CONFIG.reportToken || 'local',
     };
@@ -418,6 +490,7 @@ export async function loginRtProfile(password: string): Promise<RtProfile> {
       alamat: shareRtFallback.address ?? null,
       bannerUrl: null,
       waAdmin: berandaSummary.waPakRt,
+      noHubung: null,
       slug: null,
       sheetId: CONFIG.reportToken || 'local',
     };
@@ -441,6 +514,7 @@ export async function loginRtProfile(password: string): Promise<RtProfile> {
     alamat: toStr(root.alamat),
     bannerUrl: toStr(root.bannerUrl),
     waAdmin: toStr(root.waAdmin),
+    noHubung: toStr(root.noHubung),
     slug: toStr(root.slug),
     sheetId: toStr(root.sheetId),
   };

@@ -15,16 +15,17 @@ export function AdminGuard() {
 
   if (!isLoggedIn) return <Navigate to={paths.admin.login(slug)} replace />;
 
-  const isPeraturan = location.pathname.endsWith('/peraturan');
+  const isPeraturan = location.pathname.includes('/peraturan');
   const isProfil = location.pathname.endsWith('/profil');
   const isWhatsapp = location.pathname.endsWith('/whatsapp');
-  const isPaket = location.pathname.endsWith('/paket');
+  const isPaket = location.pathname.includes('/paket');
 
   const getBackTo = () => {
     const match = location.pathname.match(/^\/([^/]+)\/admin/);
     const slugMatch = match?.[1];
-    if (slugMatch) return `/${slugMatch}/admin`;
-    return '/';
+    if (!slugMatch) return '/';
+    if (location.pathname.includes('/paket/qris')) return `/${slugMatch}/admin/paket`;
+    return `/${slugMatch}/admin`;
   };
 
   return (

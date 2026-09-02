@@ -39,6 +39,23 @@
     "viewerHint": "Cannot read the PDF here?",
     "openFile": "Open in a new tab"
   },
+  "bukti": {
+    "title": "Payment Receipt",
+    "back": "Home",
+    "docTitle": "Dues Payment Receipt",
+    "tanggal": "Date",
+    "waktu": "Time",
+    "kegiatan": "Activity",
+    "perihal": "Description",
+    "rincian": "Payment breakdown",
+    "nominal": "Amount",
+    "kodeUnik": "Unique code",
+    "total": "Total paid",
+    "nomorBukti": "Receipt number",
+    "footnote": "Keep this receipt. Quote the receipt number above when asking the RT officers about this payment.",
+    "notFound": "Payment receipt not found",
+    "notFoundDetail": "Receipt number {{kodeRef}} is not in the RT records. Make sure the link was copied in full, or ask the RT officers."
+  },
   "shell": {
     "download": "Download PDF",
     "copyLink": "Copy Link",

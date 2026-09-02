@@ -132,14 +132,19 @@ axiosInstance.interceptors.response.use(
 );
 
 function normalizeError(error: unknown): Error {
-  if (axios.isAxiosError(error)) {
-    const payload = error.response?.data as
-      | { message?: string; errors?: string | null }
-      | undefined;
-    const detail = payload?.errors || payload?.message || error.message || 'Something went wrong!';
-    const wrapped = new Error(detail);
-    (wrapped as Error & { status?: number }).status = error.response?.status;
-    return wrapped;
+    if (axios.isAxiosError(error)) {
+      const payload = error.response?.data as Record<string, unknown> | undefined;
+      const detail =
+        (payload?.error as string) ||
+        (payload?.message as string) ||
+        error.message ||
+        'Something went wrong!';
+      const wrapped = new Error(detail);
+      (wrapped as Error & { status?: number }).status = error.response?.status;
+      if (payload?.trx_id) {
+        (wrapped as Error & { trx_id?: string }).trx_id = payload.trx_id as string;
+      }
+      return wrapped;
   }
   if (error instanceof Error) return error;
   return new Error('Something went wrong!');
@@ -221,5 +226,25 @@ export const endpoints = {
     // `?share_token=<sheetId>`; tanpa itu ia jatuh ke RT utama (id=1) dan
     // menampilkan peraturan RT lain. Token dikirim di getPeraturan().
     peraturan: '/api/peraturan',
+    // Bukti pembayaran iuran — publik (tanpa JWT), host yang sama dengan
+    // `peraturan`. Kode ref-nya (mis. "PI/004/09/2026") memang mengandung garis
+    // miring dan dikirim APA ADANYA: BE mencocokkan string utuh itu, dan URL
+    // yang dibagikan ke warga lewat Google Sheet juga tidak ter-encode. JANGAN
+    // encodeURIComponent di sini.
+    //
+    // `slug` menentukan RT-nya. Sejak kode ref dipendekkan (slug RT dikeluarkan
+    // dari kodenya), "PI/004/09/2026" bisa dimiliki setiap RT — BE menolak
+    // mencarinya tanpa slug daripada berisiko menyajikan bukti RT lain. Slug-nya
+    // sendiri ada di URL halaman (/:slug/bukti/*), jadi meneruskannya gratis.
+    // Kode format LAMA (yang masih memuat slug) tetap dilayani tanpa param ini.
+    bukti: (kodeRef: string, slug?: string) =>
+      `/api/bukti/${kodeRef}${slug ? `?slug=${encodeURIComponent(slug)}` : ''}`,
+  },
+  paket: {
+    generateQr: '/api/payment/generate-qr',
+    qrisImage: '/api/payment/qris-image',
+    status: (trxId: string) => `/api/payment/status/${trxId}`,
+    cancel: (trxId: string) => `/api/payment/pending/${trxId}`,
+    profile: '/api/account/profile',
   },
 } as const;

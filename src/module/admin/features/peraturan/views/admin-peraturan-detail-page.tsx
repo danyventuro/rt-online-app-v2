@@ -1,6 +1,6 @@
 import type { Peraturan } from '../api';
 
-import { useParams, useNavigate } from 'react-router';
+import { useParams } from 'react-router';
 import { useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
@@ -11,23 +11,27 @@ import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
 
+import { CONFIG } from 'src/shared/config';
 import { Iconify } from 'src/shared/ui/iconify';
 
 import * as api from '../api';
+import { useAdminAuth } from '../../auth/hooks/use-admin-auth';
 
 export function AdminPeraturanDetailPage() {
-  const { id } = useParams() as { id?: string };
-  const navigate = useNavigate();
+  const { slug, id } = useParams() as { slug?: string; id?: string };
+  const { entry } = useAdminAuth(slug);
+  const sheetId = entry?.sheetId ?? null;
   const [item, setItem] = useState<Peraturan | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
 
   const fetchItem = useCallback(async () => {
     if (!id) return;
     setLoading(true);
     setError(null);
     try {
-      const items = await api.listPeraturan();
+      const items = await api.listPeraturan(sheetId);
       const found = items.find((i) => String(i.id) === String(id));
       if (!found) throw new Error('Peraturan tidak ditemukan');
       setItem(found);
@@ -36,7 +40,40 @@ export function AdminPeraturanDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, sheetId]);
+
+  useEffect(() => {
+    if (!item?.file_url) {
+      setBlobUrl(null);
+      return undefined;
+    }
+    // Normalisasi http→https untuk data lama, dan fetch sebagai blob agar lolos X-Frame-Options SAMEORIGIN
+    const rawUrl = item.file_url.startsWith('http://') ? `https://${item.file_url.slice(7)}` : item.file_url;
+    const base = CONFIG.reportServerUrl;
+    if (base && new URL(rawUrl, base).origin !== new URL(base).origin) {
+      setBlobUrl(null);
+      return undefined;
+    }
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    fetch(rawUrl, { credentials: 'omit' })
+      .then((res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.blob();
+      })
+      .then((blob) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setBlobUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setBlobUrl(null);
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [item?.file_url]);
 
   useEffect(() => {
     void fetchItem();
@@ -53,13 +90,6 @@ export function AdminPeraturanDetailPage() {
   if (error || !item) {
     return (
       <Stack spacing={2}>
-        <Button
-          startIcon={<Iconify icon="solar:alt-arrow-left-bold" width={16} />}
-          onClick={() => navigate(-1)}
-          sx={{ textTransform: 'none', color: 'text.secondary', alignSelf: 'flex-start', fontSize: 13 }}
-        >
-          Kembali
-        </Button>
         <Alert severity="error" sx={{ borderRadius: 2 }}>
           {error || 'Peraturan tidak ditemukan'}
         </Alert>
@@ -67,28 +97,16 @@ export function AdminPeraturanDetailPage() {
     );
   }
 
-  const isPdf = item.file_url?.toLowerCase().endsWith('.pdf');
+  // file_url dari /api/files/:id tidak punya ekstensi .pdf — anggap PDF bila url ada
+  const isPdf = !!item.file_url;
 
   return (
     <Stack spacing={2}>
-      <Button
-        startIcon={<Iconify icon="solar:alt-arrow-left-bold" width={16} />}
-        onClick={() => navigate(-1)}
-        sx={{ textTransform: 'none', color: 'text.secondary', alignSelf: 'flex-start', fontSize: 13 }}
-      >
-        Kembali
-      </Button>
-
       <Box>
         <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'text.primary' }}>
           {item.judul}
         </Typography>
         <Box sx={{ display: 'flex', gap: 1, mt: 0.5, alignItems: 'center' }}>
-          {item.kategori && (
-            <Box sx={{ px: 1, py: 0.25, borderRadius: 1, bgcolor: 'primary.lighter', color: 'primary.main', fontSize: 11, fontWeight: 500 }}>
-              {item.kategori}
-            </Box>
-          )}
           <Typography variant="caption" sx={{ color: 'text.disabled' }}>
             {new Date(item.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
           </Typography>
@@ -122,13 +140,22 @@ export function AdminPeraturanDetailPage() {
             </Button>
           </Box>
           {isPdf ? (
-            <Box sx={{ width: '100%', minHeight: '70vh' }}>
-              <iframe
-                src={`${item.file_url}#toolbar=0`}
-                title={item.judul}
-                style={{ width: '100%', height: '70vh', border: 'none' }}
-              />
-            </Box>
+            blobUrl ? (
+              <Box sx={{ width: '100%', minHeight: '70vh' }}>
+                <iframe
+                  src={blobUrl}
+                  title={item.judul}
+                  style={{ width: '100%', height: '70vh', border: 'none' }}
+                />
+              </Box>
+            ) : (
+              <Box sx={{ p: 3, textAlign: 'center' }}>
+                <CircularProgress size={20} sx={{ color: 'primary.main', mb: 1 }} />
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  Memuat PDF…
+                </Typography>
+              </Box>
+            )
           ) : (
             <Box sx={{ p: 3, textAlign: 'center' }}>
               <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>

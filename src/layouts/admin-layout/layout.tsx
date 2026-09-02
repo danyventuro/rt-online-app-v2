@@ -13,7 +13,6 @@ import { Iconify } from 'src/shared/ui/iconify';
 export type AdminLayoutProps = {
   children: ReactNode;
   title?: string;
-  subtitle?: string;
   showBackButton?: boolean;
   backTo?: string;
 };
@@ -21,7 +20,6 @@ export type AdminLayoutProps = {
 export function AdminLayout({
   children,
   title = 'Kelola RT',
-  subtitle,
   showBackButton = false,
   backTo,
 }: AdminLayoutProps) {
@@ -67,6 +65,8 @@ export function AdminLayout({
             width: '100%',
             minHeight: 56,
             bgcolor: 'primary.main',
+            borderBottomLeftRadius: 16,
+            borderBottomRightRadius: 16,
             boxShadow: '0 1px 3px rgba(15,23,42,0.08)',
           }}
         >
@@ -78,28 +78,29 @@ export function AdminLayout({
               px: 2,
             }}
           >
-            {showBackButton && (
-              <Tooltip title="Kembali">
-                <IconButton
-                  onClick={handleBack}
-                  aria-label="Kembali"
-                  sx={{
-                    color: 'common.white',
-                    width: 44,
-                    height: 44,
-                    borderRadius: 2,
-                    mr: 1,
-                    flexShrink: 0,
-                    '&:hover': { bgcolor: 'rgba(255,255,255,0.12)' },
-                    '&:active': { bgcolor: 'rgba(255,255,255,0.18)' },
-                  }}
-                >
-                  <Iconify icon="solar:alt-arrow-left-bold" width={22} />
-                </IconButton>
-              </Tooltip>
-            )}
+            {/* slot kiri & kanan sama-sama 44px supaya judul benar-benar center */}
+            <Box sx={{ width: 44, flexShrink: 0 }}>
+              {showBackButton && (
+                <Tooltip title="Kembali">
+                  <IconButton
+                    onClick={handleBack}
+                    aria-label="Kembali"
+                    sx={{
+                      color: 'common.white',
+                      width: 44,
+                      height: 44,
+                      borderRadius: 2,
+                      '&:hover': { bgcolor: 'rgba(255,255,255,0.12)' },
+                      '&:active': { bgcolor: 'rgba(255,255,255,0.18)' },
+                    }}
+                  >
+                    <Iconify icon="solar:alt-arrow-left-linear" width={22} />
+                  </IconButton>
+                </Tooltip>
+              )}
+            </Box>
 
-            <Box sx={{ flexGrow: 1, textAlign: 'center' }}>
+            <Box sx={{ flexGrow: 1, minWidth: 0, textAlign: 'center' }}>
               <Typography
                 variant="subtitle1"
                 sx={{
@@ -113,7 +114,7 @@ export function AdminLayout({
               </Typography>
             </Box>
 
-            <Box sx={{ width: showBackButton ? 44 : 44, flexShrink: 0 }} />
+            <Box sx={{ width: 44, flexShrink: 0 }} />
           </Box>
         </Box>
 
@@ -126,7 +127,7 @@ export function AdminLayout({
             flexDirection: 'column',
             gap: '12px',
             pt: 2,
-            pb: 2,
+            pb: 'calc(16px + env(safe-area-inset-bottom))',
             px: 2,
           }}
         >

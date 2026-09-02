@@ -31,7 +31,19 @@ export default defineConfig({
       },
     ],
   },
-  server: { port: PORT, host: true },
+  // Proxy dev-only (tidak ikut ke build). Sebagian endpoint BE belum mengirim
+  // header CORS, jadi saat `yarn dev` panggil BE lewat origin dev server ini:
+  // set VITE_REPORT_SERVER_URL=http://localhost:8081 di .env.local.
+  server: {
+    port: PORT,
+    host: true,
+    proxy: {
+      '/api': {
+        target: process.env.VITE_DEV_API_TARGET || 'https://rtonline-api-v2.venturo.pro',
+        changeOrigin: true,
+      },
+    },
+  },
   preview: { port: PORT, host: true },
   build: {
     chunkSizeWarningLimit: 1000,
