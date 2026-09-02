@@ -37,6 +37,7 @@ type RtProfile = {
   sheetId: string | null;
   slug: string;
   waAdmin: string;
+  noHubung: string;
 };
 
 export function AdminProfilView() {
@@ -79,6 +80,7 @@ export function AdminProfilView() {
             sheetId: CONFIG.reportToken ?? '',
             slug: slug ?? 'demo',
             waAdmin: '',
+            noHubung: '',
           };
           if (!cancelled) {
             setForm({ nama: demo.nama, alamat: demo.alamat, bannerUrl: demo.bannerUrl });
@@ -178,6 +180,7 @@ export function AdminProfilView() {
           alamat: (diff.alamat as string) ?? awal.alamat,
           bannerUrl: (diff.bannerUrl as string) ?? awal.bannerUrl,
           waAdmin: entry?.waAdmin ?? '',
+          noHubung: entry?.noHubung ?? '',
           slug: entry?.slug ?? slug ?? '',
           sheetId: entry?.sheetId ?? null,
         };
@@ -204,6 +207,7 @@ export function AdminProfilView() {
         setEntry({
           id: data.id, nama: data.nama || '', alamat: data.alamat || '',
           bannerUrl: data.bannerUrl || '', waAdmin: data.waAdmin || '',
+          noHubung: data.noHubung || '',
           slug: data.slug || slug || '', sheetId: data.sheetId || null,
         });
       }

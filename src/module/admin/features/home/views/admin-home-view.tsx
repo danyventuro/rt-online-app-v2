@@ -47,9 +47,11 @@ export function AdminHomeView() {
     {
       icon: 'solar:smartphone-2-bold',
       title: 'WhatsApp',
-      description: entry?.waAdmin || 'Hubungkan WhatsApp RT via QR atau kode pairing',
+      description: entry?.noHubung
+        ? `+${entry.noHubung}`
+        : 'Hubungkan WhatsApp RT via QR atau kode pairing',
       href: slug ? paths.admin.whatsapp(slug) : '#',
-      badge: entry?.waAdmin ? 'Terhubung' : null,
+      badge: entry?.noHubung ? 'Terhubung' : null,
     },
     {
       icon: 'solar:file-text-bold',
