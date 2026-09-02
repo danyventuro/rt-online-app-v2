@@ -511,8 +511,8 @@ export function TunggakanInvoiceDialog({ warga, rt, period, onClose }: Props) {
             <ReceiptWatermark />
 
             {/* Jalur sanggah, bukan aksi utama — jadi teks caption di kaki dokumen, bukan
-                tombol. Tujuannya sama dengan "Halo RT" di bottom nav, tetap tanpa pesan
-                prefill supaya tidak ada data warga yang ikut ke URL WhatsApp. */}
+                tombol. Tujuannya sama dengan "Halo RT" di bottom nav — prefill-nya sapaan
+                generik dari useWaAdminUrl(), tidak ada data warga yang ikut ke URL WhatsApp. */}
             <Typography variant="caption" sx={{ textAlign: 'center', color: 'text.secondary' }}>
               {t('tunggakan.detail.help')}{' '}
               <Link

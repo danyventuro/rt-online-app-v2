@@ -1,5 +1,6 @@
 import type { RtProfile } from '../types';
 
+import i18n from 'i18next';
 import { useState, useEffect, useCallback } from 'react';
 
 import { useParams } from 'src/routes/hooks';
@@ -101,12 +102,22 @@ export function useActiveShareSlug(): string | null {
   return slug ?? activeRt?.slug ?? null;
 }
 
-// Link "Halo RT" dari wa_admin RT aktif di DB — bukan nomor hard-coded.
+// Link "Halo RT" ke nomor yang benar-benar tersambung ke chatbot WA
+// (rt_state.no_hubung) — bukan wa_admin, yang cuma faktor login pengurus dan
+// sering nomor lain, jadi chat warga masuk ke nomor yang tidak menjawab.
+// wa_admin tetap dipakai sebagai cadangan (RT lama yang belum menyambungkan
+// chatbot), lalu nomor default, supaya tombol kontak TIDAK PERNAH hilang.
 // Non-digit dibuang biar aman dipakai langsung di wa.me (format internasional
-// tanpa '+'). Kalau RT ini belum punya wa_admin, jatuh ke nomor default lama
-// supaya tombol kontak TIDAK PERNAH hilang dari navigasi.
+// tanpa '+'); ?text= mengisi pesan pembuka supaya chatbot langsung punya
+// konteks dan warga tidak menghadapi kolom chat kosong.
 export function useWaAdminUrl(): string | null {
   const activeRt = useActiveRt();
-  const wa = activeRt?.waAdmin?.replace(/\D/g, '') || berandaSummary.waPakRt;
-  return `https://wa.me/${wa}`;
+  const wa =
+    activeRt?.noHubung?.replace(/\D/g, '') ||
+    activeRt?.waAdmin?.replace(/\D/g, '') ||
+    berandaSummary.waPakRt;
+  const text = i18n.t('share-report:navigation.contactRtMessage', {
+    rt: activeRt?.nama || 'RT',
+  });
+  return `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
 }
