@@ -107,7 +107,8 @@ export type HitungPesananResult = {
 /**
  * Hitung pesanan sesuai plan §2.
  * - mode tambah: hanya paket yang belum aktif, pro-rata sisaHari/30
- * - mode perpanjang: semua paket terpilih ∪ aktif, hargaBulanan*bulan - diskon
+ * - mode perpanjang: hanya paket yang dipilih user (pilihan), bukan otomatis addonAktif
+ *   (addonAktif hanya untuk menentukan apakah paket sudah aktif, bukan untuk ditagih ulang)
  */
 export function hitungPesanan(opts: {
   pilihan: PaketKey[];
@@ -126,15 +127,16 @@ export function hitungPesanan(opts: {
   // Tentukan paket yang ditagih
   let keys: PaketKey[];
   if (mode === 'perpanjang') {
-    const gabung = new Set<PaketKey>([...addonAktif, ...pilihan]);
-    keys = [...gabung];
+    // Hanya paket yang DIPLIH user (pilihan), bukan otomatis addonAktif
+    // addonAktif hanya untuk mengecek status "Sudah aktif" di UI
+    keys = pilihan.filter((k) => k in PAKET_HARGA);
   } else {
     // tambah: hanya yang belum aktif
     const aktifSet = new Set(addonAktif);
-    keys = pilihan.filter((k) => !aktifSet.has(k));
+    keys = pilihan.filter((k) => !aktifSet.has(k) && k in PAKET_HARGA);
   }
 
-  // Filter hanya key yang valid
+  // Filter hanya key yang valid (sudah difilter di atas, tapi double check)
   keys = keys.filter((k) => k in PAKET_HARGA);
 
   const lines: PesananLine[] = [];
