@@ -177,6 +177,8 @@ export type RtProfile = {
   alamat: string | null;
   bannerUrl: string | null;
   waAdmin: string | null;
+  /** Nomor WA yang tersambung ke chatbot Hubung.id (rt_state.no_hubung) — target "Halo RT". */
+  noHubung: string | null;
   slug: string | null;
   sheetId: string | null;
 };

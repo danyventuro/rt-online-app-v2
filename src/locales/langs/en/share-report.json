@@ -4,7 +4,8 @@
     "home": "Home",
     "financialReport": "Finance",
     "duesReport": "Dues",
-    "contactRt": "Halo RT"
+    "contactRt": "Halo RT",
+    "contactRtMessage": "Hello {{rt}}, I'm a resident. I'd like to ask something."
   },
   "home": {
     "title": "Home"
