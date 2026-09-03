@@ -5,6 +5,7 @@ import type { ShareReportIconName } from '../components/share-report-icon';
 
 import dayjs from 'dayjs';
 import { m } from 'framer-motion';
+import { useNavigate } from 'react-router';
 import { varAlpha } from 'minimal-shared/utils';
 import { useId, useMemo, useState } from 'react';
 
@@ -123,6 +124,7 @@ function filterKeuanganSection(section: KeuanganSection, category: string): Keua
 
 export function LaporanKeuanganView({ token, startMonth, earliestMonth, availableMonths }: Props) {
   const { t } = useTranslate('share-report');
+  const navigate = useNavigate();
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   // Warga can page through months without a new share link (local state — no
@@ -160,6 +162,16 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
       behavior: prefersReducedMotion ? 'auto' : 'smooth',
     });
     target.focus({ preventScroll: true });
+  };
+
+  const handleBlockClick = (blockCode: string) => {
+    const slug = window.location.pathname.split('/')[1];
+    const basePath = slug ? `/${slug}/laporan-tunggakan-iuran` : '/laporan-tunggakan-iuran';
+    // Normalisasi: spasi -> dash supaya cocok dengan kode blok (mis. "Blok A1" -> "Blok-A1")
+    const normalizedBlock = blockCode.trim().replace(/\s+/g, '-');
+    const searchParams = new URLSearchParams(window.location.search);
+    searchParams.set('block', normalizedBlock);
+    navigate(`${basePath}?${searchParams.toString()}`);
   };
 
   const monthLabel = dayjs(`${month}-01`).format('MMMM YYYY');
@@ -252,6 +264,7 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
           loading={busy}
           totalLabel={t('keuangan.sections.totalPenerimaan')}
           emptyDetail={t('keuangan.detail.emptyMasuk', { month: monthLabel })}
+          onBlockClick={handleBlockClick}
         />
 
         <DetailCard
@@ -261,6 +274,7 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
           loading={busy}
           totalLabel={t('keuangan.sections.totalPengeluaran')}
           emptyDetail={t('keuangan.detail.emptyKeluar', { month: monthLabel })}
+          onBlockClick={handleBlockClick}
         />
       </Stack>
     );
@@ -496,6 +510,7 @@ function LedgerRow({
   tone = 'default',
   loading = false,
   format = fRupiah,
+  onBlockClick,
 }: {
   label: string;
   amount: number;
@@ -506,6 +521,7 @@ function LedgerRow({
   tone?: Tone;
   loading?: boolean;
   format?: (value: number) => string;
+  onBlockClick?: (blockCode: string) => void;
 }) {
   const panelId = useId();
   const [open, setOpen] = useState(false);
@@ -559,6 +575,8 @@ function LedgerRow({
     </Stack>
   );
 
+  const isClickable = !expandable && !!onBlockClick;
+
   return (
     <Box
       sx={
@@ -572,6 +590,22 @@ function LedgerRow({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((value) => !value)}
+          sx={{
+            width: 1,
+            textAlign: 'left',
+            '&:hover': { bgcolor: 'action.hover' },
+            '&.Mui-focusVisible': {
+              outline: '2px solid',
+              outlineColor: 'primary.main',
+              outlineOffset: -2,
+            },
+          }}
+        >
+          {row}
+        </ButtonBase>
+      ) : isClickable ? (
+        <ButtonBase
+          onClick={() => onBlockClick!(label)}
           sx={{
             width: 1,
             textAlign: 'left',
@@ -602,6 +636,7 @@ function LedgerRow({
                 lines={child.children}
                 depth={depth + 1}
                 format={format}
+                onBlockClick={onBlockClick}
               />
             ))}
           </Stack>
@@ -624,6 +659,7 @@ function DetailCard({
   totalLabel,
   emptyDetail,
   format = fRupiah,
+  onBlockClick,
 }: {
   id: DetailTarget;
   title: string;
@@ -632,6 +668,7 @@ function DetailCard({
   totalLabel: string;
   emptyDetail: string;
   format?: (value: number) => string;
+  onBlockClick?: (blockCode: string) => void;
 }) {
   const { t } = useTranslate('share-report');
 
@@ -675,6 +712,7 @@ function DetailCard({
               amount={line.amount}
               lines={line.children}
               format={format}
+              onBlockClick={onBlockClick}
             />
           ))}
         </Stack>

@@ -2,8 +2,9 @@ import type { TunggakanWarga } from '../types';
 
 import dayjs from 'dayjs';
 import { m } from 'framer-motion';
-import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { varAlpha } from 'minimal-shared/utils';
+import { useMemo, useState, useEffect } from 'react';
 
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
@@ -85,6 +86,7 @@ type Props = {
 export function LaporanTunggakanView({ token }: Props) {
   const { t } = useTranslate('share-report');
   const theme = useTheme();
+  const [searchParams] = useSearchParams();
 
   const params = useMemo(() => (token ? { token } : null), [token]);
   const { data, loading, error, refresh } = useShareTunggakan(params);
@@ -93,6 +95,17 @@ export function LaporanTunggakanView({ token }: Props) {
   const [selectedWarga, setSelectedWarga] = useState<TunggakanWarga | null>(null);
   const [query, setQuery] = useState('');
   const [selectedBlock, setSelectedBlock] = useState(ALL_BLOCKS);
+
+  // Set selectedBlock dari URL search params ?block=Blok-A1 (normalisasi spasi->dash)
+  useEffect(() => {
+    const blockFromUrl = searchParams.get('block');
+    if (blockFromUrl) {
+      const normalized = blockFromUrl.trim().replace(/\s+/g, '-');
+      if (normalized !== selectedBlock) {
+        setSelectedBlock(normalized);
+      }
+    }
+  }, [searchParams, selectedBlock]);
 
   const period = data?.period ?? dayjs().format('YYYY-MM');
 
