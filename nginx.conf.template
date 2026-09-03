@@ -13,8 +13,8 @@ server {
         try_files $uri $uri/ /index.html;
     }
 
-    # Preview link share (/:slug/beranda) — crawler WhatsApp/Facebook tidak
-    # menjalankan JS, jadi kalau dilayani index.html SPA mereka cuma dapat
+    # Preview link share (/:slug/beranda, bentuk lama) — crawler WhatsApp/Facebook
+    # tidak menjalankan JS, jadi kalau dilayani index.html SPA mereka cuma dapat
     # <head> kosong dan previewnya polos. Khusus crawler, dilempar ke prerender
     # BE yang menaruh nama + banner RT itu di meta OG (GET /api/og/:slug).
     # Browser biasa tidak tersentuh: jatuh ke try_files seperti location / .
@@ -29,6 +29,28 @@ server {
     location ~ "^/([a-z0-9-]{2,64})/beranda/?$" {
         # Ditangkap SEBELUM `if` di bawah: regex `if` menimpa $1 dengan
         # capture-nya sendiri.
+        set $og_slug $1;
+        if ($http_user_agent ~* "(facebookexternalhit|WhatsApp|Twitterbot|Slackbot|TelegramBot|LinkedInBot|Discordbot|Applebot|SkypeUriPreview|Googlebot|bingbot)") {
+            return 302 ${OG_API_BASE}/api/og/$og_slug;
+        }
+        try_files $uri /index.html;
+    }
+
+    # Bentuk baru URL home RT: /:slug (tanpa "/beranda"). Blok di atas tetap ada
+    # karena tautan bentuk lama sudah terlanjur beredar di grup warga.
+    #
+    # Pola satu segmen ini rakus: tanpa pengecualian, SEMUA rute statis root FE
+    # ikut dilempar ke /api/og/<kata> dan crawler dapat 404 BE, bukan preview.
+    # Karena itu daftar kata rute FE di bawah di-exclude lewat negative lookahead
+    # PCRE. Lookahead-nya diakhiri "/?$" (bukan cuma kata) supaya yang ditolak
+    # hanya path yang PERSIS kata itu — slug sah seperti /login-rt atau
+    # /berandaku tetap lolos. Tambah rute root FE baru? tambahkan di sini juga.
+    #
+    # Urutan aman terhadap blok /beranda di atas: pola ini hanya cocok untuk path
+    # satu segmen, jadi /:slug/beranda tidak akan pernah tertelan di sini.
+    location ~ "^/(?!(?:login|beranda|home|warga|peraturan|laporan-keuangan|laporan-tunggakan-iuran|auth|faqs|assets|logo|fonts)/?$)([a-z0-9-]{2,64})/?$" {
+        # Sama seperti blok di atas: $1 harus disimpan SEBELUM `if`, karena regex
+        # `if` menimpa $1 dengan capture-nya sendiri.
         set $og_slug $1;
         if ($http_user_agent ~* "(facebookexternalhit|WhatsApp|Twitterbot|Slackbot|TelegramBot|LinkedInBot|Discordbot|Applebot|SkypeUriPreview|Googlebot|bingbot)") {
             return 302 ${OG_API_BASE}/api/og/$og_slug;

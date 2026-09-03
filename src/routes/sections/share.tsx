@@ -39,6 +39,23 @@ const SharePeraturanPage = lazy(() =>
 const ShareHomePage = lazy(() => shareBundle().then((m) => ({ default: m.ShareHomePage })));
 const ShareBuktiPage = lazy(() => shareBundle().then((m) => ({ default: m.ShareBuktiPage })));
 
+// Segmen satu-kata yang merupakan rute statis, bukan slug RT. React Router
+// sudah memberi ranking rute statis di atas ':slug' sehingga '/warga' dkk tetap
+// menang saat matching; daftar ini dipakai gate di bawah, yang cuma punya
+// pathname mentah dan kalau tidak dicek akan mengira '/warga' itu home ber-slug
+// lalu melepas gate-nya.
+const STATIC_ROOT_SEGMENTS = new Set([
+  'login',
+  'beranda',
+  'home',
+  'warga',
+  'peraturan',
+  'laporan-keuangan',
+  'laporan-tunggakan-iuran',
+  'auth',
+  'faqs',
+]);
+
 // ----------------------------------------------------------------------
 
 function SuspenseOutlet() {
@@ -66,16 +83,14 @@ function SuspenseOutlet() {
   const [entered, setEntered] = useState(false);
   const revealed = entered || isShareUnlocked();
   const isLoginPath = pathname === paths.share.login;
-  // /:slug is a direct, intentionally shareable link — the slug isn't
-  // a secret (unlike the RT password), so it skips the gate entirely.
-  const shareStaticPaths = [
-    paths.share.login,
-    paths.share.laporanKeuangan,
-    paths.share.laporanTunggakanIuran,
-    paths.share.warga,
-    paths.share.peraturan
-  ];
-  const isSlugHomePath = pathname === paths.share.root || (/^\/[^/]+$/.test(pathname) && !shareStaticPaths.includes(pathname));
+  // /:slug (dan bentuk lamanya /:slug/beranda) is a direct, intentionally
+  // shareable link — the slug isn't a secret (unlike the RT password), so it
+  // skips the gate entirely. Segmen pertamanya wajib dicek terhadap rute statis:
+  // '/warga' berbentuk sama persis dengan '/:slug' tapi ia halaman ber-gate.
+  // '/' sendiri tidak cocok (tidak punya segmen), jadi root tetap ber-gate
+  // seperti '/beranda' dulu.
+  const slugHomeMatch = /^\/([^/]+)(?:\/beranda)?$/.exec(pathname);
+  const isSlugBerandaPath = !!slugHomeMatch && !STATIC_ROOT_SEGMENTS.has(slugHomeMatch[1]);
   // /:slug/bukti/<kode ref> ikut melewati gate. Link ini ditulis BE ke Google
   // Sheet sebagai hyperlink bukti pembayaran dan diteruskan pengurus ke warga
   // lewat WhatsApp — penerimanya hampir tidak pernah tahu password RT. Yang
@@ -93,7 +108,7 @@ function SuspenseOutlet() {
     }
   }, []);
 
-  if (!isLoginPath && !isSlugHomePath && !isBuktiPath && !revealed && !CONFIG.auth.skip) {
+  if (!isLoginPath && !isSlugBerandaPath && !isBuktiPath && !revealed && !CONFIG.auth.skip) {
     const token = searchParams.get('token');
     const next = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
     const loginParams = new URLSearchParams();
@@ -158,10 +173,15 @@ export const shareRoutes: RouteObject[] = [
     element: <SuspenseOutlet />,
     children: [
       { path: 'login', element: null },
+      // Home menempati segmen identitas itu sendiri: '/' dan '/:slug'.
       { index: true, element: <ShareHomePage /> },
+      { path: ':slug', element: <ShareHomePage /> },
+      // Bentuk lama dipertahankan selamanya: link '/:slug/beranda' sudah
+      // terlanjur disebar ke warga lewat WhatsApp dan tidak boleh mati.
+      { path: 'beranda', element: <ShareHomePage /> },
+      { path: ':slug/beranda', element: <ShareHomePage /> },
       // Semua halaman punya varian :slug — identitas RT ada di URL, dan
       // datanya me-resolve fresh dari slug tersebut (useShareSessionToken).
-      { path: ':slug', element: <ShareHomePage /> },
       { path: 'laporan-keuangan', element: <ShareLaporanKeuanganPage /> },
       { path: ':slug/laporan-keuangan', element: <ShareLaporanKeuanganPage /> },
       { path: 'laporan-tunggakan-iuran', element: <ShareLaporanTunggakanPage /> },
