@@ -6,6 +6,21 @@
     <meta name="theme-color" content="#3878B8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RT Online</title>
+
+    <!-- Preview link default. Halaman /:slug/beranda TIDAK memakai ini: crawler
+         diarahkan nginx/vercel ke prerender BE (/api/og/:slug) yang memasang
+         nama + banner RT-nya sendiri. Tag di sini cuma jaring pengaman untuk
+         URL lain (root, /laporan-keuangan?token=, /bukti/...) yang sebelumnya
+         tampil tanpa judul sama sekali saat dibagikan. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="RT Online" />
+    <meta property="og:title" content="RT Online" />
+    <meta
+      property="og:description"
+      content="Laporan keuangan RT: arus kas, saldo kas, dan status iuran per blok."
+    />
+    <meta property="og:image" content="/logo/rtonline-logo.png" />
+    <meta name="twitter:card" content="summary" />
   </head>
 
   <body>

@@ -27,6 +27,9 @@ RUN rm /etc/nginx/conf.d/default.conf
 # kalau nanti ada nilai per-environment lagi; sekarang isinya sudah statis karena
 # BE dipanggil langsung dari browser lewat domain publiknya.
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+# Dipakai template buat melempar crawler ke prerender OG (lihat nginx.conf.template).
+# Harus sama dengan VITE_REPORT_SERVER_URL di .env.production.
+ENV OG_API_BASE=https://api-rtonline.venturo.id
 COPY --from=build /app/dist /usr/share/nginx/html
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

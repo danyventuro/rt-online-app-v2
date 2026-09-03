@@ -13,6 +13,29 @@ server {
         try_files $uri $uri/ /index.html;
     }
 
+    # Preview link share (/:slug/beranda) — crawler WhatsApp/Facebook tidak
+    # menjalankan JS, jadi kalau dilayani index.html SPA mereka cuma dapat
+    # <head> kosong dan previewnya polos. Khusus crawler, dilempar ke prerender
+    # BE yang menaruh nama + banner RT itu di meta OG (GET /api/og/:slug).
+    # Browser biasa tidak tersentuh: jatuh ke try_files seperti location / .
+    #
+    # 302, bukan proxy_pass: proxy ke host HTTPS dengan URI bervariabel butuh
+    # `resolver` dan sertifikat upstream di image ini, sedangkan crawler
+    # Facebook/WhatsApp memang mengikuti redirect. og:url yang dikirim BE tetap
+    # menunjuk URL app ini, jadi tautan di preview tidak berpindah domain.
+    #
+    # OG_API_BASE di-envsubst entrypoint nginx (ENV di Dockerfile) — domain BE
+    # staging dan produksi beda.
+    location ~ "^/([a-z0-9-]{2,64})/beranda/?$" {
+        # Ditangkap SEBELUM `if` di bawah: regex `if` menimpa $1 dengan
+        # capture-nya sendiri.
+        set $og_slug $1;
+        if ($http_user_agent ~* "(facebookexternalhit|WhatsApp|Twitterbot|Slackbot|TelegramBot|LinkedInBot|Discordbot|Applebot|SkypeUriPreview|Googlebot|bingbot)") {
+            return 302 ${OG_API_BASE}/api/og/$og_slug;
+        }
+        try_files $uri /index.html;
+    }
+
     # Tidak ada proxy /be lagi: BE share-report sudah punya domain publik HTTPS
     # (VITE_REPORT_SERVER_URL=https://rtonline-api-v2.venturo.pro) dan endpoint
     # laporannya mengirim `Access-Control-Allow-Origin: *`, jadi browser memanggil
