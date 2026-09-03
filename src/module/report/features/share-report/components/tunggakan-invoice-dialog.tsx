@@ -270,7 +270,7 @@ export function TunggakanInvoiceDialog({ warga, rt, period, onClose }: Props) {
 
   return (
     <Dialog
-      open={!!warga}
+      open={!!warga && warga.totalAmount > 0}
       onClose={onClose}
       fullWidth
       maxWidth="sm"
@@ -510,27 +510,40 @@ export function TunggakanInvoiceDialog({ warga, rt, period, onClose }: Props) {
           >
             <ReceiptWatermark />
 
-            {/* Jalur sanggah, bukan aksi utama — jadi teks caption di kaki dokumen, bukan
-                tombol. Tujuannya sama dengan "Halo RT" di bottom nav — prefill-nya sapaan
-                generik dari useWaAdminUrl(), tidak ada data warga yang ikut ke URL WhatsApp. */}
-            <Typography variant="caption" sx={{ textAlign: 'center', color: 'text.secondary' }}>
-              {t('tunggakan.detail.help')}{' '}
-              <Link
-                href={waUrl ?? undefined}
-                target="_blank"
-                rel="noopener"
-                underline="hover"
-                sx={{ fontWeight: 600 }}
-              >
-                {t('tunggakan.detail.helpContact')}
-              </Link>
-            </Typography>
+            {/* CTA bayar — RO-1957: tombol ke WhatsApp RT dengan pesan "berapa tagihan saya?" */}
+            <Link
+              href={waUrl ? `${waUrl}?text=${encodeURIComponent('berapa tagihan saya?')}` : '#'}
+              target="_blank"
+              rel="noopener"
+              sx={{
+                m: 0,
+                gap: 1,
+                py: 1.5,
+                px: 2,
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#fff',
+                fontWeight: 700,
+                borderRadius: 2,
+                fontSize: 13,
+                textTransform: 'none',
+                textDecoration: 'none',
+                bgcolor: 'primary.main',
+                '&:hover': { bgcolor: 'primary.dark' },
+                '@media print': { display: 'none' },
+              }}
+            >
+              <ShareReportIcon name="whatsapp" width={18} />
+              {t('tunggakan.detail.payCta')}
+            </Link>
 
             {/* Asal dokumen + kapan snapshot-nya diambil: dua lembar dengan angka berbeda
                 harus bisa dibedakan warga tanpa bertanya mana yang terbaru. */}
             <Typography
               variant="caption"
-              sx={{ mt: 0.5, textAlign: 'center', color: 'text.disabled' }}
+              sx={{ mt: 1, textAlign: 'center', color: 'text.disabled' }}
             >
               {t('tunggakan.detail.generated', {
                 datetime: dayjs().format('D MMM YYYY HH:mm'),

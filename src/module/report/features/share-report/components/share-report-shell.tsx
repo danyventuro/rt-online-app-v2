@@ -10,17 +10,12 @@ import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 import GlobalStyles from '@mui/material/GlobalStyles';
 
-import { paths } from 'src/routes/paths';
-import { useParams } from 'src/routes/hooks';
-import { RouterLink } from 'src/routes/components';
-
 import { useTranslate } from 'src/locales';
 import { CONFIG } from 'src/shared/config';
 
 import { downloadAsPdf } from '../utils';
 import { ShareBottomNav } from './share-bottom-nav';
 import { ShareReportIcon } from './share-report-icon';
-import { useActiveShareSlug } from '../hooks/use-active-rt';
 import { ShareReportFirstLoad, ShareReportMotionItem } from './share-report-motion';
 
 // ----------------------------------------------------------------------
@@ -75,12 +70,6 @@ export function ShareReportShell({
   children,
 }: ShareReportShellProps) {
   const { t } = useTranslate('share-report');
-  const { slug: paramSlug } = useParams() as { slug?: string };
-  const activeSlug = useActiveShareSlug();
-  // Only show admin login link if there's a valid RT context (paramSlug or activeSlug)
-  // Don't hardcode a default RT slug ('perum-bumi-palapa' -> rt-02-rw-01)
-  const adminSlug = paramSlug || activeSlug;
-  const showAdminLogin = !!adminSlug;
 
   return (
     <Box
@@ -280,17 +269,6 @@ export function ShareReportShell({
           <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
             {t('shell.sharedVia')}
           </Typography>
-{showAdminLogin && (
-            <Button
-              component={RouterLink}
-              href={paths.admin.loginGeneric()}
-              variant="text"
-              size="small"
-              sx={{ color: 'text.disabled', textTransform: 'none' }}
-            >
-              Masuk Pengurus
-            </Button>
-          )}
         </Stack>
       </Container>
 
