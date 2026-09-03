@@ -21,7 +21,12 @@ export const shortHouseCode = (code: string) => code.replace(/^blok-/i, '');
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** "Terakhir bayar Jun 2026" — jangkar yang bikin daftar bulan tertunggak bisa dicek warga. */
-export function formatLastPayment(warga: TunggakanWarga, t: Translate): string {
+export function formatLastPayment(warga: TunggakanWarga, t: Translate): string | null {
+  if (warga.lastPaymentDate) {
+    return t('tunggakan.list.lastPayment', {
+      month: dayjs(warga.lastPaymentDate).format('D MMM YYYY'),
+    });
+  }
   if (warga.lastPaymentMonth) {
     return t('tunggakan.list.lastPayment', {
       month: dayjs(`${warga.lastPaymentMonth}-01`).format('MMM YYYY'),
@@ -30,7 +35,7 @@ export function formatLastPayment(warga: TunggakanWarga, t: Translate): string {
   if (warga.lastPaymentLabel) {
     return t('tunggakan.list.lastPayment', { month: warga.lastPaymentLabel });
   }
-  return t('tunggakan.list.noPayment');
+  return null;
 }
 
 // ----------------------------------------------------------------------

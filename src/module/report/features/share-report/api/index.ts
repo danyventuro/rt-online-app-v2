@@ -126,6 +126,13 @@ export function parseMonth(value: string | null): string | null {
   return null;
 }
 
+export function parseDate(value: string | null): string | null {
+  if (!value) return null;
+  const iso = value.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (iso) return iso[1];
+  return null;
+}
+
 // ----------------------------------------------------------------------
 // Laporan Keuangan — contract §2.1
 
@@ -234,6 +241,7 @@ function mapTunggakanWarga(raw: unknown, fallbackId: string): TunggakanWarga | n
     houseCode: toStr(raw.kode),
     photoUrl: toStr(raw.foto),
     lastPaymentMonth: parseMonth(lastPaymentLabel),
+    lastPaymentDate: parseDate(lastPaymentLabel),
     lastPaymentLabel,
     monthlyAmount: monthly.amount,
     monthlyDetails: monthly.details,

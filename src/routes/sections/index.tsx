@@ -15,8 +15,7 @@ import { dashboardRoutes } from './dashboard';
 const Page404 = lazy(() => import('src/module/core/features/error/pages/404'));
 
 export const routesSection: RouteObject[] = [
-  // Root → public share home
-  { index: true, element: <Navigate to={paths.share.root} replace /> },
+  // Root → public share home is now handled by shareRoutes index
 
   // Auth
   ...authRoutes,
