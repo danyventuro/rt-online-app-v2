@@ -63,7 +63,11 @@ export function ShareBottomNav() {
       icon: 'home-2',
       // Data Warga & detail peraturan cuma dijangkau dari Beranda — tanpa ini,
       // di halaman itu tidak ada satu pun tab yang aktif dan warga kehilangan jejak.
-      match: [paths.share.warga, paths.share.peraturan],
+      //
+      // '/beranda' literal, bukan lewat paths: home sekarang duduk di '/' dan
+      // '/:slug', tapi link lama '/:slug/beranda' masih beredar di WhatsApp dan
+      // barePathname-nya jadi '/beranda' — tanpa ini tab Home mati di link itu.
+      match: [paths.share.warga, paths.share.peraturan, '/beranda'],
     },
     ...(hasOwnData
       ? [

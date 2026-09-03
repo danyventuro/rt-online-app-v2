@@ -5,7 +5,7 @@ const ROOTS = {
 export const paths = {
   faqs: '/faqs',
   share: {
-    root: '/beranda',
+    root: '/',
     login: '/login',
     laporanKeuangan: '/laporan-keuangan',
     laporanTunggakanIuran: '/laporan-tunggakan-iuran',
@@ -15,8 +15,12 @@ export const paths = {
     // Deep link identifying the RT by slug instead of a share token. Beranda
     // bypasses the password gate (slug isn't a secret); halaman lain tetap
     // ber-gate tapi URL-nya konsisten membawa slug RT aktif.
+    //
+    // Home duduk langsung di segmen identitas ('/:slug', root '/') supaya link
+    // yang dibagikan sependek mungkin. Bentuk lama ('/:slug/beranda',
+    // '/beranda') tetap dilayani rutenya — lihat routes/sections/share.tsx.
     bySlug: {
-      beranda: (slug: string) => `/${slug}/beranda`,
+      beranda: (slug: string) => `/${slug}`,
       laporanKeuangan: (slug: string) => `/${slug}/laporan-keuangan`,
       laporanTunggakanIuran: (slug: string) => `/${slug}/laporan-tunggakan-iuran`,
       warga: (slug: string) => `/${slug}/warga`,

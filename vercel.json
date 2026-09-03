@@ -12,6 +12,17 @@
       "destination": "https://api-rtonline.venturo.id/api/og/:slug"
     },
     {
+      "source": "/:slug((?!(?:login|beranda|home|warga|peraturan|laporan-keuangan|laporan-tunggakan-iuran|auth|faqs|assets|logo|fonts)/?$)[a-z0-9-]{2,64})",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|WhatsApp|whatsapp|Twitterbot|Slackbot|TelegramBot|LinkedInBot|Discordbot|Applebot|SkypeUriPreview|Googlebot|bingbot).*"
+        }
+      ],
+      "destination": "https://api-rtonline.venturo.id/api/og/:slug"
+    },
+    {
       "source": "/(.*)",
       "destination": "/"
     }
