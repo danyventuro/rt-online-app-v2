@@ -84,6 +84,7 @@ export type AccountProfile = {
     aktifSampai: string | null;
     addon: string[];
     harga: Record<string, number>;
+    durasiOptions?: Record<string, { label: string; diskon: number; hemat?: string | null }>;
   };
 };
 
