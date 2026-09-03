@@ -400,13 +400,6 @@ export function LaporanTunggakanView({ token }: Props) {
                               </Typography>
                             )}
                           </TableCell>
-                          <TableCell align="right" sx={{ width: 48 }}>
-                            <ShareReportIcon
-                              className="tunggakan-row-chevron"
-                              name="alt-arrow-right"
-                              sx={{ color: 'text.disabled' }}
-                            />
-                          </TableCell>
                         </TableRow>
                       )),
                     ])}
@@ -504,10 +497,6 @@ export function LaporanTunggakanView({ token }: Props) {
                               )}
                             </Stack>
                           </Box>
-                          <ShareReportIcon
-                            name="alt-arrow-right"
-                            sx={{ flexShrink: 0, color: 'text.disabled' }}
-                          />
                         </Stack>
                       </Box>
                     );
