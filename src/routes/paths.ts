@@ -33,7 +33,8 @@ export const paths = {
     },
   },
   admin: {
-    login: (slug: string) => `/${slug}/admin/login`,
+    login: (slug?: string) => slug ? `/${slug}/admin/login` : '/admin/login',
+    loginGeneric: () => '/admin/login',
     home: (slug: string) => `/${slug}/admin`,
     profil: (slug: string) => `/${slug}/admin/profil`,
     whatsapp: (slug: string) => `/${slug}/admin/whatsapp`,

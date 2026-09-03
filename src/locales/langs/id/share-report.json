@@ -139,8 +139,7 @@
       "monthlyItem": "Iuran {{month}}",
       "total": "Total",
       "generated": "Dibuat {{datetime}}",
-      "help": "Angka tidak sesuai?",
-      "helpContact": "Hubungi RT",
+      "payCta": "Jika mau bayar, chat RT langsung",
       "paidNote": "Semua iuran warga ini sudah lunas.",
       "close": "Tutup"
     },

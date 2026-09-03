@@ -14,6 +14,15 @@ const AdminPeraturanPage = lazy(() => import('src/module/admin/features/peratura
 const AdminPeraturanDetailPage = lazy(() => import('src/module/admin/features/peraturan/pages/admin-peraturan-detail-page'));
 
 export const adminRoutes: RouteObject[] = [
+  // Login: public, generic (without slug) - for "Masuk Pengurus" from footer
+  {
+    path: 'admin/login',
+    element: (
+      <Suspense fallback={null}>
+        <AdminLoginPage />
+      </Suspense>
+    ),
+  },
   // Login: public, per slug
   {
     path: ':slug/admin/login',

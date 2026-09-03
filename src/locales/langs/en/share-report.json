@@ -139,8 +139,7 @@
       "monthlyItem": "{{month}} Dues",
       "total": "Total",
       "generated": "Generated {{datetime}}",
-      "help": "Numbers look wrong? Contact",
-      "helpContact": "the RT officer",
+      "payCta": "To pay, chat the RT directly",
       "paidNote": "All dues for this resident are paid.",
       "close": "Close"
     },

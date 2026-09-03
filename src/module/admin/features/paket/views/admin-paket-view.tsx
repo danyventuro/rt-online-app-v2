@@ -30,6 +30,7 @@ import {
   hitungSisaHari,
   parseLocalDate,
   type DurasiKey,
+  getDurasiOption,
 } from 'src/module/admin/utils/paket-rt';
 
 import { generateQr } from '../api';
@@ -76,6 +77,8 @@ export function AdminPaketView() {
   const addonAktif = useMemo(() => subStatus.addons as PaketKey[], [subStatus.addons]);
   const aktifSampai = subStatus.activeUntil ?? langganan?.aktifSampai ?? null;
   const hargaMap = useMemo(() => langganan?.harga ?? {}, [langganan?.harga]);
+  // Durasi dinamis dari backend (opsi "masa aktif"); fallback default 1/6/12 bila kosong.
+  const durasiOptions = langganan?.durasiOptions;
 
   const sisaHari = useMemo(() => hitungSisaHari(aktifSampai, hariIni), [aktifSampai, hariIni]);
   const bisaTambah = sisaHari > 0 && addonAktif.length < 2;
@@ -111,8 +114,9 @@ export function AdminPaketView() {
         hariIni,
         hargaMap,
         addonAktif,
+        durasiOptions,
       }),
-    [paket, mode, durasi, aktifSampai, hariIni, hargaMap, addonAktif]
+    [paket, mode, durasi, aktifSampai, hariIni, hargaMap, addonAktif, durasiOptions]
   );
 
   const hasPaket = pesanan.lines.length > 0 && pesanan.total > 0;
@@ -176,14 +180,14 @@ export function AdminPaketView() {
       icon: 'solar:wallet-2-bold',
       title: 'Auto Payment',
       description: 'Otomatiskan proses pembayaran dan pencatatan.',
-      price: 5,
+      price: 5000,
     },
     {
       key: 'chatbot_wa',
       icon: 'solar:smartphone-2-bold',
       title: 'Chatbot WhatsApp',
       description: 'Layanan chatbot WhatsApp untuk membantu komunikasi RT.',
-      price: 10,
+      price: 10000,
     },
   ];
 
@@ -509,13 +513,16 @@ export function AdminPaketView() {
                 mb: 2, // 16px
               }}
             >
-              {(['1', '6', '12'] as DurasiKey[]).map((d) => (
+              {(Object.keys(durasiOptions ?? DURASI) as string[]).map((d) => {
+                const opt = getDurasiOption(d, durasiOptions);
+                const diskonPct = opt.diskon ? Math.round(opt.diskon * 100) : 0;
+                return (
                 <Button
                   key={d}
                   variant="outlined"
                   fullWidth
                   disabled={false}
-                  onClick={() => setDurasi(d)}
+                  onClick={() => setDurasi(d as DurasiKey)}
                   sx={{
                     py: 1, // 8px (with minHeight 56px ensures 56px total)
                     minHeight: 56,
@@ -541,7 +548,7 @@ export function AdminPaketView() {
                     <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13, lineHeight: 1.3 }}>
                       {d} bulan
                     </Typography>
-                    {d !== '1' && (
+                    {diskonPct > 0 && (
                       <Typography
                         variant="caption"
                         sx={{
@@ -553,12 +560,13 @@ export function AdminPaketView() {
                           display: 'block',
                         }}
                       >
-                        Hemat {DURASI[d].diskon * 100}%
+                        Hemat {diskonPct}%
                       </Typography>
                     )}
                   </Box>
                 </Button>
-              ))}
+                );
+              })}
             </Box>
           </>
         )}
