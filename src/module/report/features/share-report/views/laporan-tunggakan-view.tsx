@@ -95,13 +95,6 @@ export function LaporanTunggakanView({ token }: Props) {
   const [selectedBlock, setSelectedBlock] = useState(ALL_BLOCKS);
 
   const period = data?.period ?? dayjs().format('YYYY-MM');
-  const blockOptions = useMemo(
-    () =>
-      (data?.bloks ?? [])
-        .map((blok) => blok.code)
-        .sort((a, b) => blokSortKey(a).localeCompare(blokSortKey(b), undefined, { numeric: true })),
-    [data]
-  );
 
   // Satu grup per blok, urut abjad; blok tanpa warga yang lolos filter dibuang supaya
   // header dan rail huruf tidak pernah mengarah ke section kosong.
@@ -268,46 +261,67 @@ export function LaporanTunggakanView({ token }: Props) {
               <Select
                 fullWidth
                 size="small"
-                value={selectedBlock}
-                inputProps={{ 'aria-label': t('tunggakan.filters.blockLabel') }}
-                onChange={(event) => setSelectedBlock(event.target.value)}
-                // Kolomnya cuma 3fr dan sudah dipotong ikon dropdown — dengan font
-                // input bawaan (16px) "Semua" ikut kepotong jadi "Sem…" di layar HP.
+                value={status}
+                inputProps={{ 'aria-label': t('tunggakan.filters.statusLabel') }}
+                onChange={(event) => setStatus(event.target.value as StatusFilter)}
                 sx={{ minWidth: 0, '& .MuiSelect-select': { typography: 'caption' } }}
               >
-                <MenuItem value={ALL_BLOCKS}>{t('tunggakan.filters.allBlocks')}</MenuItem>
-                {blockOptions.map((block) => (
-                  <MenuItem key={block} value={block}>
-                    {block}
-                  </MenuItem>
-                ))}
+                <MenuItem value="unpaid">{t('tunggakan.filters.statusUnpaid')}</MenuItem>
+                <MenuItem value="paid">{t('tunggakan.filters.statusPaid')}</MenuItem>
               </Select>
             </Box>
           </Stack>
 
           {/* Cuma dua tab dan keduanya pendek — fullWidth bikin keduanya separuh kartu
               persis, jadi indikatornya simetris dan tidak ada sisa kosong di kanan. */}
-          <Tabs
-            value={status}
-            variant="fullWidth"
-            onChange={(_, value: StatusFilter) => setStatus(value)}
+          {/* Tab blok rumah — horizontal scroll, susun melingkar 2 baris */}
+          <Box
             sx={{
               minWidth: 0,
               displayPrint: 'none',
               borderBottom: `1px solid ${theme.vars.palette.divider}`,
             }}
           >
-            <Tab
-              value="unpaid"
-              sx={{ textTransform: 'none' }}
-              label={t('tunggakan.filters.statusUnpaid')}
-            />
-            <Tab
-              value="paid"
-              sx={{ textTransform: 'none' }}
-              label={t('tunggakan.filters.statusPaid')}
-            />
-          </Tabs>
+            <Tabs
+              value={selectedBlock}
+              variant="scrollable"
+              scrollButtons="auto"
+              allowScrollButtonsMobile
+              onChange={(_, value: string) => setSelectedBlock(value)}
+              sx={{
+                minHeight: 0,
+                '& .MuiTabs-scrollButtons': { alignItems: 'center' },
+              }}
+            >
+              <Tab
+                value={ALL_BLOCKS}
+                sx={{
+                  textTransform: 'none',
+                  minHeight: 44,
+                  outline: '1px solid',
+                  outlineColor: 'divider',
+                  borderRadius: 1,
+                  mx: 0.25,
+                }}
+                label={t('tunggakan.filters.allBlocks')}
+              />
+              {data?.bloks.map((blok) => (
+                <Tab
+                  key={blok.code}
+                  value={blok.code}
+                  sx={{
+                    textTransform: 'none',
+                    minHeight: 44,
+                    outline: '1px solid',
+                    outlineColor: 'divider',
+                    borderRadius: 1,
+                    mx: 0.25,
+                  }}
+                  label={`${blokSortKey(blok.code)} (${blok.items.length} warga)`}
+                />
+              ))}
+            </Tabs>
+          </Box>
 
           {groups.length === 0 ? (
             <ShareReportMessage

@@ -118,6 +118,7 @@
       "searchWarga": "Cari nama atau nomor rumah",
       "allBlocks": "Semua",
       "blockLabel": "Filter blok rumah",
+      "statusLabel": "Filter status pembayaran",
       "statusUnpaid": "Belum Lunas",
       "statusPaid": "Lunas"
     },

@@ -118,6 +118,7 @@
       "searchWarga": "Search name or house number",
       "allBlocks": "All",
       "blockLabel": "House block filter",
+      "statusLabel": "Payment status filter",
       "statusUnpaid": "Unpaid",
       "statusPaid": "Paid"
     },
