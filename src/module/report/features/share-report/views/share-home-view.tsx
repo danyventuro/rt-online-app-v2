@@ -345,6 +345,18 @@ export function ShareHomeView() {
           <ListItemText>{t('shell.shareMore')}</ListItemText>
         </MenuItem>
       ) : null}
+      <Divider sx={{ my: 0.5, borderStyle: 'dashed' }} />
+      <MenuItem
+        onClick={() => {
+          setShareAnchor(null);
+          window.print();
+        }}
+      >
+        <ListItemIcon>
+          <ShareReportIcon name="download" />
+        </ListItemIcon>
+        <ListItemText>{t('shell.download')}</ListItemText>
+      </MenuItem>
     </Menu>
   );
 
