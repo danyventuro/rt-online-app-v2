@@ -2,20 +2,44 @@
 // Adaptasi dari plan 2026-08-29-fitur-pembelian-paket.md §2 & §8
 
 export const PAKET_HARGA = {
-  auto_payment: 5,
-  chatbot_wa: 10,
+  auto_payment: 5000,
+  chatbot_wa: 10000,
 } as const;
 
 export type PaketKey = keyof typeof PAKET_HARGA;
 
 export const DURASI = {
-  '1': { label: '1 bulan', diskon: 0 },
+  '1': { label: '1 bulan', diskon: 0, hemat: null },
   '6': { label: '6 bulan', diskon: 0.1, hemat: 'Hemat 10%' },
   '12': { label: '12 bulan', diskon: 0.2, hemat: 'Hemat 20%' },
 } as const;
 
 export type DurasiKey = keyof typeof DURASI;
 export type Mode = 'tambah' | 'perpanjang';
+
+/**
+ * Durasi dinamis dari backend (opsi "masa aktif"). Dipakai bila profile
+ * mengirim `durasiOptions`; bila tidak, fallback ke DURASI default di bawah.
+ * Format: { [bulan]: { label, diskon, hemat } }
+ */
+export type DurasiOption = { label: string; diskon: number; hemat?: string | null };
+export type DurasiOptions = Record<string, DurasiOption>;
+
+export function durasiKeyToNum(durasi: DurasiKey | string): number {
+  return Number(durasi);
+}
+
+/** Ambil opsi durasi satu per satu dari kamus dinamis atau default. */
+export function getDurasiOption(
+  bulan: DurasiKey | string,
+  durasiOptions?: DurasiOptions
+): DurasiOption {
+  const key = String(bulan);
+  if (durasiOptions && durasiOptions[key]) return durasiOptions[key];
+  const fallback = DURASI[key as DurasiKey];
+  if (fallback) return { label: fallback.label, diskon: fallback.diskon, hemat: fallback.hemat };
+  return { label: `${key} bulan`, diskon: 0, hemat: null };
+}
 
 // ------------------------------------------------------------------
 // Date helpers — §2 Aturan tanggal
@@ -118,10 +142,11 @@ export function hitungPesanan(opts: {
   hariIni: Date;
   hargaMap?: Record<string, number>;
   addonAktif?: PaketKey[];
+  durasiOptions?: DurasiOptions;
 }): HitungPesananResult {
-  const { pilihan, mode, durasi, aktifSampai, hariIni, hargaMap, addonAktif = [] } = opts;
+  const { pilihan, mode, durasi, aktifSampai, hariIni, hargaMap, addonAktif = [], durasiOptions } = opts;
   const bulan = Number(durasi) as 1 | 6 | 12;
-  const diskonRate = DURASI[durasi]?.diskon ?? 0;
+  const diskonRate = getDurasiOption(durasi, durasiOptions).diskon;
   const sisaHari = hitungSisaHari(aktifSampai, hariIni);
 
   // Tentukan paket yang ditagih

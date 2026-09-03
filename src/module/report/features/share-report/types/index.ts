@@ -73,6 +73,8 @@ export type TunggakanWarga = {
   /** House code, e.g. "BER-A-113". */
   houseCode: string | null;
   photoUrl: string | null;
+  /** YYYY-MM-DD of the last payment, when parseable. */
+  lastPaymentDate?: string | null;
   /** YYYY-MM of the last payment, when parseable. */
   lastPaymentMonth: string | null;
   /** Raw BE label for display fallback, e.g. "Des 2025". */
