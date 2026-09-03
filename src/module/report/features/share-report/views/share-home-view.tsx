@@ -266,7 +266,10 @@ export function ShareHomeView() {
   // selalu ada; "Lainnya…" cuma muncul kalau Web Share API tersedia.
   const [shareAnchor, setShareAnchor] = useState<HTMLElement | null>(null);
 
-  const buildShareBody = () => t('shell.shareMessage', { url: window.location.href });
+  // URL ditaruh di akhir pesan: WhatsApp cuma merender preview untuk tautan
+  // terakhir, dan preview itu yang membawa banner RT (lihat /api/og/:slug di BE).
+  const buildShareBody = () =>
+    t('shell.shareMessage', { rt: rtName, url: window.location.href });
 
   const handleCopyLink = () => {
     setShareAnchor(null);

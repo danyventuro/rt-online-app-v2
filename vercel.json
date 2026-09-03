@@ -1,6 +1,17 @@
 {
   "rewrites": [
     {
+      "source": "/:slug/beranda",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|WhatsApp|whatsapp|Twitterbot|Slackbot|TelegramBot|LinkedInBot|Discordbot|Applebot|SkypeUriPreview|Googlebot|bingbot).*"
+        }
+      ],
+      "destination": "https://api-rtonline.venturo.id/api/og/:slug"
+    },
+    {
       "source": "/(.*)",
       "destination": "/"
     }

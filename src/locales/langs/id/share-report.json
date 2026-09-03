@@ -66,7 +66,7 @@
     "linkCopied": "Tautan laporan disalin",
     "linkCopyFailed": "Tautan gagal disalin. Salin manual dari kolom alamat browser.",
     "sharedVia": "Laporan ini dibagikan oleh pengurus RT melalui aplikasi RT Online.",
-    "shareMessage": "haii, kunjungi website ini untuk melihat arus kas keuangan rt kita di {{url}}. dan kamu bisa melihat tunggakan dan uang lunas khusus di blok kamu loh.. kunjungi sekarang",
+    "shareMessage": "Halo Warga {{rt}}. Laporan keuangan RT kita sekarang bisa dilihat online — arus kas, saldo kas, dan status iuran per blok. Buka di sini:\n{{url}}",
     "invalidLink": "Tautan tidak valid",
     "invalidLinkDetail": "Tautan laporan ini tidak lengkap atau sudah tidak berlaku. Silakan minta tautan terbaru ke pengurus RT.",
     "loadFailed": "Gagal memuat laporan",
