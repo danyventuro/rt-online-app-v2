@@ -331,7 +331,20 @@ export function AdminWhatsappView() {
       setPhase('connecting');
     } catch (err) {
       if (unmountedRef.current) return;
-      toast.error(errMessage(err, 'Gagal memulai koneksi WhatsApp.'));
+      // Create boleh kelihatan "gagal" padahal channel SUDAH ke-persist di Hubung
+      // (mis. response timeout/5xx setelah channel dibuat, parsing envelope gagal).
+      // Jangan langsung tampil error — cek status dulu. Kalau channel benar ada
+      // (status tidak lempar), lanjut ke fase connecting (QR + poll) persis seperti
+      // jalur reuse saat refresh; baru kalau status mengonfirmasi tidak ada channel
+      // (no-channel/channel-gone) tampilkan error yang sebenarnya.
+      try {
+        await getChannelStatus();
+        if (unmountedRef.current) return;
+        setPhase('connecting');
+      } catch {
+        if (unmountedRef.current) return;
+        toast.error(errMessage(err, 'Gagal memulai koneksi WhatsApp.'));
+      }
     } finally {
       if (!unmountedRef.current) setStarting(false);
     }

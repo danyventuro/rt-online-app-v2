@@ -116,8 +116,9 @@
     },
     "filters": {
       "searchWarga": "Cari nama atau nomor rumah",
-      "allBlocks": "Semua",
+      "blockCount": "({{total}} Warga)",
       "blockLabel": "Filter blok rumah",
+      "statusLabel": "Filter status pembayaran",
       "statusUnpaid": "Belum Lunas",
       "statusPaid": "Lunas"
     },
@@ -131,7 +132,6 @@
     },
     "footer": {
       "total": "Total Belum Lunas",
-      "totalFiltered": "Total Belum Lunas (yang ditampilkan)",
       "paidCount": "Warga Lunas"
     },
     "detail": {

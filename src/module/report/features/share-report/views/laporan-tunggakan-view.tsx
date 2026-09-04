@@ -3,6 +3,7 @@ import type { TunggakanWarga } from '../types';
 import dayjs from 'dayjs';
 import { m } from 'framer-motion';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { varAlpha } from 'minimal-shared/utils';
 
 import Box from '@mui/material/Box';
@@ -59,11 +60,10 @@ import {
 } from '../components/share-report-shell';
 
 // ----------------------------------------------------------------------
-// Public dues-arrears report ("laporan tunggakan iuran"). Warga dikelompokkan per blok
-// ala daftar kontak HP — header blok sticky, jadi blok tidak butuh tab sendiri; tab
-// dipakai status (Belum Lunas / Lunas),
-// pertanyaan yang sebenarnya dibawa warga saat buka link. The table (Warga / Total)
-// collapses to stacked cards on phones, where most warga open the WhatsApp link.
+// Public dues-arrears report ("laporan tunggakan iuran"). Tab = blok rumah (selalu ada
+// satu blok aktif, tidak ada "Semua" — satu RT bisa ratusan warga), status Belum
+// Lunas / Lunas jadi Select di sebelah search. The table (Warga / Total) collapses to
+// stacked cards on phones, where most warga open the WhatsApp link.
 
 const AMOUNT_SX = {
   flexShrink: 0,
@@ -72,8 +72,6 @@ const AMOUNT_SX = {
 } as const;
 
 type StatusFilter = 'unpaid' | 'paid';
-
-const ALL_BLOCKS = 'all';
 
 // Kode blok berbentuk "Blok-A" — yang urut abjad itu segmen terakhir, bukan prefix.
 const blokSortKey = (code: string) => code.split('-').pop() ?? code;
@@ -85,6 +83,7 @@ type Props = {
 export function LaporanTunggakanView({ token }: Props) {
   const { t } = useTranslate('share-report');
   const theme = useTheme();
+  const [searchParams] = useSearchParams();
 
   const params = useMemo(() => (token ? { token } : null), [token]);
   const { data, loading, error, refresh } = useShareTunggakan(params);
@@ -92,23 +91,27 @@ export function LaporanTunggakanView({ token }: Props) {
   const [status, setStatus] = useState<StatusFilter>('unpaid');
   const [selectedWarga, setSelectedWarga] = useState<TunggakanWarga | null>(null);
   const [query, setQuery] = useState('');
-  const [selectedBlock, setSelectedBlock] = useState(ALL_BLOCKS);
+  const [pickedBlock, setPickedBlock] = useState<string | null>(null);
+
+  // Blok aktif diturunkan, bukan disimpan: pilihan tab menang atas ?block= di URL
+  // (normalisasi spasi->dash). Sinkronisasi lewat useEffect bikin klik tab "blink"
+  // lalu balik ke nilai URL — dan kalau nilai URL bukan kode blok yang ada,
+  // daftarnya kosong terus. Fallback ke blok pertama; tidak ada tab "Semua".
+  const blokCodes = useMemo(() => (data?.bloks ?? []).map((blok) => blok.code), [data]);
+  const blockFromUrl = searchParams.get('block')?.trim().replace(/\s+/g, '-') ?? null;
+  const selectedBlock =
+    [pickedBlock, blockFromUrl].find((code) => code && blokCodes.includes(code)) ??
+    blokCodes[0] ??
+    '';
 
   const period = data?.period ?? dayjs().format('YYYY-MM');
-  const blockOptions = useMemo(
-    () =>
-      (data?.bloks ?? [])
-        .map((blok) => blok.code)
-        .sort((a, b) => blokSortKey(a).localeCompare(blokSortKey(b), undefined, { numeric: true })),
-    [data]
-  );
 
   // Satu grup per blok, urut abjad; blok tanpa warga yang lolos filter dibuang supaya
   // header dan rail huruf tidak pernah mengarah ke section kosong.
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (data?.bloks ?? [])
-      .filter((blok) => selectedBlock === ALL_BLOCKS || blok.code === selectedBlock)
+      .filter((blok) => blok.code === selectedBlock)
       .map((blok) => ({
         code: blok.code,
         letter: blokSortKey(blok.code),
@@ -132,15 +135,6 @@ export function LaporanTunggakanView({ token }: Props) {
       .sort((a, b) => a.letter.localeCompare(b.letter));
   }, [data, status, query, selectedBlock]);
 
-  const footer = useMemo(() => {
-    const flat = groups.flatMap((group) => group.items);
-    return {
-      monthly: flat.reduce((sum, warga) => sum + warga.monthlyAmount, 0),
-      incidental: flat.reduce((sum, warga) => sum + warga.incidentalAmount, 0),
-      total: flat.reduce((sum, warga) => sum + warga.totalAmount, 0),
-    };
-  }, [groups]);
-
   // Ringkasan RT-wide (lintas semua blok, tidak ikut tab aktif / search / filter blok).
   const summary = useMemo(() => {
     const all = data?.bloks.flatMap((blok) => blok.items) ?? [];
@@ -153,26 +147,22 @@ export function LaporanTunggakanView({ token }: Props) {
 
   const totalWarga = summary.warga;
 
-  // Footer tabel menghitung yang tampil, sementara tile di atas menghitung se-RT.
-  // Dua angka berdampingan dengan label mirip = warga salah baca, jadi labelnya
-  // menyebut cakupannya. Di tab Lunas nominalnya selalu Rp0 — tidak ada gunanya;
-  // yang dicari warga di situ jumlah orangnya.
-  const scoped = !!query.trim() || selectedBlock !== ALL_BLOCKS;
-  const shownCount = groups.reduce((sum, group) => sum + group.items.length, 0);
-  const footerLabel = t(
+  // Band tepat di bawah tab, menggantikan header nama blok yang cuma mengulang tab
+  // aktif: angka blok yang sedang dibuka, sementara tile di atas menghitung se-RT.
+  // Di status Lunas nominalnya selalu Rp0 — tidak ada gunanya; yang dicari warga di
+  // situ jumlah orangnya.
+  const shown = groups.flatMap((group) => group.items);
+  const totalLabel = t(status === 'paid' ? 'tunggakan.footer.paidCount' : 'tunggakan.footer.total');
+  const totalValue =
     status === 'paid'
-      ? 'tunggakan.footer.paidCount'
-      : scoped
-        ? 'tunggakan.footer.totalFiltered'
-        : 'tunggakan.footer.total'
-  );
-  const footerValue = status === 'paid' ? fNumberID(shownCount) : fRupiah(footer.total);
+      ? fNumberID(shown.length)
+      : fRupiah(shown.reduce((sum, warga) => sum + warga.totalAmount, 0));
 
   // Kolom filter & tab disembunyikan saat cetak, jadi lembar hasil print terlihat
   // seperti laporan RT utuh padahal isinya sudah tersaring. Baris ini yang bilang.
   const printScope = [
     t(status === 'paid' ? 'tunggakan.filters.statusPaid' : 'tunggakan.filters.statusUnpaid'),
-    selectedBlock !== ALL_BLOCKS ? selectedBlock : null,
+    selectedBlock || null,
     query.trim() ? t('tunggakan.print.search', { query: query.trim() }) : null,
   ]
     .filter(Boolean)
@@ -268,46 +258,50 @@ export function LaporanTunggakanView({ token }: Props) {
               <Select
                 fullWidth
                 size="small"
-                value={selectedBlock}
-                inputProps={{ 'aria-label': t('tunggakan.filters.blockLabel') }}
-                onChange={(event) => setSelectedBlock(event.target.value)}
-                // Kolomnya cuma 3fr dan sudah dipotong ikon dropdown — dengan font
-                // input bawaan (16px) "Semua" ikut kepotong jadi "Sem…" di layar HP.
+                value={status}
+                inputProps={{ 'aria-label': t('tunggakan.filters.statusLabel') }}
+                onChange={(event) => setStatus(event.target.value as StatusFilter)}
                 sx={{ minWidth: 0, '& .MuiSelect-select': { typography: 'caption' } }}
               >
-                <MenuItem value={ALL_BLOCKS}>{t('tunggakan.filters.allBlocks')}</MenuItem>
-                {blockOptions.map((block) => (
-                  <MenuItem key={block} value={block}>
-                    {block}
-                  </MenuItem>
-                ))}
+                <MenuItem value="unpaid">{t('tunggakan.filters.statusUnpaid')}</MenuItem>
+                <MenuItem value="paid">{t('tunggakan.filters.statusPaid')}</MenuItem>
               </Select>
             </Box>
           </Stack>
 
-          {/* Cuma dua tab dan keduanya pendek — fullWidth bikin keduanya separuh kartu
-              persis, jadi indikatornya simetris dan tidak ada sisa kosong di kanan. */}
-          <Tabs
-            value={status}
-            variant="fullWidth"
-            onChange={(_, value: StatusFilter) => setStatus(value)}
+          {/* Tab blok rumah — dua baris (kode blok + jumlah warga), scroll horizontal,
+              indikator underline seperti dialog Penerimaan Iuran di dashboard. */}
+          <Box
             sx={{
               minWidth: 0,
               displayPrint: 'none',
               borderBottom: `1px solid ${theme.vars.palette.divider}`,
             }}
           >
-            <Tab
-              value="unpaid"
-              sx={{ textTransform: 'none' }}
-              label={t('tunggakan.filters.statusUnpaid')}
-            />
-            <Tab
-              value="paid"
-              sx={{ textTransform: 'none' }}
-              label={t('tunggakan.filters.statusPaid')}
-            />
-          </Tabs>
+            <Tabs
+              value={selectedBlock}
+              variant="scrollable"
+              scrollButtons="auto"
+              onChange={(_, value: string) => setPickedBlock(value)}
+              sx={{ '& .MuiTabs-scrollButtons': { alignItems: 'center' } }}
+            >
+              {data?.bloks.map((blok) => (
+                <Tab
+                  key={blok.code}
+                  value={blok.code}
+                  sx={{ textTransform: 'none', minWidth: 'auto', px: 2 }}
+                  label={
+                    <Box sx={{ textAlign: 'center' }}>
+                      <Typography variant="subtitle1">{blokSortKey(blok.code)}</Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                        {t('tunggakan.filters.blockCount', { total: blok.items.length })}
+                      </Typography>
+                    </Box>
+                  }
+                />
+              ))}
+            </Tabs>
+          </Box>
 
           {groups.length === 0 ? (
             <ShareReportMessage
@@ -342,21 +336,33 @@ export function LaporanTunggakanView({ token }: Props) {
                   />
                   <TableBody>
                     {groups.flatMap((group) => [
-                      <TableRow key={group.code}>
-                        <TableCell
-                          colSpan={3}
-                          sx={{
+                      // Nominal duduk di kolom Total, sejajar angka tiap warga di bawahnya.
+                      <TableRow
+                        key={group.code}
+                        sx={{
+                          '& .MuiTableCell-root': {
                             py: 1,
                             top: 0,
                             zIndex: 2,
                             position: 'sticky',
                             bgcolor: 'background.neutral',
-                            typography: 'overline',
-                            color: 'text.secondary',
-                          }}
-                        >
-                          {group.code}
+                          },
+                        }}
+                      >
+                        <TableCell>
+                          <Typography variant="subtitle2">{totalLabel}</Typography>
                         </TableCell>
+                        <TableCell>
+                          <Typography
+                            variant="subtitle2"
+                            sx={{ color: 'primary.main', ...AMOUNT_SX }}
+                          >
+                            <ShareReportSwap valueKey={`${status}-${totalValue}`}>
+                              {totalValue}
+                            </ShareReportSwap>
+                          </Typography>
+                        </TableCell>
+                        <TableCell sx={{ width: 48 }} />
                       </TableRow>,
                       ...group.items.map((warga) => (
                         <TableRow
@@ -412,23 +418,6 @@ export function LaporanTunggakanView({ token }: Props) {
                         </TableRow>
                       )),
                     ])}
-
-                    <TableRow sx={{ '& .MuiTableCell-root': { bgcolor: 'background.neutral' } }}>
-                      <TableCell>
-                        <Typography variant="subtitle2">{footerLabel}</Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Typography
-                          variant="subtitle2"
-                          sx={{ color: 'primary.main', ...AMOUNT_SX }}
-                        >
-                          <ShareReportSwap valueKey={`${status}-${footerValue}`}>
-                            {footerValue}
-                          </ShareReportSwap>
-                        </Typography>
-                      </TableCell>
-                      <TableCell sx={{ width: 48 }} />
-                    </TableRow>
                   </TableBody>
                 </Table>
               </Box>
@@ -442,21 +431,30 @@ export function LaporanTunggakanView({ token }: Props) {
                 }}
               >
                 {groups.flatMap((group) => [
-                  <Box
+                  <Stack
                     key={group.code}
+                    direction="row"
                     sx={{
                       px: SHARE_CARD_PAD,
-                      py: 0.75,
+                      py: 1,
+                      gap: 1,
                       top: 0,
                       zIndex: 2,
                       position: 'sticky',
-                      typography: 'overline',
-                      color: 'text.secondary',
                       bgcolor: 'background.neutral',
+                      justifyContent: 'space-between',
+                      alignItems: 'baseline',
                     }}
                   >
-                    {group.code}
-                  </Box>,
+                    <Typography variant="subtitle2" sx={{ minWidth: 0 }}>
+                      {totalLabel}
+                    </Typography>
+                    <Typography variant="subtitle2" sx={{ color: 'primary.main', ...AMOUNT_SX }}>
+                      <ShareReportSwap valueKey={`${status}-${totalValue}`}>
+                        {totalValue}
+                      </ShareReportSwap>
+                    </Typography>
+                  </Stack>,
                   ...group.items.map((warga) => {
                     const paid = warga.totalAmount === 0;
                     return (
@@ -517,26 +515,6 @@ export function LaporanTunggakanView({ token }: Props) {
                     );
                   }),
                 ])}
-                <Stack
-                  direction="row"
-                  sx={{
-                    p: SHARE_CARD_PAD,
-                    gap: 1,
-                    overflowX: 'auto',
-                    bgcolor: 'background.neutral',
-                    justifyContent: 'space-between',
-                    alignItems: 'baseline',
-                  }}
-                >
-                  <Typography variant="subtitle2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                    {footerLabel}
-                  </Typography>
-                  <Typography variant="subtitle1" sx={{ color: 'primary.main', ...AMOUNT_SX }}>
-                    <ShareReportSwap valueKey={`${status}-${footerValue}`}>
-                      {footerValue}
-                    </ShareReportSwap>
-                  </Typography>
-                </Stack>
               </Stack>
             </>
           )}
@@ -545,7 +523,10 @@ export function LaporanTunggakanView({ token }: Props) {
     );
   };
 
-  const { rt: rtIdentity, loading: identityLoading } = useShareRtIdentity(data?.rt, !!token && loading);
+  const { rt: rtIdentity, loading: identityLoading } = useShareRtIdentity(
+    data?.rt,
+    !!token && loading
+  );
   const heading = shareRtHeading(rtIdentity);
   const hero = (
     <SharePhotoHeader

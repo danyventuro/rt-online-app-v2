@@ -116,8 +116,9 @@
     },
     "filters": {
       "searchWarga": "Search name or house number",
-      "allBlocks": "All",
+      "blockCount": "({{total}} residents)",
       "blockLabel": "House block filter",
+      "statusLabel": "Payment status filter",
       "statusUnpaid": "Unpaid",
       "statusPaid": "Paid"
     },
@@ -131,7 +132,6 @@
     },
     "footer": {
       "total": "Total Unpaid",
-      "totalFiltered": "Total Unpaid (shown)",
       "paidCount": "Residents Paid Up"
     },
     "detail": {
