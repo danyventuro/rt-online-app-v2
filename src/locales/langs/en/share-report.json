@@ -131,7 +131,7 @@
       "total": "Total"
     },
     "footer": {
-      "totalFiltered": "Total Unpaid (shown)",
+      "total": "Total Unpaid",
       "paidCount": "Residents Paid Up"
     },
     "detail": {
