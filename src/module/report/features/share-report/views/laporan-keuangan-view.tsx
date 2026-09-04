@@ -35,7 +35,7 @@ import {
 import {
   shareRtHeading,
   SharePhotoHeader,
-  SharePhotoDownloadAction,
+  SharePhotoShareAction,
 } from '../components/share-photo-header';
 import {
   StatTile,
@@ -288,8 +288,9 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
       image={rtIdentity?.bannerUrl}
       loading={identityLoading}
       action={
-        <SharePhotoDownloadAction
-          label={t('shell.download')}
+        <SharePhotoShareAction
+          rtName={rtIdentity?.name ?? heading.title}
+          shareTitle={rtIdentity?.housingName ?? undefined}
           filename={`${t('keuangan.title')} - ${heading.title}`}
         />
       }
