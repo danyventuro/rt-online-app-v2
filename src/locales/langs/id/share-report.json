@@ -139,8 +139,8 @@
       "docTitle": "Tagihan Iuran",
       "monthlyItem": "Iuran {{month}}",
       "total": "Total",
-      "generated": "Dibuat {{datetime}}",
-      "payCta": "Jika mau bayar, chat RT langsung",
+      "generated": "Per {{datetime}}",
+      "payCta": "Bayar tagihan sekarang",
       "paidNote": "Semua iuran warga ini sudah lunas.",
       "close": "Tutup"
     },
