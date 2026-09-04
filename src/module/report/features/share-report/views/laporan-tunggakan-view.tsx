@@ -75,6 +75,25 @@ type StatusFilter = 'unpaid' | 'paid' | 'all';
 // Kode blok berbentuk "Blok-A" — yang urut abjad itu segmen terakhir, bukan prefix.
 const blokSortKey = (code: string) => code.split('-').pop() ?? code;
 
+// Normalisasi label blok dari keuangan view ("Blok B", "BLOK B1") agar bisa
+// match dengan kode blok tunggakan ("BER-B", "BER-B1"). Case-insensitive,
+// strip prefix "Blok"/"BLOK", trim spasi.
+function normalizeBlockLabel(label: string): string {
+  return label.replace(/^blok\s*/i, '').trim().toLowerCase();
+}
+
+// Cari kode blok yang cocok dengan label dari URL. Matching dilakukan dengan
+// membandingkan segmen terakhir (setelah dash) secara case-insensitive,
+// sehingga "Blok-B" (label) match "BER-B" (code).
+function matchBlockCode(labelFromUrl: string, blokCodes: string[]): string | undefined {
+  const needle = normalizeBlockLabel(labelFromUrl);
+  if (!needle) return undefined;
+  return blokCodes.find((code) => {
+    const suffix = normalizeBlockLabel(blokSortKey(code));
+    return suffix === needle || code.toLowerCase() === labelFromUrl.toLowerCase();
+  });
+}
+
 type Props = {
   token: string | null;
 };
@@ -92,14 +111,14 @@ export function LaporanTunggakanView({ token }: Props) {
   const [query, setQuery] = useState('');
   const [pickedBlock, setPickedBlock] = useState<string | null>(null);
 
-  // Blok aktif diturunkan, bukan disimpan: pilihan tab menang atas ?block= di URL
-  // (normalisasi spasi->dash). Sinkronisasi lewat useEffect bikin klik tab "blink"
-  // lalu balik ke nilai URL — dan kalau nilai URL bukan kode blok yang ada,
-  // daftarnya kosong terus. Fallback ke blok pertama; tidak ada tab "Semua".
+  // Blok aktif diturunkan, bukan disimpan: pilihan tab menang atas ?block= di URL.
+  // Sinkronisasi lewat useEffect bikin klik tab "blink" lalu balik ke nilai URL —
+  // dan kalau nilai URL bukan kode blok yang ada, daftarnya kosong terus. Fallback
+  // ke blok pertama; tidak ada tab "Semua".
   const blokCodes = useMemo(() => (data?.bloks ?? []).map((blok) => blok.code), [data]);
   const blockFromUrl = searchParams.get('block')?.trim().replace(/\s+/g, '-') ?? null;
   const selectedBlock =
-    [pickedBlock, blockFromUrl].find((code) => code && blokCodes.includes(code)) ??
+    [pickedBlock, blockFromUrl && matchBlockCode(blockFromUrl, blokCodes)].find(Boolean) ??
     blokCodes[0] ??
     '';
 
