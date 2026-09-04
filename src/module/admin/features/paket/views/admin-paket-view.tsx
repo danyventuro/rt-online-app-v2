@@ -59,7 +59,7 @@ export function AdminPaketView() {
   const { slug } = useParams() as { slug?: string };
   const navigate = useNavigate();
   const location = useLocation();
-  const { data: profile, loading: profileLoading, status: subStatus } = usePaketProfile();
+  const { data: profile, loading: profileLoading, status: subStatus } = usePaketProfile(slug);
   const { logout } = useAdminAuth(slug);
 
   const [mode, setMode] = useState<Mode>('perpanjang');
