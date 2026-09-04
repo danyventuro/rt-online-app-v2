@@ -59,9 +59,8 @@ export function usePaketProfile(slugOverride?: string) {
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const hasCache = !!getCachedProfile(slugOverride);
-    if (!hasCache) setLoading(true);
     setError(null);
+    setLoading(true);
     try {
       const res = await getAccountProfile();
       setData(res);

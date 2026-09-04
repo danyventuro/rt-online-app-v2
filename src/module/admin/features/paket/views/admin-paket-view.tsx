@@ -247,7 +247,7 @@ export function AdminPaketView() {
                     mb: 0.25,
                   }}
                 >
-                  Aktif sampai {formatAktifSampaiId(subStatus.activeUntil)}
+                  Aktif sampai {formatAktifSampaiId(aktifSampai)}
                   {sisaHari > 0 ? ` · ${sisaHari} hari lagi` : ''}
                 </Typography>
                 <Typography
