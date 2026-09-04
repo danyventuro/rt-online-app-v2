@@ -42,6 +42,8 @@ export type PaketStatus = {
   nominal: number;
   paket: { type: 'addon'; keys: string[]; bulan: number; mode: string } | string;
   tanggalTagihan: string | null;
+  /** Disertakan oleh BE saat status = 'success' supaya FE tidak perlu fetch terpisah. */
+  profile?: AccountProfile;
 };
 
 export async function getStatus(trxId: string): Promise<PaketStatus> {

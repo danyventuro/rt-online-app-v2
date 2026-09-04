@@ -48,10 +48,14 @@ export function AdminPaketQrisView() {
       setStatus(res);
       setError(null);
       errorStreak.current = 0;
-      // Jika success, refresh profile lalu tandai siap
+      // Jika success, pakai profile dari response BE (atomic read) atau fallback ke refresh
       if (res.status === 'success') {
-        await refreshProfile();
-        setProfileReady(true);
+        if (res.profile) {
+          setProfileReady(true);
+        } else {
+          await refreshProfile();
+          setProfileReady(true);
+        }
       }
     } catch (e) {
       const msg = (e as Error).message;
@@ -208,7 +212,7 @@ export function AdminPaketQrisView() {
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
                 Aktif sampai {formatAktifSampaiId(subStatus.activeUntil)}
               </Typography>
-            ) : profileLoading ? (
+            ) : !profileReady ? (
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
                 Memuat masa aktif…
               </Typography>
