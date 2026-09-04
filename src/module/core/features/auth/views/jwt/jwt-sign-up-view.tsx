@@ -129,7 +129,7 @@ export function JwtSignUpView() {
 
       <Field.Text
         name="password"
-        label={t('signUp.fields.password')}
+        label={t('signUp.fields.passwordLabel')}
         placeholder={t('signUp.fields.passwordPlaceholder')}
         type={showPassword.value ? 'text' : 'password'}
         slotProps={{

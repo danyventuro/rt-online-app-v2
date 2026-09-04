@@ -24,7 +24,7 @@
     "fullName": "Nama Lengkap",
     "email": "Email",
     "username": "Username",
-    "password": "Password",
+    "passwordLabel": "Password",
     "passwordHint": "Minimal 8 karakter.",
     "phone": "Telepon",
     "role": "Role",
