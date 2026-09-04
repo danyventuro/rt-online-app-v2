@@ -310,13 +310,21 @@ export function LaporanTunggakanView({ token }: Props) {
                 value={ALL_BLOCKS}
                 sx={{
                   textTransform: 'none',
-                  minHeight: 44,
-                  outline: '1px solid',
-                  outlineColor: 'divider',
-                  borderRadius: 1,
-                  mx: 0.25,
+                  minHeight: 48,
+                  minWidth: 'auto',
+                  px: 1.25,
                 }}
-                label={t('tunggakan.filters.allBlocks')}
+                icon={(
+                  <Stack sx={{ alignItems: 'center', lineHeight: 1.1 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: 13, color: 'inherit' }}>
+                      {String(t('tunggakan.filters.allBlocks')).split(' ')[0]}
+                    </Typography>
+                    <Typography variant="caption" sx={{ fontWeight: 500, fontSize: 11, color: 'text.secondary', mt: 0.25 }}>
+                      {t('tunggakan.filters.allBlocks')}
+                    </Typography>
+                  </Stack>
+                )}
+                label=""
               />
               {data?.bloks.map((blok) => (
                 <Tab
@@ -324,13 +332,21 @@ export function LaporanTunggakanView({ token }: Props) {
                   value={blok.code}
                   sx={{
                     textTransform: 'none',
-                    minHeight: 44,
-                    outline: '1px solid',
-                    outlineColor: 'divider',
-                    borderRadius: 1,
-                    mx: 0.25,
+                    minHeight: 48,
+                    minWidth: 'auto',
+                    px: 1.25,
                   }}
-                  label={`${blokSortKey(blok.code)} (${blok.items.length} warga)`}
+                  icon={(
+                    <Stack sx={{ alignItems: 'center', lineHeight: 1.1 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: 13, color: 'inherit' }}>
+                        {blokSortKey(blok.code)}
+                      </Typography>
+                      <Typography variant="caption" sx={{ fontWeight: 500, fontSize: 11, color: 'text.secondary', mt: 0.25 }}>
+                        ({blok.items.length} warga)
+                      </Typography>
+                    </Stack>
+                  )}
+                  label=""
                 />
               ))}
             </Tabs>
