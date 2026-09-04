@@ -95,14 +95,11 @@ function SuspenseOutlet() {
   const enteredHere = sessionSlug !== undefined && (!urlSlug || sessionSlug === urlSlug);
   const revealed = enteredHere || isShareUnlocked(urlSlug);
   const isLoginPath = pathname === paths.share.login;
-  // /:slug (dan bentuk lamanya /:slug/beranda) is a direct, intentionally
-  // shareable link — the slug isn't a secret (unlike the RT password), so it
-  // skips the gate entirely. Segmen pertamanya wajib dicek terhadap rute statis:
-  // '/warga' berbentuk sama persis dengan '/:slug' tapi ia halaman ber-gate.
-  // '/' sendiri tidak cocok (tidak punya segmen), jadi root tetap ber-gate
-  // seperti '/beranda' dulu.
-  const slugHomeMatch = /^\/([^/]+)(?:\/beranda)?$/.exec(pathname);
-  const isSlugBerandaPath = !!slugHomeMatch && !STATIC_ROOT_SEGMENTS.has(slugHomeMatch[1]);
+  // /:slug (dan bentuk lamanya /:slug/beranda) DULU melewati gate dengan alasan
+  // slug bukan rahasia. Tidak lagi: pengunjung pertama dari link share wajib
+  // login password RT dulu, tidak ada apa pun yang tampil sebelum itu — nama RT,
+  // banner, dan Peraturan Warga sekalipun. Preview link WhatsApp tidak ikut mati
+  // karena og:image/og:title dirender BE di /api/og/:slug, bukan oleh halaman ini.
   // /:slug/bukti/<kode ref> ikut melewati gate. Link ini ditulis BE ke Google
   // Sheet sebagai hyperlink bukti pembayaran dan diteruskan pengurus ke warga
   // lewat WhatsApp — penerimanya hampir tidak pernah tahu password RT. Yang
@@ -120,7 +117,7 @@ function SuspenseOutlet() {
     }
   }, []);
 
-  if (!isLoginPath && !isSlugBerandaPath && !isBuktiPath && !revealed && !CONFIG.auth.skip) {
+  if (!isLoginPath && !isBuktiPath && !revealed && !CONFIG.auth.skip) {
     const token = searchParams.get('token');
     const next = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
     const loginParams = new URLSearchParams();
