@@ -135,15 +135,6 @@ export function LaporanTunggakanView({ token }: Props) {
       .sort((a, b) => a.letter.localeCompare(b.letter));
   }, [data, status, query, selectedBlock]);
 
-  const footer = useMemo(() => {
-    const flat = groups.flatMap((group) => group.items);
-    return {
-      monthly: flat.reduce((sum, warga) => sum + warga.monthlyAmount, 0),
-      incidental: flat.reduce((sum, warga) => sum + warga.incidentalAmount, 0),
-      total: flat.reduce((sum, warga) => sum + warga.totalAmount, 0),
-    };
-  }, [groups]);
-
   // Ringkasan RT-wide (lintas semua blok, tidak ikut tab aktif / search / filter blok).
   const summary = useMemo(() => {
     const all = data?.bloks.flatMap((blok) => blok.items) ?? [];
@@ -156,15 +147,16 @@ export function LaporanTunggakanView({ token }: Props) {
 
   const totalWarga = summary.warga;
 
-  // Footer tabel menghitung yang tampil (selalu satu blok), sementara tile di atas
-  // menghitung se-RT. Dua angka berdampingan dengan label mirip = warga salah baca,
-  // jadi labelnya menyebut cakupannya. Di status Lunas nominalnya selalu Rp0 — tidak
-  // ada gunanya; yang dicari warga di situ jumlah orangnya.
-  const shownCount = groups.reduce((sum, group) => sum + group.items.length, 0);
-  const footerLabel = t(
-    status === 'paid' ? 'tunggakan.footer.paidCount' : 'tunggakan.footer.totalFiltered'
-  );
-  const footerValue = status === 'paid' ? fNumberID(shownCount) : fRupiah(footer.total);
+  // Band tepat di bawah tab, menggantikan header nama blok yang cuma mengulang tab
+  // aktif: angka blok yang sedang dibuka, sementara tile di atas menghitung se-RT.
+  // Di status Lunas nominalnya selalu Rp0 — tidak ada gunanya; yang dicari warga di
+  // situ jumlah orangnya.
+  const shown = groups.flatMap((group) => group.items);
+  const totalLabel = t(status === 'paid' ? 'tunggakan.footer.paidCount' : 'tunggakan.footer.total');
+  const totalValue =
+    status === 'paid'
+      ? fNumberID(shown.length)
+      : fRupiah(shown.reduce((sum, warga) => sum + warga.totalAmount, 0));
 
   // Kolom filter & tab disembunyikan saat cetak, jadi lembar hasil print terlihat
   // seperti laporan RT utuh padahal isinya sudah tersaring. Baris ini yang bilang.
@@ -344,21 +336,33 @@ export function LaporanTunggakanView({ token }: Props) {
                   />
                   <TableBody>
                     {groups.flatMap((group) => [
-                      <TableRow key={group.code}>
-                        <TableCell
-                          colSpan={3}
-                          sx={{
+                      // Nominal duduk di kolom Total, sejajar angka tiap warga di bawahnya.
+                      <TableRow
+                        key={group.code}
+                        sx={{
+                          '& .MuiTableCell-root': {
                             py: 1,
                             top: 0,
                             zIndex: 2,
                             position: 'sticky',
                             bgcolor: 'background.neutral',
-                            typography: 'overline',
-                            color: 'text.secondary',
-                          }}
-                        >
-                          {group.code}
+                          },
+                        }}
+                      >
+                        <TableCell>
+                          <Typography variant="subtitle2">{totalLabel}</Typography>
                         </TableCell>
+                        <TableCell>
+                          <Typography
+                            variant="subtitle2"
+                            sx={{ color: 'primary.main', ...AMOUNT_SX }}
+                          >
+                            <ShareReportSwap valueKey={`${status}-${totalValue}`}>
+                              {totalValue}
+                            </ShareReportSwap>
+                          </Typography>
+                        </TableCell>
+                        <TableCell sx={{ width: 48 }} />
                       </TableRow>,
                       ...group.items.map((warga) => (
                         <TableRow
@@ -414,23 +418,6 @@ export function LaporanTunggakanView({ token }: Props) {
                         </TableRow>
                       )),
                     ])}
-
-                    <TableRow sx={{ '& .MuiTableCell-root': { bgcolor: 'background.neutral' } }}>
-                      <TableCell>
-                        <Typography variant="subtitle2">{footerLabel}</Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Typography
-                          variant="subtitle2"
-                          sx={{ color: 'primary.main', ...AMOUNT_SX }}
-                        >
-                          <ShareReportSwap valueKey={`${status}-${footerValue}`}>
-                            {footerValue}
-                          </ShareReportSwap>
-                        </Typography>
-                      </TableCell>
-                      <TableCell sx={{ width: 48 }} />
-                    </TableRow>
                   </TableBody>
                 </Table>
               </Box>
@@ -444,21 +431,30 @@ export function LaporanTunggakanView({ token }: Props) {
                 }}
               >
                 {groups.flatMap((group) => [
-                  <Box
+                  <Stack
                     key={group.code}
+                    direction="row"
                     sx={{
                       px: SHARE_CARD_PAD,
-                      py: 0.75,
+                      py: 1,
+                      gap: 1,
                       top: 0,
                       zIndex: 2,
                       position: 'sticky',
-                      typography: 'overline',
-                      color: 'text.secondary',
                       bgcolor: 'background.neutral',
+                      justifyContent: 'space-between',
+                      alignItems: 'baseline',
                     }}
                   >
-                    {group.code}
-                  </Box>,
+                    <Typography variant="subtitle2" sx={{ minWidth: 0 }}>
+                      {totalLabel}
+                    </Typography>
+                    <Typography variant="subtitle2" sx={{ color: 'primary.main', ...AMOUNT_SX }}>
+                      <ShareReportSwap valueKey={`${status}-${totalValue}`}>
+                        {totalValue}
+                      </ShareReportSwap>
+                    </Typography>
+                  </Stack>,
                   ...group.items.map((warga) => {
                     const paid = warga.totalAmount === 0;
                     return (
@@ -519,26 +515,6 @@ export function LaporanTunggakanView({ token }: Props) {
                     );
                   }),
                 ])}
-                <Stack
-                  direction="row"
-                  sx={{
-                    p: SHARE_CARD_PAD,
-                    gap: 1,
-                    overflowX: 'auto',
-                    bgcolor: 'background.neutral',
-                    justifyContent: 'space-between',
-                    alignItems: 'baseline',
-                  }}
-                >
-                  <Typography variant="subtitle2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                    {footerLabel}
-                  </Typography>
-                  <Typography variant="subtitle1" sx={{ color: 'primary.main', ...AMOUNT_SX }}>
-                    <ShareReportSwap valueKey={`${status}-${footerValue}`}>
-                      {footerValue}
-                    </ShareReportSwap>
-                  </Typography>
-                </Stack>
               </Stack>
             </>
           )}
