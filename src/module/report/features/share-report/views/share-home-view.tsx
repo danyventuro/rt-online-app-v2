@@ -223,7 +223,9 @@ export function ShareHomeView() {
   // scope-nya slug (bukan sheetId), jadi tidak ada yang bocor lintas-RT.
   const { data: peraturanList, loading: peraturanLoading } = useSharePeraturan(
     slugResolved && rtHasSheet ? token : null,
-    slug ?? null
+    // activeSlug, bukan `slug` mentah: rute tanpa segmen :slug (/beranda, /)
+    // tetap punya RT dari sesi login, dan tanpa scope BE jatuh ke RT#1.
+    activeSlug
   );
 
   const [range, setRange] = useState<TrendRange>('3m');

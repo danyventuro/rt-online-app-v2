@@ -17,7 +17,6 @@ import type {
 import { CONFIG } from 'src/shared/config';
 import axios, { endpoints, withoutAuthRefresh } from 'src/shared/lib/axios';
 
-import { getShareAuthToken } from '../hooks/use-active-rt';
 import { berandaSummary, shareRtFallback } from '../data/beranda';
 import {
   localLaporanKeuangan,
@@ -49,27 +48,17 @@ export function isLocalReport(token: string | null): boolean {
   return !CONFIG.reportServerUrl || !token || token === 'local';
 }
 
-// Laporan keuangan & tunggakan sekarang dijaga di server (middleware/share-auth
-// di rtonline-api-v2): tenant-nya diturunkan dari JWT hasil gate password, dan
-// `share_token` kiriman klien tidak dibaca lagi. Yang membedakan keduanya di
-// sini bukan tebak-tebakan bentuk string, tapi asal-usulnya: token yang sama
-// persis dengan sesi tab ini = kredensial sesi, kirim sebagai Bearer.
-//
-// Sisanya = `?token=<sheetId>` dari link WhatsApp lama, tetap dikirim sebagai
-// query `share_token`. Jalur itu hidup sampai ALLOW_LEGACY_SHARE_TOKEN
-// dimatikan di BE (tenggat 2026-09-17), setelah itu link lama dijawab 401 dan
-// warga diarahkan ke gate password.
+// Laporan keuangan & tunggakan dijaga di server (middleware/share-auth di
+// rtonline-api-v2): tenant-nya diturunkan dari JWT hasil gate password.
+// Kredensialnya SELALU JWT sesi, dikirim sebagai Bearer — jalur `share_token`
+// di query sudah dihapus seluruhnya. Dulu jalur itu menukar sheetId jadi data
+// tanpa password sama sekali, dan sheetId-nya sendiri dibagikan publik lewat
+// by-slug; sekarang tidak ada kredensial lain yang diterima.
 function shareRequestConfig(token: string, params: Record<string, unknown> = {}) {
-  if (token === getShareAuthToken()) {
-    return withoutAuthRefresh({
-      baseURL: CONFIG.reportServerUrl,
-      params,
-      headers: { Authorization: `Bearer ${token}` },
-    });
-  }
   return withoutAuthRefresh({
     baseURL: CONFIG.reportServerUrl,
-    params: { ...params, share_token: token },
+    params,
+    headers: { Authorization: `Bearer ${token}` },
   });
 }
 
@@ -311,7 +300,7 @@ export async function getLaporanTunggakan(
 }
 
 // ----------------------------------------------------------------------
-// Peraturan Warga — GET /api/peraturan?share_token=<sheetId> (publik, tanpa JWT).
+// Peraturan Warga — GET /api/peraturan?slug=<slug> (publik, tanpa JWT).
 // Payload `{ data: [...] }`, jadi tidak lewat unwrapRoot() yang cuma menerima
 // objek. Peraturan tanpa judul atau tanpa PDF dibuang: kartunya akan mengarah
 // ke halaman baca yang kosong.
@@ -358,11 +347,16 @@ export async function getPeraturan(
   if (!CONFIG.reportServerUrl) return [];
   if (!slug && isLocalReport(token)) return [];
 
+  // Tanpa slug lebih baik kosong daripada menebak: BE jatuh ke RT utama (id=1)
+  // bila scope-nya hilang, dan peraturan RT lain yang tampil sebagai milik RT
+  // ini lebih berbahaya daripada daftar kosong.
+  if (!slug) return [];
+
   const res = await axios.get<unknown>(
     endpoints.report.peraturan,
     withoutAuthRefresh({
       baseURL: CONFIG.reportServerUrl,
-      params: slug ? { slug } : { share_token: token },
+      params: { slug },
     })
   );
   const root = isObj(res.data) ? res.data.data : res.data;
