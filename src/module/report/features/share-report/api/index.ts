@@ -488,7 +488,7 @@ function mapRtProfile(raw: unknown, slug: string): RtProfile | null {
     waAdmin: toStr(raw.waAdmin),
     noHubung: toStr(raw.noHubung),
     slug: toStr(raw.slug) ?? slug,
-    hasSheet: raw.hasSheet === true,
+    hasSheet: raw.hasSheet === true || !!raw.sheetId,
   };
 }
 
@@ -571,7 +571,7 @@ export async function loginRtProfile(
       waAdmin: toStr(root.waAdmin),
       noHubung: toStr(root.noHubung),
       slug: toStr(root.slug),
-      hasSheet: root.hasSheet === true,
+      hasSheet: root.hasSheet === true || !!root.sheetId,
     },
     token,
   };
