@@ -122,6 +122,22 @@ function filterKeuanganSection(section: KeuanganSection, category: string): Keua
   return line ? { lines: [line], total: line.amount } : { lines: [], total: 0 };
 }
 
+// Segmen path yang merupakan rute statis (bukan slug RT).
+// Digunakan handleBlockClick buat bedakan /:slug/... vs /laporan-keuangan tanpa slug.
+const STATIC_SEGMENTS = new Set([
+  'login',
+  'beranda',
+  'home',
+  'warga',
+  'peraturan',
+  'laporan-keuangan',
+  'laporan-tunggakan-iuran',
+  'auth',
+  'faqs',
+]);
+
+// ----------------------------------------------------------------------
+
 export function LaporanKeuanganView({ token, startMonth, earliestMonth, availableMonths }: Props) {
   const { t } = useTranslate('share-report');
   const navigate = useNavigate();
@@ -165,13 +181,15 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
   };
 
   const handleBlockClick = (blockCode: string) => {
-    const slug = window.location.pathname.split('/')[1];
+    const firstSegment = window.location.pathname.split('/')[1] ?? '';
+    const slug = firstSegment && !STATIC_SEGMENTS.has(firstSegment) ? firstSegment : null;
     const basePath = slug ? `/${slug}/laporan-tunggakan-iuran` : '/laporan-tunggakan-iuran';
     // Normalisasi: spasi -> dash supaya cocok dengan kode blok (mis. "Blok A1" -> "Blok-A1")
     const normalizedBlock = blockCode.trim().replace(/\s+/g, '-');
-    const searchParams = new URLSearchParams(window.location.search);
-    searchParams.set('block', normalizedBlock);
-    navigate(`${basePath}?${searchParams.toString()}`);
+    // Preserve semua search param yang ada (termasuk token) lalu set/replace ?block=
+    const blockParams = new URLSearchParams(window.location.search);
+    blockParams.set('block', normalizedBlock);
+    navigate(`${basePath}?${blockParams.toString()}`);
   };
 
   const monthLabel = dayjs(`${month}-01`).format('MMMM YYYY');
