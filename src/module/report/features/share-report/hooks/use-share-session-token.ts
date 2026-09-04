@@ -22,6 +22,7 @@ import { useShareRtProfile } from './use-share-rt-profile';
 export function useShareSessionToken(): {
   token: string | null;
   slug: string | null;
+  sheetId: string | null;
   resolving: boolean;
 } {
   const { slug } = useParams();
@@ -35,5 +36,5 @@ export function useShareSessionToken(): {
     if (data) setActiveRt(data);
   }, [data]);
 
-  return { token: sessionToken, slug: slug ?? null, resolving: !!slug && loading };
+  return { token: sessionToken, slug: slug ?? null, sheetId: data?.sheetId ?? null, resolving: !!slug && loading };
 }

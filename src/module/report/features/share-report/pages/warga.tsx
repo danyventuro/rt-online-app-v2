@@ -12,14 +12,14 @@ export default function Page() {
 
   // Slug-aware: URL :slug/... me-resolve profil fresh dari slug, jadi data &
   // header selalu mengikuti RT di URL (lihat use-share-session-token.ts).
-  const { token, resolving } = useShareSessionToken();
+  const { token, sheetId, resolving } = useShareSessionToken();
 
   if (resolving) return <ShareReportRouteSkeleton variant="home" />;
 
   return (
     <>
       <title>{`${t('warga.title')} - ${CONFIG.appName}`}</title>
-      <ShareWargaView token={token} />
+      <ShareWargaView token={token} sheetId={sheetId} />
     </>
   );
 }

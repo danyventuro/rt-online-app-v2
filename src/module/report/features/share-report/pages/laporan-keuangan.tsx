@@ -24,7 +24,7 @@ export default function Page() {
   // bawah sudah menampilkan pesan "link tidak valid" buat token null (lihat
   // use-share-token.ts). URL :slug/... me-resolve profil fresh dari slug,
   // jadi header & data selalu mengikuti RT di URL.
-  const { token, resolving } = useShareSessionToken();
+  const { token, sheetId, resolving } = useShareSessionToken();
   const rawMonth = searchParams.get('start_month');
   const startMonth = rawMonth && MONTH_RE.test(rawMonth) ? rawMonth : dayjs().format('YYYY-MM');
 
@@ -42,6 +42,7 @@ export default function Page() {
       <title>{`${t('keuangan.title')} - ${CONFIG.appName}`}</title>
       <LaporanKeuanganView
         token={token}
+        sheetId={sheetId}
         startMonth={startMonth}
         earliestMonth={earliestMonth}
         availableMonths={availableMonths}

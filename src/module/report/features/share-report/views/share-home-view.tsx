@@ -176,7 +176,7 @@ export function ShareHomeView() {
   // keuangan RT mana pun bisa dibaca bermodal slug.
   const token = useShareToken();
   const thisMonth = dayjs().format('YYYY-MM');
-  const keuanganParams = financialsReady && token ? { token, startMonth: thisMonth } : null;
+  const keuanganParams = financialsReady && token ? { token, startMonth: thisMonth, sheetId: slugProfile?.sheetId } : null;
   const { data: keuangan, loading, error, refresh } = useShareLaporanKeuangan(keuanganParams);
   const chartMonth = dayjs(`${keuangan?.period ?? thisMonth}-01`);
   const saldoLoading = loading && !keuangan;
@@ -204,7 +204,7 @@ export function ShareHomeView() {
     setTunggakanReady(false);
     return undefined;
   }, [financialsReady, token]);
-  const tunggakanParams = tunggakanReady && token ? { token } : null;
+  const tunggakanParams = tunggakanReady && token ? { token, sheetId: slugProfile?.sheetId } : null;
   const {
     data: tunggakan,
     loading: wargaLoading,

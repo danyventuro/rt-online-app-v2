@@ -43,14 +43,15 @@ const ALL_TAB = 'all';
 
 type Props = {
   token: string | null;
+  sheetId?: string | null;
 };
 
-export function ShareWargaView({ token }: Props) {
+export function ShareWargaView({ token, sheetId }: Props) {
   const { t } = useTranslate('share-report');
   const theme = useTheme();
   const mdUp = useMediaQuery(theme.breakpoints.up('md'));
 
-  const params = useMemo(() => (token ? { token } : null), [token]);
+  const params = useMemo(() => (token ? { token, sheetId } : null), [token, sheetId]);
   const { data, loading, error, refresh } = useShareTunggakan(params);
 
   const [selected, setSelected] = useState<string>(ALL_TAB);

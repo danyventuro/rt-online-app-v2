@@ -86,6 +86,7 @@ const TONE_COLOR: Record<Tone, string> = {
 
 type Props = {
   token: string | null;
+  sheetId?: string | null;
   startMonth: string;
   /** Lower bound for the pager (local demo data); undefined = open-ended. */
   earliestMonth?: string;
@@ -138,7 +139,7 @@ const STATIC_SEGMENTS = new Set([
 
 // ----------------------------------------------------------------------
 
-export function LaporanKeuanganView({ token, startMonth, earliestMonth, availableMonths }: Props) {
+export function LaporanKeuanganView({ token, sheetId, startMonth, earliestMonth, availableMonths }: Props) {
   const { t } = useTranslate('share-report');
   const navigate = useNavigate();
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
@@ -159,14 +160,14 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
       );
   const [month, setMonth] = useState(() => resolveSelectableMonth(startMonth, selectableMonths));
 
-  const params = token ? { token, startMonth: month } : null;
+  const params = token ? { token, startMonth: month, sheetId } : null;
   const { data, loading, error, refresh } = useShareLaporanKeuangan(params);
 
   // Hero memajang saldo kas RT saat ini — tidak ikut bulan yang dibuka. Kalau
   // yang dibuka memang bulan berjalan, pakai response yang sama supaya kasus
   // paling umum tidak jadi dua request kembar.
   const viewingCurrentMonth = month === thisMonth;
-  const currentParams = token && !viewingCurrentMonth ? { token, startMonth: thisMonth } : null;
+  const currentParams = token && !viewingCurrentMonth ? { token, startMonth: thisMonth, sheetId } : null;
   const { data: currentData, loading: currentLoading } = useShareLaporanKeuangan(currentParams);
 
   const scrollToDetail = (targetId: DetailTarget) => {

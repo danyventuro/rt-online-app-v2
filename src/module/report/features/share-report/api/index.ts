@@ -17,7 +17,6 @@ import type {
 import { CONFIG } from 'src/shared/config';
 import axios, { endpoints, withoutAuthRefresh } from 'src/shared/lib/axios';
 
-import { getShareAuthToken } from '../hooks/use-active-rt';
 import { berandaSummary, shareRtFallback } from '../data/beranda';
 import {
   localLaporanKeuangan,
@@ -49,27 +48,20 @@ export function isLocalReport(token: string | null): boolean {
   return !CONFIG.reportServerUrl || !token || token === 'local';
 }
 
-// Laporan keuangan & tunggakan sekarang dijaga di server (middleware/share-auth
-// di rtonline-api-v2): tenant-nya diturunkan dari JWT hasil gate password, dan
-// `share_token` kiriman klien tidak dibaca lagi. Yang membedakan keduanya di
-// sini bukan tebak-tebakan bentuk string, tapi asal-usulnya: token yang sama
-// persis dengan sesi tab ini = kredensial sesi, kirim sebagai Bearer.
-//
-// Sisanya = `?token=<sheetId>` dari link WhatsApp lama, tetap dikirim sebagai
-// query `share_token`. Jalur itu hidup sampai ALLOW_LEGACY_SHARE_TOKEN
-// dimatikan di BE (tenggat 2026-09-17), setelah itu link lama dijawab 401 dan
-// warga diarahkan ke gate password.
-function shareRequestConfig(token: string, params: Record<string, unknown> = {}) {
-  if (token === getShareAuthToken()) {
-    return withoutAuthRefresh({
-      baseURL: CONFIG.reportServerUrl,
-      params,
-      headers: { Authorization: `Bearer ${token}` },
-    });
-  }
+// Laporan keuangan & tunggakan: BE membaca `share_token` sebagai sheetId
+// (bukan JWT). Token sesi (JWT dari gate) tidak bisa dikirim langsung — BE
+// yang deployed belum decode JWT di share-report endpoints. Solusi: kirim
+// sheetId dari profile sebagai share_token. Fallback ke token mentah untuk
+// mode demo / legacy link WhatsApp.
+function shareRequestConfig(
+  token: string,
+  params: Record<string, unknown> = {},
+  sheetId?: string | null
+) {
+  const shareToken = sheetId || token;
   return withoutAuthRefresh({
     baseURL: CONFIG.reportServerUrl,
-    params: { ...params, share_token: token },
+    params: { ...params, share_token: shareToken },
   });
 }
 
@@ -207,7 +199,7 @@ export async function getLaporanKeuangan(
   // touches the shared sheet, so this is not free (INTEGRASI-FE-BE.md §2.1).
   const res = await axios.get<unknown>(
     endpoints.report.share.laporanKeuangan,
-    shareRequestConfig(params.token, { start_month: params.startMonth })
+    shareRequestConfig(params.token, { start_month: params.startMonth }, params.sheetId)
   );
   const root = unwrapRoot(res.data);
 
@@ -299,7 +291,7 @@ export async function getLaporanTunggakan(
 
   const res = await axios.get<unknown>(
     endpoints.report.share.laporanTunggakanIuran,
-    shareRequestConfig(params.token)
+    shareRequestConfig(params.token, {}, params.sheetId)
   );
   const root = unwrapRoot(res.data);
 
@@ -489,6 +481,7 @@ function mapRtProfile(raw: unknown, slug: string): RtProfile | null {
     noHubung: toStr(raw.noHubung),
     slug: toStr(raw.slug) ?? slug,
     hasSheet: raw.hasSheet === true || !!raw.sheetId,
+    sheetId: toStr(raw.sheetId) || null,
   };
 }
 

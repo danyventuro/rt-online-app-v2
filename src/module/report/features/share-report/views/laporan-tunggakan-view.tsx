@@ -96,14 +96,15 @@ function matchBlockCode(labelFromUrl: string, blokCodes: string[]): string | und
 
 type Props = {
   token: string | null;
+  sheetId?: string | null;
 };
 
-export function LaporanTunggakanView({ token }: Props) {
+export function LaporanTunggakanView({ token, sheetId }: Props) {
   const { t } = useTranslate('share-report');
   const theme = useTheme();
   const [searchParams] = useSearchParams();
 
-  const params = useMemo(() => (token ? { token } : null), [token]);
+  const params = useMemo(() => (token ? { token, sheetId } : null), [token, sheetId]);
   const { data, loading, error, refresh } = useShareTunggakan(params);
 
   const [status, setStatus] = useState<StatusFilter>('unpaid');

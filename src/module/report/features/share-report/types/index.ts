@@ -45,6 +45,8 @@ export type LaporanKeuanganParams = {
   token: string;
   /** YYYY-MM */
   startMonth: string;
+  /** SheetId dari profile — dikirim sebagai share_token ke BE. */
+  sheetId?: string | null;
 };
 
 /** One month of the beranda arrears trend chart, aggregated from the dues report. */
@@ -105,6 +107,8 @@ export type LaporanTunggakanData = {
 
 export type LaporanTunggakanParams = {
   token: string;
+  /** SheetId dari profile — dikirim sebagai share_token ke BE. */
+  sheetId?: string | null;
 };
 
 // ----------------------------------------------------------------------
@@ -184,4 +188,6 @@ export type RtProfile = {
   noHubung: string | null;
   slug: string | null;
   hasSheet: boolean;
+  /** SheetId dari BE — dikirim sebagai share_token ke report endpoints. */
+  sheetId?: string | null;
 };
