@@ -9,6 +9,7 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Menu from '@mui/material/Menu';
 import Stack from '@mui/material/Stack';
+import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
 import MenuItem from '@mui/material/MenuItem';
 import { useTheme } from '@mui/material/styles';
@@ -24,7 +25,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
-import { useParams, useSearchParams } from 'src/routes/hooks';
+import { useParams, usePathname, useSearchParams } from 'src/routes/hooks';
 
 import { useTranslate } from 'src/locales';
 import { toast } from 'src/shared/ui/snackbar';
@@ -39,11 +40,11 @@ import { useSharePeraturan } from '../hooks/use-share-peraturan';
 import { useShareRtProfile } from '../hooks/use-share-rt-profile';
 import { ShareReportIcon } from '../components/share-report-icon';
 import { useShareRtIdentity } from '../hooks/use-share-rt-identity';
-import { setActiveRt, useActiveShareSlug } from '../hooks/use-active-rt';
 import { useShareLaporanKeuangan } from '../hooks/use-share-laporan-keuangan';
 import { shareReportMotionItemVariants } from '../components/share-report-motion';
 import { shareRtHeading, SharePhotoHeader } from '../components/share-photo-header';
 import { ShareReportSkeleton as Skeleton } from '../components/share-report-skeleton';
+import { setActiveRt, isShareUnlocked, useActiveShareSlug } from '../hooks/use-active-rt';
 import {
   StatTile,
   STAT_AMOUNT_SX,
@@ -133,6 +134,7 @@ export function ShareHomeView() {
   const theme = useTheme();
   const shouldReduceMotion = useReducedMotion();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const query = searchParams.toString();
   // Link antar halaman dinamis membawa slug RT aktif (:slug/...) — konsisten
   // dengan bottom nav; tanpa slug (sesi token/slug belum ada) jatuh ke rute
@@ -141,9 +143,9 @@ export function ShareHomeView() {
   const saldoHref = `${activeSlug ? paths.share.bySlug.laporanKeuangan(activeSlug) : paths.share.laporanKeuangan}${query ? `?${query}` : ''}`;
 
   // /:slug/beranda: resolve which RT lewat slug, bukan token. Saldo/warga
-  // cuma aman ditampilkan kalau RT itu beneran tersambung sheet Google
-  // (slugProfile.sheetId ada) — RT profil-only (dibuat lewat app admin
-  // mobile, belum dikasih sheet) dapat placeholder, bukan data kosong/nyasar.
+  // cuma ada kalau RT itu beneran tersambung sheet Google (slugProfile.hasSheet)
+  // — RT profil-only (dibuat lewat app admin mobile, belum dikasih sheet) dapat
+  // placeholder, bukan data kosong/nyasar.
   const { slug } = useParams();
   const isSlugMode = !!slug;
   const {
@@ -153,7 +155,14 @@ export function ShareHomeView() {
     refresh: refreshSlugProfile,
   } = useShareRtProfile(slug ?? null);
   const slugResolved = !isSlugMode || !slugProfileLoading;
-  const financialsAvailable = !isSlugMode || !!slugProfile?.sheetId;
+  // Beranda /:slug memang publik (link-nya disebar bebas), tapi kartu saldo,
+  // grafik, dan jumlah warga itu isi laporan keuangan — sama persis dengan
+  // halaman ber-gate. Dulu ia ditarik pakai sheetId dari by-slug, jadi seluruh
+  // ringkasan keuangan RT terbaca tanpa password sama sekali. Sekarang butuh
+  // sesi gate untuk SLUG INI; tanpa itu kartunya diganti ajakan login.
+  const unlockedForSlug = isShareUnlocked(slug ?? null);
+  const rtHasSheet = !isSlugMode || !!slugProfile?.hasSheet;
+  const financialsAvailable = rtHasSheet && (!isSlugMode || unlockedForSlug);
   const financialsReady = slugResolved && financialsAvailable;
 
   // Landing here directly (bookmark, dibagikan lewat WA) tanpa lewat gate
@@ -163,12 +172,11 @@ export function ShareHomeView() {
     if (slugProfile) setActiveRt(slugProfile);
   }, [slugProfile]);
 
-  // useShareToken() baca activeRt dari sessionStorage yang ditulis efek di
-  // atas — tapi efek itu baru jalan SETELAH slugProfile datang, jadi di
-  // render pertama halaman ini token dari situ masih basi. Jalur slug pakai
-  // slugProfile.sheetId langsung (sumber paling baru), bukan lewat sesi.
-  const sessionToken = useShareToken();
-  const token = isSlugMode ? (slugProfile?.sheetId ?? null) : sessionToken;
+  // Kredensialnya sama untuk jalur ber-slug maupun tidak: JWT sesi gate (atau
+  // `?token=` legacy). Tidak lagi slugProfile.sheetId — sheetId sudah tidak
+  // dibagikan ke klien yang belum login, dan justru dari situ ringkasan
+  // keuangan RT mana pun bisa dibaca bermodal slug.
+  const token = useShareToken();
   const thisMonth = dayjs().format('YYYY-MM');
   const keuanganParams = financialsReady && token ? { token, startMonth: thisMonth } : null;
   const { data: keuangan, loading, error, refresh } = useShareLaporanKeuangan(keuanganParams);
@@ -213,8 +221,11 @@ export function ShareHomeView() {
   // Guard `financialsReady` sama dengan kartu saldo & warga di atas: RT
   // profil-only (belum disambung sheet) dan slug yang masih di-resolve tidak
   // memicu fetch, jadi kartunya tidak berkedip ke empty state dulu.
+  // Peraturan tidak ikut digembok: isinya memang dokumen publik RT, dan
+  // scope-nya slug (bukan sheetId), jadi tidak ada yang bocor lintas-RT.
   const { data: peraturanList, loading: peraturanLoading } = useSharePeraturan(
-    financialsReady ? token : null
+    slugResolved && rtHasSheet ? token : null,
+    slug ?? null
   );
 
   const [range, setRange] = useState<TrendRange>('3m');
@@ -380,21 +391,41 @@ export function ShareHomeView() {
       ) : (
         <Stack spacing={SHARE_CARD_SPACING}>
           {!financialsAvailable && slugResolved ? (
-            // RT ini belum disambungin sheet Google (profil-only) — tidak ada
-            // data keuangan/warga buat ditampilkan sama sekali.
+            // Dua sebab, pesannya beda: RT ini belum disambungin sheet Google
+            // (profil-only, tidak ada datanya sama sekali), atau datanya ada
+            // tapi pengunjung belum lolos gate password RT ini.
             <Card
               component={m.div}
               data-share-report-motion="item"
               variants={shareReportMotionItemVariants}
               sx={{ mt: { xs: -8.25, sm: -11.5, md: -11.75 }, position: 'relative' }}
             >
-              <ShareReportMessage
-                bare
-                icon="info-circle"
-                color="info"
-                title={t('beranda.financialsUnavailable.title')}
-                detail={t('beranda.financialsUnavailable.detail')}
-              />
+              {rtHasSheet ? (
+                <ShareReportMessage
+                  bare
+                  icon="lock"
+                  color="info"
+                  title={t('beranda.financialsLocked.title')}
+                  detail={t('beranda.financialsLocked.detail')}
+                  action={
+                    <Button
+                      variant="contained"
+                      component={RouterLink}
+                      href={`${paths.share.login}?next=${encodeURIComponent(pathname)}`}
+                    >
+                      {t('beranda.financialsLocked.action')}
+                    </Button>
+                  }
+                />
+              ) : (
+                <ShareReportMessage
+                  bare
+                  icon="info-circle"
+                  color="info"
+                  title={t('beranda.financialsUnavailable.title')}
+                  detail={t('beranda.financialsUnavailable.detail')}
+                />
+              )}
             </Card>
           ) : (
             <>

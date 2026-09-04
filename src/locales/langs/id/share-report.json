@@ -30,6 +30,11 @@
     "financialsUnavailable": {
       "title": "Data belum tersedia",
       "detail": "Laporan keuangan & data warga RT ini belum terhubung ke sistem."
+    },
+    "financialsLocked": {
+      "title": "Terkunci",
+      "detail": "Laporan keuangan & data warga RT ini hanya untuk warganya. Masukkan password yang dibagikan pengurus RT.",
+      "action": "Masukkan Password"
     }
   },
   "peraturan": {

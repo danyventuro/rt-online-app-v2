@@ -18,7 +18,8 @@ import { berandaSummary } from '../data/beranda';
 //
 // PENTING: activeRt BUKAN penanda "lolos gate" — jalur slug publik menulisnya
 // tanpa password. Penanda buka-gate ada di isShareUnlocked()/markShareUnlocked()
-// di bawah, dan cuma ditulis oleh share-gate.tsx setelah login sukses.
+// di bawah, dan cuma ditulis oleh share-gate.tsx setelah login sukses. Gate
+// membandingkan sesi itu dengan SLUG DI URL, bukan dengan activeRt.
 
 const KEY = 'rtonline.active_rt';
 const UNLOCK_KEY = 'rtonline.share_unlocked';
@@ -48,27 +49,57 @@ export function setActiveRt(profile: RtProfile): void {
   }
 }
 
-// Penanda "sesi tab ini sudah lolos gate password". Dipisah dari activeRt
-// supaya link slug publik (yang menulis activeRt tanpa password) tidak ikut
-// membuka halaman ber-gate (warga/tunggakan/keuangan). Nilainya adalah id RT
-// yang diautentikasi — begitu activeRt pindah ke RT lain (buka link slug RT
-// lain), unlock otomatis batal dan gate mengunci lagi untuk RT itu.
-export function isShareUnlocked(): boolean {
+// Sesi hasil gate password: RT mana yang benar-benar diautentikasi, plus JWT
+// yang menyertainya. Dipisah dari activeRt karena activeRt ditulis juga oleh
+// link slug publik TANPA password — mencampur keduanya persis yang bikin bug
+// "login RT A, ganti slug ke RT B di URL, langsung masuk".
+//
+// Pembandingnya SLUG DI URL, bukan activeRt. activeRt disinkronkan oleh effect
+// (use-share-session-token) yang baru jalan SETELAH render pertama, jadi gate
+// yang membacanya selalu menilai render pertama halaman RT baru dengan
+// identitas RT lama — kunci tidak pernah sempat terpasang. Slug di URL sudah
+// final sejak render pertama, jadi tidak ada yang bisa basi.
+type ShareSession = { id: number; slug: string | null; token: string };
+
+function readShareSession(): ShareSession | null {
   try {
-    const unlockedId = sessionStorage.getItem(UNLOCK_KEY);
-    const active = getActiveRt();
-    return unlockedId !== null && active !== null && unlockedId === String(active.id);
+    const raw = sessionStorage.getItem(UNLOCK_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ShareSession;
+    return parsed && typeof parsed.token === 'string' ? parsed : null;
   } catch {
-    return false;
+    // Termasuk format lama (id polos, belum JSON) — dianggap tidak ada sesi,
+    // warga tinggal login ulang sekali. Aman by default.
+    return null;
   }
 }
 
-export function markShareUnlocked(profile: RtProfile): void {
+/**
+ * `slug` = slug RT yang sedang DIBUKA (dari URL). Sesi RT lain tidak membukanya.
+ * Tanpa slug (rute lama tanpa segmen RT) cukup ada sesi apa pun, sama seperti
+ * sebelumnya — RT-nya di situ memang ditentukan sesi, bukan URL.
+ */
+export function isShareUnlocked(slug?: string | null): boolean {
+  const session = readShareSession();
+  if (!session) return false;
+  if (!slug) return true;
+  return session.slug === slug;
+}
+
+export function markShareUnlocked(profile: RtProfile, token: string): void {
   try {
-    sessionStorage.setItem(UNLOCK_KEY, String(profile.id));
+    const session: ShareSession = { id: profile.id, slug: profile.slug, token };
+    sessionStorage.setItem(UNLOCK_KEY, JSON.stringify(session));
   } catch {
     // Storage disabled — gate kembali terkunci tiap refresh; perilaku aman.
   }
+}
+
+// Kredensial yang dikirim ke endpoint laporan (Authorization: Bearer). Sejak
+// laporan dijaga di server, INI satu-satunya yang membuka datanya — sheetId
+// tidak lagi dibagikan ke klien yang belum login.
+export function getShareAuthToken(): string | null {
+  return readShareSession()?.token ?? null;
 }
 
 export function useActiveRt(): RtProfile | null {

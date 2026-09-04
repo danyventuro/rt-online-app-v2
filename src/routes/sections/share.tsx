@@ -80,8 +80,20 @@ function SuspenseOutlet() {
   // render: begitu activeRt pindah RT lain lewat link slug publik, unlock
   // batal dan halaman ber-gate mengunci lagi. `entered` cuma fallback in-memory
   // untuk private browsing yang menolak sessionStorage.
-  const [entered, setEntered] = useState(false);
-  const revealed = entered || isShareUnlocked();
+  // Slug RT yang barusan login di halaman ini — fallback in-memory untuk
+  // private browsing yang menolak sessionStorage. `undefined` = belum pernah
+  // login. Menyimpan SLUG, bukan boolean: boolean tetap true saat warga
+  // pindah ke slug RT lain lewat navigasi SPA, jadi gate-nya ikut terbuka.
+  const [sessionSlug, setSessionSlug] = useState<string | null | undefined>(undefined);
+  // Slug RT yang SEDANG dibuka, dibaca langsung dari pathname: SuspenseOutlet
+  // ini route induk tanpa path sendiri, jadi useParams() belum punya :slug.
+  // Segmen pertama yang kebetulan rute statis ('/warga', '/laporan-keuangan')
+  // bukan slug — di situ RT-nya memang ditentukan sesi, bukan URL.
+  const firstSegment = /^\/([^/]+)/.exec(pathname)?.[1];
+  const urlSlug =
+    firstSegment && !STATIC_ROOT_SEGMENTS.has(firstSegment) ? firstSegment : null;
+  const enteredHere = sessionSlug !== undefined && (!urlSlug || sessionSlug === urlSlug);
+  const revealed = enteredHere || isShareUnlocked(urlSlug);
   const isLoginPath = pathname === paths.share.login;
   // /:slug (dan bentuk lamanya /:slug/beranda) is a direct, intentionally
   // shareable link — the slug isn't a secret (unlike the RT password), so it
@@ -122,35 +134,38 @@ function SuspenseOutlet() {
     return (
       <ShareAuthGate
         onEnter={(profile) => {
-          // Gate kelar buat login RT manapun — tanpa ini, RT ke-bounce balik
-          // ke /login begitu buka /laporan-keuangan dkk (gate di atas gak
-          // tahu bedanya "belum pernah login" vs "sudah login RT lain"),
-          // kelihatan kayak logout tiba-tiba padahal bukan. markShareUnlocked
-          // sudah dipanggil gate; state ini fallback bila storage nonaktif.
-          setEntered(true);
-          // Data laporan/tunggakan/warga sekarang beneran per RT (lewat
-          // activeRt.sheetId, useActiveRt sudah nyimpen profile ini) — jadi
-          // `next` (deep link ke laporan-keuangan dst dari share sebelumnya)
-          // dihormati buat RT manapun, bukan cuma RT utama lagi. Tanpa `next`,
-          // default ke /:slug/beranda RT itu sendiri supaya header-nya benar.
+          // Gate kelar buat RT yang barusan login. markShareUnlocked sudah
+          // dipanggil gate; state ini fallback bila storage nonaktif.
+          setSessionSlug(profile.slug);
+          const home = profile.slug ? paths.share.bySlug.beranda(profile.slug) : paths.share.root;
+          // `next` (deep link dari halaman ber-gate yang tadi dibuka) cuma
+          // dihormati kalau slug-nya memang RT yang barusan login. Tanpa cek
+          // ini, login password RT A dari halaman /rt-b/laporan-keuangan
+          // langsung melempar balik ke halaman RT B — persis lubang yang
+          // ditutup gate ber-slug di atas, cuma lewat pintu lain.
           //
-          // `token` DIJATUHKAN dari `next`: sesi yang baru login menentukan RT
-          // (activeRt.sheetId). Kalau token lama dari link share ikut terbawa,
-          // useShareToken memprioritaskannya dan header/data selamanya
-          // milik RT lama — persis bug "login password lain, header tidak
-          // berubah". Param lain (start_month dkk) tetap dipertahankan.
+          // `token` DIJATUHKAN dari `next`: RT ditentukan sesi yang baru login.
+          // Kalau token lama dari link share ikut terbawa, useShareToken
+          // memprioritaskannya dan header/data selamanya milik RT lama —
+          // persis bug "login password lain, header tidak berubah". Param lain
+          // (start_month dkk) tetap dipertahankan.
           const next = searchParams.get('next');
           if (next) {
             const [nextPath, nextQuery] = next.split('?');
+            const nextSegment = /^\/([^/]+)/.exec(nextPath)?.[1];
+            const nextSlug =
+              nextSegment && !STATIC_ROOT_SEGMENTS.has(nextSegment) ? nextSegment : null;
+            if (nextSlug && nextSlug !== profile.slug) {
+              router.replace(home);
+              return;
+            }
             const nextParams = new URLSearchParams(nextQuery);
             nextParams.delete('token');
             const cleanQuery = nextParams.toString();
             router.replace(cleanQuery ? `${nextPath}?${cleanQuery}` : nextPath);
             return;
           }
-          router.replace(
-            profile.slug ? paths.share.bySlug.beranda(profile.slug) : paths.share.root
-          );
+          router.replace(home);
         }}
       />
     );

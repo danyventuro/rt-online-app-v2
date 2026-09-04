@@ -21,8 +21,8 @@ export default function Page() {
   // bisa dibuka langsung dari link WA/bookmark/tab baru tanpa lewat beranda —
   // pada kasus itu tokennya jatuh ke sesi RT lain atau CONFIG.reportToken (RT
   // utama), dan warga membaca daftar peraturan RT yang salah.
-  const { token, resolving } = useShareSessionToken();
-  const { data, loading, error, refresh } = useSharePeraturan(token);
+  const { token, slug, resolving } = useShareSessionToken();
+  const { data, loading, error, refresh } = useSharePeraturan(token, slug);
   const peraturan = data.find((item) => item.id === id) ?? null;
 
   return (

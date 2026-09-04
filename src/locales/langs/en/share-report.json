@@ -30,6 +30,11 @@
     "financialsUnavailable": {
       "title": "Data not available yet",
       "detail": "This RT's financial report and resident data aren't connected to the system yet."
+    },
+    "financialsLocked": {
+      "title": "Locked",
+      "detail": "This RT's financial report and resident data are for its residents only. Enter the password shared by the RT committee.",
+      "action": "Enter Password"
     }
   },
   "peraturan": {

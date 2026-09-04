@@ -17,20 +17,22 @@ type State = {
 
 const INITIAL: State = { data: [], loading: true, error: null };
 
-export function useSharePeraturan(token: string | null) {
+// `slug` yang menentukan RT-nya di endpoint publik ini; `token` cuma dipakai
+// jalur legacy (`?token=`) dan sebagai penanda "sumber data sudah siap".
+export function useSharePeraturan(token: string | null, slug: string | null = null) {
   const [state, setState] = useState<State>(INITIAL);
 
   const load = useCallback(async () => {
-    // Token belum resolve (mode slug: profil RT masih di-fetch) — JANGAN
-    // panggil BE dan JANGAN sentuh state. getPeraturan(null) balik [] seketika,
+    // Sumber RT belum resolve (mode slug: profil RT masih di-fetch) — JANGAN
+    // panggil BE dan JANGAN sentuh state. getPeraturan() balik [] seketika,
     // loading jadi false, dan kartu di beranda berkedip ke "belum ada
-    // peraturan" sebelum token datang. Pola sama dengan useShareTunggakan():
-    // biarkan loading bertahan sampai pemanggil mengirim token.
-    if (!token) return;
+    // peraturan" sebelum sumbernya datang. Pola sama dengan useShareTunggakan():
+    // biarkan loading bertahan sampai pemanggil mengirim salah satunya.
+    if (!token && !slug) return;
 
     setState((prev) => ({ ...prev, loading: true, error: null }));
     try {
-      const data = await getPeraturan(token);
+      const data = await getPeraturan(token, slug);
       setState({ data, loading: false, error: null });
     } catch (err) {
       setState({
@@ -42,7 +44,7 @@ export function useSharePeraturan(token: string | null) {
             : i18n.t('share-report:errors.loadData'),
       });
     }
-  }, [token]);
+  }, [token, slug]);
 
   useEffect(() => {
     load();

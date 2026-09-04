@@ -167,11 +167,12 @@ export type BuktiPembayaran = {
 
 // ----------------------------------------------------------------------
 // RT Profile — resolved via /:slug/beranda public link (GET /api/rt-profile/by-slug).
-// `sheetId` is the RT's actual data token (== share_token used by
-// /laporan-keuangan and /laporan-tunggakan-iuran): non-null means this RT is
-// wired to a real Google Sheet and has real financial/warga data. Null means
-// profile-only (created via the mobile admin app, never connected to a sheet) —
-// financial pages have nothing to show for it.
+// `hasSheet` says this RT is wired to a real Google Sheet and therefore has
+// financial/warga data at all; false = profile-only (created via the mobile
+// admin app, never connected to a sheet), so financial pages have nothing to
+// show for it. The sheet id ITSELF is deliberately not exposed here: it used to
+// be, and since the slug is meant to be shared freely, anyone could trade a
+// slug for the sheet id and read that RT's finances without the password.
 
 export type RtProfile = {
   id: number;
@@ -182,5 +183,5 @@ export type RtProfile = {
   /** Nomor WA yang tersambung ke chatbot Hubung.id (rt_state.no_hubung) — target "Halo RT". */
   noHubung: string | null;
   slug: string | null;
-  sheetId: string | null;
+  hasSheet: boolean;
 };
