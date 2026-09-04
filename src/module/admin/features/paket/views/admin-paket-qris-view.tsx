@@ -26,13 +26,14 @@ export function AdminPaketQrisView() {
   const [searchParams] = useSearchParams();
   const trxId = searchParams.get('trx') || '';
 
-  const { refresh: refreshProfile, status: subStatus } = usePaketProfile(slug);
+  const { refresh: refreshProfile, status: subStatus, loading: profileLoading } = usePaketProfile(slug);
 
   const [status, setStatus] = useState<PaketStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [qrisUrl, setQrisUrl] = useState<string | null>(null);
   const [qrisError, setQrisError] = useState<string | null>(null);
+  const [profileReady, setProfileReady] = useState(false);
   const errorStreak = useRef(0);
   const pollCount = useRef(0);
 
@@ -47,9 +48,14 @@ export function AdminPaketQrisView() {
       setStatus(res);
       setError(null);
       errorStreak.current = 0;
-      // Jika success, refresh profile
+      // Jika success, pakai profile dari response BE (atomic read) atau fallback ke refresh
       if (res.status === 'success') {
-        refreshProfile();
+        if (res.profile) {
+          setProfileReady(true);
+        } else {
+          await refreshProfile();
+          setProfileReady(true);
+        }
       }
     } catch (e) {
       const msg = (e as Error).message;
@@ -202,11 +208,15 @@ export function AdminPaketQrisView() {
               <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13 }}>Total</Typography>
               <Typography variant="body2" sx={{ color: 'text.primary', fontWeight: 600, fontSize: 13 }}>{formatRupiah(status.nominal)}</Typography>
             </Box>
-            {subStatus.activeUntil && (
+            {profileReady && subStatus.activeUntil ? (
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
                 Aktif sampai {formatAktifSampaiId(subStatus.activeUntil)}
               </Typography>
-            )}
+            ) : !profileReady ? (
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11 }}>
+                Memuat masa aktif…
+              </Typography>
+            ) : null}
           </Box>
         </Card>
         <Button

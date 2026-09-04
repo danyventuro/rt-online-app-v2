@@ -17,6 +17,7 @@ import type {
 import { CONFIG } from 'src/shared/config';
 import axios, { endpoints, withoutAuthRefresh } from 'src/shared/lib/axios';
 
+import { getShareAuthToken } from '../hooks/use-active-rt';
 import { berandaSummary, shareRtFallback } from '../data/beranda';
 import {
   localLaporanKeuangan,
@@ -46,6 +47,30 @@ import {
 // so the default build keeps working entirely on local data.
 export function isLocalReport(token: string | null): boolean {
   return !CONFIG.reportServerUrl || !token || token === 'local';
+}
+
+// Laporan keuangan & tunggakan sekarang dijaga di server (middleware/share-auth
+// di rtonline-api-v2): tenant-nya diturunkan dari JWT hasil gate password, dan
+// `share_token` kiriman klien tidak dibaca lagi. Yang membedakan keduanya di
+// sini bukan tebak-tebakan bentuk string, tapi asal-usulnya: token yang sama
+// persis dengan sesi tab ini = kredensial sesi, kirim sebagai Bearer.
+//
+// Sisanya = `?token=<sheetId>` dari link WhatsApp lama, tetap dikirim sebagai
+// query `share_token`. Jalur itu hidup sampai ALLOW_LEGACY_SHARE_TOKEN
+// dimatikan di BE (tenggat 2026-09-17), setelah itu link lama dijawab 401 dan
+// warga diarahkan ke gate password.
+function shareRequestConfig(token: string, params: Record<string, unknown> = {}) {
+  if (token === getShareAuthToken()) {
+    return withoutAuthRefresh({
+      baseURL: CONFIG.reportServerUrl,
+      params,
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }
+  return withoutAuthRefresh({
+    baseURL: CONFIG.reportServerUrl,
+    params: { ...params, share_token: token },
+  });
 }
 
 function isObj(value: unknown): value is Record<string, unknown> {
@@ -182,10 +207,7 @@ export async function getLaporanKeuangan(
   // touches the shared sheet, so this is not free (INTEGRASI-FE-BE.md §2.1).
   const res = await axios.get<unknown>(
     endpoints.report.share.laporanKeuangan,
-    withoutAuthRefresh({
-      baseURL: CONFIG.reportServerUrl,
-      params: { share_token: params.token, start_month: params.startMonth },
-    })
+    shareRequestConfig(params.token, { start_month: params.startMonth })
   );
   const root = unwrapRoot(res.data);
 
@@ -277,7 +299,7 @@ export async function getLaporanTunggakan(
 
   const res = await axios.get<unknown>(
     endpoints.report.share.laporanTunggakanIuran,
-    withoutAuthRefresh({ baseURL: CONFIG.reportServerUrl, params: { share_token: params.token } })
+    shareRequestConfig(params.token)
   );
   const root = unwrapRoot(res.data);
 
@@ -320,19 +342,28 @@ function mapPeraturan(raw: unknown): Peraturan | null {
   };
 }
 
-export async function getPeraturan(token: string | null): Promise<Peraturan[]> {
+export async function getPeraturan(
+  token: string | null,
+  slug: string | null
+): Promise<Peraturan[]> {
   // Tanpa BE laporan (build demo) daftarnya kosong, BUKAN contoh bawaan —
   // peraturan karangan yang tampil seolah milik RT ini lebih berbahaya
   // daripada daftar kosong.
   //
-  // `share_token` WAJIB ikut: tanpa itu BE jatuh ke RT utama (id=1), jadi RT
-  // mana pun yang dibuka warga akan menampilkan peraturan milik RT lain —
-  // kebocoran lintas-RT yang sama dengan yang dijaga endpoint share lainnya.
-  if (isLocalReport(token)) return [];
+  // Scope per-RT WAJIB ikut: tanpa itu BE jatuh ke RT utama (id=1), jadi RT
+  // mana pun yang dibuka warga akan menampilkan peraturan milik RT lain.
+  // Endpoint ini memang publik (peraturan dibaca warga & app mobile), jadi
+  // scope-nya `slug` — sheetId tidak lagi ada di tangan klien, dan `token`
+  // sesi di sini berupa JWT yang bukan pengenal RT bagi endpoint publik.
+  if (!CONFIG.reportServerUrl) return [];
+  if (!slug && isLocalReport(token)) return [];
 
   const res = await axios.get<unknown>(
     endpoints.report.peraturan,
-    withoutAuthRefresh({ baseURL: CONFIG.reportServerUrl, params: { share_token: token } })
+    withoutAuthRefresh({
+      baseURL: CONFIG.reportServerUrl,
+      params: slug ? { slug } : { share_token: token },
+    })
   );
   const root = isObj(res.data) ? res.data.data : res.data;
   return toArray(root).map(mapPeraturan).filter(isPresent);
@@ -457,7 +488,7 @@ function mapRtProfile(raw: unknown, slug: string): RtProfile | null {
     waAdmin: toStr(raw.waAdmin),
     noHubung: toStr(raw.noHubung),
     slug: toStr(raw.slug) ?? slug,
-    sheetId: toStr(raw.sheetId),
+    hasSheet: raw.hasSheet === true,
   };
 }
 
@@ -472,7 +503,7 @@ export async function getRtProfileBySlug(slug: string): Promise<RtProfile | null
       waAdmin: berandaSummary.waPakRt,
       noHubung: null,
       slug,
-      sheetId: CONFIG.reportToken || 'local',
+      hasSheet: true,
     };
   }
 
@@ -487,20 +518,29 @@ export async function getRtProfileBySlug(slug: string): Promise<RtProfile | null
 // RT Profile by password — the share-gate login (POST /api/rt-profile/login).
 // Rejects (throws) on wrong password / not found so the gate can show an
 // inline error instead of silently letting anything through.
+//
+// The JWT that comes back is the session credential for every gated report
+// call (see shareRequestConfig) — dropping it, as this used to, is what left
+// the gate purely decorative while the BE handed the data to anyone.
 
-export async function loginRtProfile(password: string): Promise<RtProfile> {
+export async function loginRtProfile(
+  password: string
+): Promise<{ profile: RtProfile; token: string }> {
   if (!CONFIG.reportServerUrl) {
     // Demo mode: any password resolves to the bundled fallback RT, same
     // "keeps working on demo data" contract as the reports above.
     return {
-      id: 1,
-      nama: shareRtFallback.name,
-      alamat: shareRtFallback.address ?? null,
-      bannerUrl: null,
-      waAdmin: berandaSummary.waPakRt,
-      noHubung: null,
-      slug: null,
-      sheetId: CONFIG.reportToken || 'local',
+      profile: {
+        id: 1,
+        nama: shareRtFallback.name,
+        alamat: shareRtFallback.address ?? null,
+        bannerUrl: null,
+        waAdmin: berandaSummary.waPakRt,
+        noHubung: null,
+        slug: null,
+        hasSheet: true,
+      },
+      token: 'local',
     };
   }
 
@@ -512,18 +552,27 @@ export async function loginRtProfile(password: string): Promise<RtProfile> {
   const root = unwrapRoot(res.data);
   const id = typeof root.id === 'number' ? root.id : null;
   const nama = toStr(root.nama);
+  // `token` duduk di luar `data`, jadi dibaca dari envelope mentahnya.
+  const token = isObj(res.data) ? toStr(res.data.token) : null;
   // Non-user-facing diagnostic message for error logs; share-gate.tsx presents
   // the localized t('gate.invalidPassword') to visitors on login failure.
   if (id === null) throw new Error('rt-profile login: invalid response payload');
+  // Tanpa token, tiap halaman ber-gate akan dijawab 401 oleh BE — lebih baik
+  // gagal di sini (warga lihat error login) daripada gate terbuka ke halaman
+  // yang isinya pasti error.
+  if (!token) throw new Error('rt-profile login: response tanpa token');
 
   return {
-    id,
-    nama: nama ?? EMPTY_RT_PROFILE_NAME,
-    alamat: toStr(root.alamat),
-    bannerUrl: toStr(root.bannerUrl),
-    waAdmin: toStr(root.waAdmin),
-    noHubung: toStr(root.noHubung),
-    slug: toStr(root.slug),
-    sheetId: toStr(root.sheetId),
+    profile: {
+      id,
+      nama: nama ?? EMPTY_RT_PROFILE_NAME,
+      alamat: toStr(root.alamat),
+      bannerUrl: toStr(root.bannerUrl),
+      waAdmin: toStr(root.waAdmin),
+      noHubung: toStr(root.noHubung),
+      slug: toStr(root.slug),
+      hasSheet: root.hasSheet === true,
+    },
+    token,
   };
 }

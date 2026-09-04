@@ -259,7 +259,7 @@ export function UserFormDialog({ open, mode, seed, onClose, onSaved }: Props) {
                   ))}
                 </Field.Select>
                 {!isEditing && (
-                  <Field.Text name="password" label={t('form.password')} type="password" />
+                  <Field.Text name="password" label={t('form.passwordLabel')} type="password" />
                 )}
               </Box>
 
