@@ -92,7 +92,7 @@ export function JwtSignInView() {
 
       <Field.Text
         name="password"
-        label={t('signIn.fields.password')}
+        label={t('signIn.fields.passwordLabel')}
         placeholder={t('signIn.fields.passwordPlaceholder')}
         type={showPassword.value ? 'text' : 'password'}
         slotProps={{

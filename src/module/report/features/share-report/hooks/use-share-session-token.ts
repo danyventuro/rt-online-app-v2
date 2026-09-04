@@ -7,28 +7,33 @@ import { useShareToken } from './use-share-token';
 import { useShareRtProfile } from './use-share-rt-profile';
 
 // ----------------------------------------------------------------------
-// Resolusi token untuk SEMUA halaman share, slug-aware:
-// - URL membawa :slug → profil di-resolve fresh dari slug itu (bukan percaya
-//   activeRt basi dari sesi lama), token = sheetId RT tersebut, dan sesi
-//   disinkronkan ke RT itu. Ini yang membuat URL seperti
-//   /perum-bumi-palapa/laporan-keuangan selalu menampilkan RT yang benar dan
-//   header ikut berubah saat login RT lain.
-// - Tanpa :slug → jalur lama (useShareToken: ?token= eksplisit → sesi).
+// Kredensial + identitas RT untuk SEMUA halaman share.
 //
-// `resolving` true berarti slug sedang di-fetch; halaman boleh menampilkan
-// skeleton alih-alih pesan "link tidak valid" yang menyesatkan.
-export function useShareSessionToken(): { token: string | null; resolving: boolean } {
+// `token` selalu kredensial sesi (JWT hasil gate password, atau `?token=`
+// legacy) — TIDAK lagi sheetId hasil resolve slug. Dulu begitu: slug ditukar
+// jadi sheetId lewat endpoint publik by-slug, jadi mengganti slug di URL
+// cukup untuk membaca laporan RT lain. Sekarang RT-nya diturunkan BE dari
+// JWT, dan gate (routes/sections/share.tsx) sudah memastikan slug di URL =
+// RT yang login, jadi keduanya tidak bisa lagi menunjuk RT berbeda.
+//
+// Profil slug tetap di-fetch: itu yang mengisi identitas RT di header dan
+// menyinkronkan activeRt untuk bottom nav. `resolving` true berarti profil itu
+// masih jalan; halaman menampilkan skeleton, bukan "link tidak valid".
+export function useShareSessionToken(): {
+  token: string | null;
+  slug: string | null;
+  resolving: boolean;
+} {
   const { slug } = useParams();
   const { data, loading } = useShareRtProfile(slug ?? null);
   const sessionToken = useShareToken();
 
   // Landing langsung ke halaman slug (bookmark/link WA): catat RT-nya sebagai
-  // RT aktif sesi — sama seperti yang beranda lakukan — supaya identitas,
-  // unlock gate, dan link nav konsisten.
+  // RT aktif sesi — sama seperti yang beranda lakukan — supaya identitas dan
+  // link nav konsisten.
   useEffect(() => {
     if (data) setActiveRt(data);
   }, [data]);
 
-  if (!slug) return { token: sessionToken, resolving: false };
-  return { token: data?.sheetId ?? null, resolving: loading };
+  return { token: sessionToken, slug: slug ?? null, resolving: !!slug && loading };
 }

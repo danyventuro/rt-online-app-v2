@@ -24,7 +24,7 @@
     "fullName": "Full Name",
     "email": "Email",
     "username": "Username",
-    "password": "Password",
+    "passwordLabel": "Password",
     "passwordHint": "Minimum 8 characters.",
     "phone": "Phone",
     "role": "Role",

@@ -37,11 +37,11 @@ export function ShareBottomNav() {
   const withQuery = (path: string) => (query ? `${path}?${query}` : path);
 
   // RT yang belum disambungin sheet Google (profil-only, dibuat lewat app
-  // admin mobile tapi belum dikasih sheetId) beneran tidak punya laporan
+  // admin mobile tapi belum dikasih sheet) beneran tidak punya laporan
   // keuangan/tunggakan/warga — bukan lagi "semua RT selain id=1" seperti
   // sebelum data displit per RT (lihat RTOnline-Express/db/schema.sql).
   // Disembunyikan sekalian daripada dipajang tapi mati.
-  const hasOwnData = !activeRt || !!activeRt.sheetId;
+  const hasOwnData = !activeRt || activeRt.hasSheet;
 
   // Semua link dinamis membawa slug RT aktif (:slug/...) — ganti RT (login
   // password lain / buka slug lain) otomatis memindahkan seluruh navigasi.

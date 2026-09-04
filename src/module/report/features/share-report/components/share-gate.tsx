@@ -46,8 +46,8 @@ export function ShareAuthGate({ onEnter }: { onEnter: (profile: RtProfile) => vo
     setSubmitting(true);
     setError(null);
     try {
-      const profile = await loginRtProfile(password.trim());
-      markShareUnlocked(profile);
+      const { profile, token } = await loginRtProfile(password.trim());
+      markShareUnlocked(profile, token);
       setActiveRt(profile);
       onEnter(profile);
     } catch {
