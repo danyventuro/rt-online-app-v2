@@ -7,18 +7,13 @@ import { useRef, useMemo, useState, useEffect } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
-import Menu from '@mui/material/Menu';
 import Stack from '@mui/material/Stack';
 import Divider from '@mui/material/Divider';
-import MenuItem from '@mui/material/MenuItem';
 import { useTheme } from '@mui/material/styles';
 import ButtonBase from '@mui/material/ButtonBase';
-import IconButton from '@mui/material/IconButton';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
 import { LineChart } from '@mui/x-charts/LineChart';
-import ListItemIcon from '@mui/material/ListItemIcon';
-import ListItemText from '@mui/material/ListItemText';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
@@ -27,7 +22,6 @@ import { RouterLink } from 'src/routes/components';
 import { useParams, useSearchParams } from 'src/routes/hooks';
 
 import { useTranslate } from 'src/locales';
-import { toast } from 'src/shared/ui/snackbar';
 import { fRupiah, fNumberID, fRupiahCompact } from 'src/shared/utils/format-number';
 
 import { parseMonth } from '../api';
@@ -42,8 +36,12 @@ import { useShareRtIdentity } from '../hooks/use-share-rt-identity';
 import { setActiveRt, useActiveShareSlug } from '../hooks/use-active-rt';
 import { useShareLaporanKeuangan } from '../hooks/use-share-laporan-keuangan';
 import { shareReportMotionItemVariants } from '../components/share-report-motion';
-import { shareRtHeading, SharePhotoHeader } from '../components/share-photo-header';
 import { ShareReportSkeleton as Skeleton } from '../components/share-report-skeleton';
+import {
+  shareRtHeading,
+  SharePhotoHeader,
+  SharePhotoShareAction,
+} from '../components/share-photo-header';
 import {
   StatTile,
   STAT_AMOUNT_SX,
@@ -260,41 +258,6 @@ export function ShareHomeView() {
   // di atas data laporan). Fallback demo paling belakang, khusus mode lokal.
   const rtName = heroRt?.name ?? berandaSummary.rtName;
 
-  // Menu share eksplisit: navigator.share bawaan browser sering tidak
-  // menampilkan opsi Copy Link / WhatsApp (desktop, sebagian skin Android),
-  // dan warga cuma lihat teks biasa tanpa link. Dua aksi utama dijamin
-  // selalu ada; "Lainnya…" cuma muncul kalau Web Share API tersedia.
-  const [shareAnchor, setShareAnchor] = useState<HTMLElement | null>(null);
-
-  // URL ditaruh di akhir pesan: WhatsApp cuma merender preview untuk tautan
-  // terakhir, dan preview itu yang membawa banner RT (lihat /api/og/:slug di BE).
-  const buildShareBody = () =>
-    t('shell.shareMessage', { rt: rtName, url: window.location.href });
-
-  const handleCopyLink = () => {
-    setShareAnchor(null);
-    navigator.clipboard
-      ?.writeText(buildShareBody())
-      .then(() => toast.success(t('shell.linkCopied')))
-      .catch(() => toast.error(t('shell.linkCopyFailed')));
-  };
-
-  const handleShareWhatsApp = () => {
-    setShareAnchor(null);
-    // Caption + URL digabung: WhatsApp otomatis meng-link URL di dalam text.
-    window.open(
-      `https://wa.me/?text=${encodeURIComponent(buildShareBody())}`,
-      '_blank',
-      'noopener,noreferrer'
-    );
-  };
-
-  const handleShareMore = () => {
-    setShareAnchor(null);
-    const shareTitle = heroRt?.housingName ?? berandaSummary.perumahan;
-    navigator.share?.({ title: shareTitle, text: buildShareBody() }).catch(() => {});
-  };
-
   // Full-bleed photo banner (perumahan) + info top-left, replacing the shell's
   // default blue header. Saldo card below overlaps its lower edge.
   const hero = (
@@ -303,64 +266,13 @@ export function ShareHomeView() {
       image={heroRt?.bannerUrl}
       loading={heroLoading}
       action={
-        <IconButton
-          onClick={(event) => setShareAnchor(event.currentTarget)}
-          aria-label={t('shell.share')}
-          aria-haspopup="menu"
-          sx={{
-            color: 'common.white',
-            bgcolor: 'rgba(255,255,255,0.16)',
-            boxShadow: '0 8px 20px rgba(0,0,0,0.5)',
-            '&:hover': { bgcolor: 'rgba(255,255,255,0.28)' },
-          }}
-        >
-          <ShareReportIcon name="share" />
-        </IconButton>
+        <SharePhotoShareAction
+          rtName={rtName}
+          shareTitle={heroRt?.housingName ?? berandaSummary.perumahan}
+          filename={`${t('beranda.title')} - ${rtName}`}
+        />
       }
     />
-  );
-
-  const shareMenu = (
-    <Menu
-      anchorEl={shareAnchor}
-      open={!!shareAnchor}
-      onClose={() => setShareAnchor(null)}
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-    >
-      <MenuItem onClick={handleCopyLink}>
-        <ListItemIcon>
-          <ShareReportIcon name="link" />
-        </ListItemIcon>
-        <ListItemText>{t('shell.copyLink')}</ListItemText>
-      </MenuItem>
-      <MenuItem onClick={handleShareWhatsApp}>
-        <ListItemIcon>
-          <ShareReportIcon name="whatsapp" />
-        </ListItemIcon>
-        <ListItemText>{t('shell.shareWhatsApp')}</ListItemText>
-      </MenuItem>
-      {'share' in navigator ? (
-        <MenuItem onClick={handleShareMore}>
-          <ListItemIcon>
-            <ShareReportIcon name="share" />
-          </ListItemIcon>
-          <ListItemText>{t('shell.shareMore')}</ListItemText>
-        </MenuItem>
-      ) : null}
-      <Divider sx={{ my: 0.5, borderStyle: 'dashed' }} />
-      <MenuItem
-        onClick={() => {
-          setShareAnchor(null);
-          window.print();
-        }}
-      >
-        <ListItemIcon>
-          <ShareReportIcon name="download" />
-        </ListItemIcon>
-        <ListItemText>{t('shell.download')}</ListItemText>
-      </MenuItem>
-    </Menu>
   );
 
   // Slug tidak resolve ke RT manapun (link salah/dihapus) — beda dari
@@ -370,7 +282,6 @@ export function ShareHomeView() {
 
   return (
     <ShareReportShell title={t('beranda.title')} rtName={rtName} hero={hero}>
-      {shareMenu}
       {slugNotFound ? (
         <ShareReportMessage
           title={t('shell.invalidLink')}

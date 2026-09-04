@@ -510,9 +510,9 @@ export function TunggakanInvoiceDialog({ warga, rt, period, onClose }: Props) {
           >
             <ReceiptWatermark />
 
-            {/* CTA bayar — RO-1957: tombol ke WhatsApp RT dengan pesan "berapa tagihan saya?" */}
+            {/* CTA bayar — tombol WhatsApp ke nomor admin RT (dinamis dari data sesi) */}
             <Link
-              href={waUrl ? `${waUrl}?text=${encodeURIComponent('berapa tagihan saya?')}` : '#'}
+              href={waUrl || '#'}
               target="_blank"
               rel="noopener"
               sx={{

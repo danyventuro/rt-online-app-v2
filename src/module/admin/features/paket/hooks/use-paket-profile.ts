@@ -66,6 +66,12 @@ export function usePaketProfile(slugOverride?: string) {
       const res = await getAccountProfile();
       setData(res);
       setCachedProfile(res, slugOverride);
+      // Safety: if API says 'aktif' but old cache had 'free', purge all
+      // stale profile caches to prevent cross-tenant data leaks.
+      if (res.paket && res.paket !== 'free') {
+        clearAllProfileCaches();
+        setCachedProfile(res, slugOverride);
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {

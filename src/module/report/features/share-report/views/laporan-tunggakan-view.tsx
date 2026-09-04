@@ -25,7 +25,6 @@ import InputAdornment from '@mui/material/InputAdornment';
 
 import { useTranslate } from 'src/locales';
 import { Label } from 'src/shared/ui/label';
-import { TableHeadCustom } from 'src/shared/ui/table';
 import { fRupiah, fNumberID } from 'src/shared/utils/format-number';
 
 import { FitAmount } from '../components/fit-amount';
@@ -36,16 +35,16 @@ import { useShareRtIdentity } from '../hooks/use-share-rt-identity';
 import { TunggakanInvoiceDialog } from '../components/tunggakan-invoice-dialog';
 import { ShareReportSkeleton as Skeleton } from '../components/share-report-skeleton';
 import {
+  shareRtHeading,
+  SharePhotoHeader,
+  SharePhotoShareAction,
+} from '../components/share-photo-header';
+import {
   StatTile,
   STAT_TILE_SX,
   STAT_AMOUNT_LG_SX,
   STAT_TILE_ORNAMENT_SX,
 } from '../components/stat-tile';
-import {
-  shareRtHeading,
-  SharePhotoHeader,
-  SharePhotoDownloadAction,
-} from '../components/share-photo-header';
 import {
   ShareReportSwap,
   ShareReportMotionItem,
@@ -62,8 +61,8 @@ import {
 // ----------------------------------------------------------------------
 // Public dues-arrears report ("laporan tunggakan iuran"). Tab = blok rumah (selalu ada
 // satu blok aktif, tidak ada "Semua" — satu RT bisa ratusan warga), status Belum
-// Lunas / Lunas jadi Select di sebelah search. The table (Warga / Total) collapses to
-// stacked cards on phones, where most warga open the WhatsApp link.
+// Lunas / Lunas / Semua jadi Select di sebelah search. The table (Warga / Total)
+// collapses to stacked cards on phones, where most warga open the WhatsApp link.
 
 const AMOUNT_SX = {
   flexShrink: 0,
@@ -71,10 +70,29 @@ const AMOUNT_SX = {
   fontVariantNumeric: 'tabular-nums',
 } as const;
 
-type StatusFilter = 'unpaid' | 'paid';
+type StatusFilter = 'unpaid' | 'paid' | 'all';
 
 // Kode blok berbentuk "Blok-A" — yang urut abjad itu segmen terakhir, bukan prefix.
 const blokSortKey = (code: string) => code.split('-').pop() ?? code;
+
+// Normalisasi label blok dari keuangan view ("Blok B", "BLOK-B1") agar bisa
+// match dengan kode blok tunggakan ("BER-B", "BER-B1"). Case-insensitive,
+// strip prefix "Blok"/"BLOK" + spasi/dash, trim spasi.
+function normalizeBlockLabel(label: string): string {
+  return label.replace(/^blok[\s-]*/i, '').trim().toLowerCase();
+}
+
+// Cari kode blok yang cocok dengan label dari URL. Matching dilakukan dengan
+// membandingkan segmen terakhir (setelah dash) secara case-insensitive,
+// sehingga "Blok-B" (label) match "BER-B" (code).
+function matchBlockCode(labelFromUrl: string, blokCodes: string[]): string | undefined {
+  const needle = normalizeBlockLabel(labelFromUrl);
+  if (!needle) return undefined;
+  return blokCodes.find((code) => {
+    const suffix = normalizeBlockLabel(blokSortKey(code));
+    return suffix === needle || code.toLowerCase() === labelFromUrl.toLowerCase();
+  });
+}
 
 type Props = {
   token: string | null;
@@ -93,14 +111,14 @@ export function LaporanTunggakanView({ token }: Props) {
   const [query, setQuery] = useState('');
   const [pickedBlock, setPickedBlock] = useState<string | null>(null);
 
-  // Blok aktif diturunkan, bukan disimpan: pilihan tab menang atas ?block= di URL
-  // (normalisasi spasi->dash). Sinkronisasi lewat useEffect bikin klik tab "blink"
-  // lalu balik ke nilai URL — dan kalau nilai URL bukan kode blok yang ada,
-  // daftarnya kosong terus. Fallback ke blok pertama; tidak ada tab "Semua".
+  // Blok aktif diturunkan, bukan disimpan: pilihan tab menang atas ?block= di URL.
+  // Sinkronisasi lewat useEffect bikin klik tab "blink" lalu balik ke nilai URL —
+  // dan kalau nilai URL bukan kode blok yang ada, daftarnya kosong terus. Fallback
+  // ke blok pertama; tidak ada tab "Semua".
   const blokCodes = useMemo(() => (data?.bloks ?? []).map((blok) => blok.code), [data]);
   const blockFromUrl = searchParams.get('block')?.trim().replace(/\s+/g, '-') ?? null;
   const selectedBlock =
-    [pickedBlock, blockFromUrl].find((code) => code && blokCodes.includes(code)) ??
+    [pickedBlock, blockFromUrl && matchBlockCode(blockFromUrl, blokCodes)].find(Boolean) ??
     blokCodes[0] ??
     '';
 
@@ -118,7 +136,7 @@ export function LaporanTunggakanView({ token }: Props) {
         items: blok.items
           .filter((warga) => {
             const paid = warga.totalAmount === 0;
-            if (status === 'unpaid' ? paid : !paid) return false;
+            if (status !== 'all' && (status === 'unpaid' ? paid : !paid)) return false;
             if (!q) return true;
             return (
               warga.name.toLowerCase().includes(q) ||
@@ -161,7 +179,9 @@ export function LaporanTunggakanView({ token }: Props) {
   // Kolom filter & tab disembunyikan saat cetak, jadi lembar hasil print terlihat
   // seperti laporan RT utuh padahal isinya sudah tersaring. Baris ini yang bilang.
   const printScope = [
-    t(status === 'paid' ? 'tunggakan.filters.statusPaid' : 'tunggakan.filters.statusUnpaid'),
+    t(
+      `tunggakan.filters.status${status === 'paid' ? 'Paid' : status === 'all' ? 'All' : 'Unpaid'}`
+    ),
     selectedBlock || null,
     query.trim() ? t('tunggakan.print.search', { query: query.trim() }) : null,
   ]
@@ -265,6 +285,7 @@ export function LaporanTunggakanView({ token }: Props) {
               >
                 <MenuItem value="unpaid">{t('tunggakan.filters.statusUnpaid')}</MenuItem>
                 <MenuItem value="paid">{t('tunggakan.filters.statusPaid')}</MenuItem>
+                <MenuItem value="all">{t('tunggakan.filters.statusAll')}</MenuItem>
               </Select>
             </Box>
           </Stack>
@@ -325,15 +346,10 @@ export function LaporanTunggakanView({ token }: Props) {
                   Box, bukan TableContainer: overflow-x-nya bikin scroll container sendiri
                   yang mematikan sticky header blok. Dua kolom + chevron tidak butuh scroll. */}
               <Box sx={{ display: { xs: 'none', md: 'block' } }}>
+                {/* Tanpa <TableHeadCustom>: label kolom harus duduk DI BAWAH baris total,
+                    dan <thead> selalu dirender sebelum <tbody>. Jadi label kolom ikut
+                    jadi baris biasa di dalam body, tepat setelah baris total. */}
                 <Table>
-                  <TableHeadCustom
-                    sx={{ '& .MuiTableCell-root': { bgcolor: 'background.neutral' } }}
-                    headCells={[
-                      { id: 'nama', label: t('tunggakan.cols.warga') },
-                      { id: 'total', label: t('tunggakan.cols.total') },
-                      { id: 'chevron', label: '', width: 48 },
-                    ]}
-                  />
                   <TableBody>
                     {groups.flatMap((group) => [
                       // Nominal duduk di kolom Total, sejajar angka tiap warga di bawahnya.
@@ -362,6 +378,21 @@ export function LaporanTunggakanView({ token }: Props) {
                             </ShareReportSwap>
                           </Typography>
                         </TableCell>
+                        <TableCell sx={{ width: 48 }} />
+                      </TableRow>,
+                      <TableRow
+                        key={`${group.code}-cols`}
+                        sx={{
+                          '& .MuiTableCell-root': {
+                            py: 1,
+                            typography: 'subtitle2',
+                            color: 'text.secondary',
+                            bgcolor: 'background.neutral',
+                          },
+                        }}
+                      >
+                        <TableCell>{t('tunggakan.cols.warga')}</TableCell>
+                        <TableCell>{t('tunggakan.cols.total')}</TableCell>
                         <TableCell sx={{ width: 48 }} />
                       </TableRow>,
                       ...group.items.map((warga) => (
@@ -534,8 +565,9 @@ export function LaporanTunggakanView({ token }: Props) {
       image={rtIdentity?.bannerUrl}
       loading={identityLoading}
       action={
-        <SharePhotoDownloadAction
-          label={t('shell.download')}
+        <SharePhotoShareAction
+          rtName={rtIdentity?.name ?? heading.title}
+          shareTitle={rtIdentity?.housingName ?? undefined}
           filename={`${t('tunggakan.title')} - ${heading.title}`}
         />
       }

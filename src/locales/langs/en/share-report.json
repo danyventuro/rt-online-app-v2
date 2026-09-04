@@ -120,7 +120,8 @@
       "blockLabel": "House block filter",
       "statusLabel": "Payment status filter",
       "statusUnpaid": "Unpaid",
-      "statusPaid": "Paid"
+      "statusPaid": "Paid",
+      "statusAll": "All"
     },
     "print": {
       "scope": "Scope: {{scope}}",
@@ -138,8 +139,8 @@
       "docTitle": "Dues Invoice",
       "monthlyItem": "{{month}} Dues",
       "total": "Total",
-      "generated": "Generated {{datetime}}",
-      "payCta": "To pay, chat the RT directly",
+      "generated": "As of {{datetime}}",
+      "payCta": "Pay bill now",
       "paidNote": "All dues for this resident are paid.",
       "close": "Close"
     },

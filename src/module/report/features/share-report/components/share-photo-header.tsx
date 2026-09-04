@@ -1,15 +1,24 @@
 import type { ReactNode } from 'react';
 import type { ShareRt } from '../types';
 
+import { useState } from 'react';
+
 import Box from '@mui/material/Box';
+import Menu from '@mui/material/Menu';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
+import Divider from '@mui/material/Divider';
+import MenuItem from '@mui/material/MenuItem';
 import Skeleton from '@mui/material/Skeleton';
 import Container from '@mui/material/Container';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
 
+import { useTranslate } from 'src/locales';
 import { CONFIG } from 'src/shared/config';
+import { toast } from 'src/shared/ui/snackbar';
 
 import { downloadAsPdf } from '../utils';
 import { ShareReportIcon } from './share-report-icon';
@@ -174,6 +183,112 @@ export function shareRtHeading(rt?: ShareRt | null) {
       </Stack>
     ) : undefined,
   };
+}
+
+// Aksi banner untuk halaman share yang bisa dibagikan (Beranda, Iuran, Keuangan).
+// Menu share eksplisit, bukan navigator.share saja: Web Share API sering tidak
+// menampilkan opsi Copy Link / WhatsApp (desktop, sebagian skin Android) dan warga
+// cuma dapat teks tanpa link. Dua aksi utama dijamin selalu ada; "Lainnya…" cuma
+// muncul kalau Web Share API tersedia. Unduh PDF ikut di menu yang sama supaya
+// bannernya tidak punya dua tombol.
+export function SharePhotoShareAction({
+  rtName,
+  shareTitle,
+  filename,
+}: {
+  rtName: string;
+  shareTitle?: string;
+  filename: string;
+}) {
+  const { t } = useTranslate('share-report');
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+
+  // URL ditaruh di akhir pesan: WhatsApp cuma merender preview untuk tautan
+  // terakhir, dan preview itu yang membawa banner RT (lihat /api/og/:slug di BE).
+  const buildBody = () => t('shell.shareMessage', { rt: rtName, url: window.location.href });
+
+  const handleCopyLink = () => {
+    setAnchor(null);
+    navigator.clipboard
+      ?.writeText(buildBody())
+      .then(() => toast.success(t('shell.linkCopied')))
+      .catch(() => toast.error(t('shell.linkCopyFailed')));
+  };
+
+  const handleWhatsApp = () => {
+    setAnchor(null);
+    // Caption + URL digabung: WhatsApp otomatis meng-link URL di dalam text.
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(buildBody())}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+  };
+
+  const handleMore = () => {
+    setAnchor(null);
+    navigator.share?.({ title: shareTitle ?? rtName, text: buildBody() }).catch(() => {});
+  };
+
+  return (
+    <>
+      <IconButton
+        onClick={(event) => setAnchor(event.currentTarget)}
+        aria-label={t('shell.share')}
+        aria-haspopup="menu"
+        sx={{
+          color: 'common.white',
+          bgcolor: 'rgba(255,255,255,0.16)',
+          boxShadow: '0 8px 20px rgba(0,0,0,0.5)',
+          '&:hover': { bgcolor: 'rgba(255,255,255,0.28)' },
+          '@media print': { display: 'none' },
+        }}
+      >
+        <ShareReportIcon name="share" />
+      </IconButton>
+
+      <Menu
+        anchorEl={anchor}
+        open={!!anchor}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <MenuItem onClick={handleCopyLink}>
+          <ListItemIcon>
+            <ShareReportIcon name="link" />
+          </ListItemIcon>
+          <ListItemText>{t('shell.copyLink')}</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={handleWhatsApp}>
+          <ListItemIcon>
+            <ShareReportIcon name="whatsapp" />
+          </ListItemIcon>
+          <ListItemText>{t('shell.shareWhatsApp')}</ListItemText>
+        </MenuItem>
+        {'share' in navigator ? (
+          <MenuItem onClick={handleMore}>
+            <ListItemIcon>
+              <ShareReportIcon name="share" />
+            </ListItemIcon>
+            <ListItemText>{t('shell.shareMore')}</ListItemText>
+          </MenuItem>
+        ) : null}
+        <Divider sx={{ my: 0.5, borderStyle: 'dashed' }} />
+        <MenuItem
+          onClick={() => {
+            setAnchor(null);
+            downloadAsPdf(filename);
+          }}
+        >
+          <ListItemIcon>
+            <ShareReportIcon name="download" />
+          </ListItemIcon>
+          <ListItemText>{t('shell.download')}</ListItemText>
+        </MenuItem>
+      </Menu>
+    </>
+  );
 }
 
 export function SharePhotoDownloadAction({ label, filename }: { label: string; filename: string }) {
