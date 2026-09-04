@@ -120,7 +120,8 @@
       "blockLabel": "Filter blok rumah",
       "statusLabel": "Filter status pembayaran",
       "statusUnpaid": "Belum Lunas",
-      "statusPaid": "Lunas"
+      "statusPaid": "Lunas",
+      "statusAll": "Semua"
     },
     "print": {
       "scope": "Cakupan: {{scope}}",

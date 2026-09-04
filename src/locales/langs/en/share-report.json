@@ -120,7 +120,8 @@
       "blockLabel": "House block filter",
       "statusLabel": "Payment status filter",
       "statusUnpaid": "Unpaid",
-      "statusPaid": "Paid"
+      "statusPaid": "Paid",
+      "statusAll": "All"
     },
     "print": {
       "scope": "Scope: {{scope}}",
