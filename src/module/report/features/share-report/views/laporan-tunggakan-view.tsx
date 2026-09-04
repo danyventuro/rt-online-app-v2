@@ -75,11 +75,11 @@ type StatusFilter = 'unpaid' | 'paid' | 'all';
 // Kode blok berbentuk "Blok-A" — yang urut abjad itu segmen terakhir, bukan prefix.
 const blokSortKey = (code: string) => code.split('-').pop() ?? code;
 
-// Normalisasi label blok dari keuangan view ("Blok B", "BLOK B1") agar bisa
+// Normalisasi label blok dari keuangan view ("Blok B", "BLOK-B1") agar bisa
 // match dengan kode blok tunggakan ("BER-B", "BER-B1"). Case-insensitive,
-// strip prefix "Blok"/"BLOK", trim spasi.
+// strip prefix "Blok"/"BLOK" + spasi/dash, trim spasi.
 function normalizeBlockLabel(label: string): string {
-  return label.replace(/^blok\s*/i, '').trim().toLowerCase();
+  return label.replace(/^blok[\s-]*/i, '').trim().toLowerCase();
 }
 
 // Cari kode blok yang cocok dengan label dari URL. Matching dilakukan dengan
