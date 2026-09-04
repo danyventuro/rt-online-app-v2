@@ -297,7 +297,7 @@ export function LaporanTunggakanView({ token }: Props) {
                 <Tab
                   key={blok.code}
                   value={blok.code}
-                  sx={{ textTransform: 'none', px: 2.5 }}
+                  sx={{ textTransform: 'none', minWidth: 'auto', px: 2 }}
                   label={
                     <Box sx={{ textAlign: 'center' }}>
                       <Typography variant="subtitle1">{blokSortKey(blok.code)}</Typography>
