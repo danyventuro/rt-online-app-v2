@@ -38,6 +38,9 @@ window.addEventListener('vite:preloadError', (event) => {
   window.location.reload();
 });
 
+// '/info/' -> '/info'; '/' -> '/' (react-router menolak basename kosong).
+const BASE_PATH = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
+
 const router = createBrowserRouter([
   {
     Component: () => (
@@ -48,7 +51,7 @@ const router = createBrowserRouter([
     errorElement: <ErrorBoundary />,
     children: routesSection,
   },
-]);
+], { basename: BASE_PATH });
 
 const root = createRoot(document.getElementById('root')!);
 

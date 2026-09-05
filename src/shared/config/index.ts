@@ -28,7 +28,10 @@ export const CONFIG: ConfigValue = {
   appName: 'RT Online',
   appVersion: packageJson.version,
   serverUrl: import.meta.env.VITE_SERVER_URL ?? '',
-  assetsDir: import.meta.env.VITE_ASSETS_DIR ?? '',
+  // Aset di public/ dilayani di bawah `base` (vite.config.ts). `||` bukan `??`:
+  // .env.* mengisi VITE_ASSETS_DIR sebagai string kosong, dan itu harus tetap
+  // jatuh ke BASE_URL. Base '/' -> '' persis seperti perilaku sebelumnya.
+  assetsDir: import.meta.env.VITE_ASSETS_DIR || import.meta.env.BASE_URL.replace(/\/$/, ''),
   useLocalData: import.meta.env.VITE_USE_LOCAL_DATA !== 'false',
   reportServerUrl: import.meta.env.VITE_REPORT_SERVER_URL ?? '',
   reportToken: import.meta.env.VITE_REPORT_TOKEN ?? '',
