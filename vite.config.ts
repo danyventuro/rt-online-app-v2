@@ -8,10 +8,17 @@ import react from '@vitejs/plugin-react-swc';
 const PORT = 8081;
 
 export default defineConfig({
-  // App duduk di rtonline.id/info/* (root dipakai landing page). Ini SATU-SATUNYA
-  // tempat prefiksnya ditulis — router basename dan CONFIG.assetsDir menurunkannya
-  // dari import.meta.env.BASE_URL, jadi ketiganya tidak bisa saling melenceng.
-  base: '/info/',
+  // Produksi melayani app di rtonline.id/info/* (root dipakai landing page),
+  // staging masih di root — jadi prefiksnya per-environment, di-set lewat ENV di
+  // Dockerfile masing-masing. Router basename dan CONFIG.assetsDir menurunkan
+  // nilainya dari import.meta.env.BASE_URL, jadi ketiganya tidak bisa melenceng.
+  //
+  // Sengaja process.env (ENV shell saat build), BUKAN VITE_* dari file .env:
+  // image staging ikut membawa .env.production (tidak di-.dockerignore) dan
+  // `yarn build` jalan di mode production, sehingga .env.production MENGALAHKAN
+  // .env hasil `COPY .env.staging .env`. Prefiks yang ditaruh di file .env akan
+  // bocor ke staging dan memutihkan halamannya.
+  base: process.env.VITE_BASE_PATH || '/',
   plugins: [
     react(),
     checker({

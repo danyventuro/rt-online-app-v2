@@ -17,6 +17,11 @@ COPY . .
 # image build failed here — `.env.staging` is the file that is actually kept.
 COPY .env.production .env
 
+# Prefiks subpath produksi (rtonline.id/info/*). Dibaca vite.config.ts sebagai
+# `base` lewat process.env — lihat komentar di sana soal kenapa bukan file .env.
+# Dockerfile.staging sengaja tidak men-set ini: staging tetap dilayani di root.
+ENV VITE_BASE_PATH=/info/
+
 RUN yarn build
 
 # ───── Stage 2: Serve ─────
