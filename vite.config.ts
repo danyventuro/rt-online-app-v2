@@ -8,6 +8,10 @@ import react from '@vitejs/plugin-react-swc';
 const PORT = 8081;
 
 export default defineConfig({
+  // App duduk di rtonline.id/info/* (root dipakai landing page). Ini SATU-SATUNYA
+  // tempat prefiksnya ditulis — router basename dan CONFIG.assetsDir menurunkannya
+  // dari import.meta.env.BASE_URL, jadi ketiganya tidak bisa saling melenceng.
+  base: '/info/',
   plugins: [
     react(),
     checker({
