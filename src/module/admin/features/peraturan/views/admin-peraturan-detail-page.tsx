@@ -17,6 +17,20 @@ import { Iconify } from 'src/shared/ui/iconify';
 import * as api from '../api';
 import { useAdminAuth } from '../../auth/hooks/use-admin-auth';
 
+// Normalisasi http→https untuk data lama, lalu URL file milik API ini
+// (/api/files/<id>) dipulangkan ke host API saat ini. DB menyimpan URL absolut
+// dengan host saat upload — staging & production berbagi satu database, jadi
+// host lama (rtonline-api-v2.venturo.pro) harus disejajarkan ke reportServerUrl.
+// Hanya URL file milik API ini yang disentuh; URL eksternal lewat apa adanya.
+function normalizeApiFileUrl(rawUrl: string, base?: string): string {
+  const url = rawUrl.startsWith('http://') ? `https://${rawUrl.slice(7)}` : rawUrl;
+  if (!base) return url;
+  const own = /^https?:\/\/[^/]+(\/api\/files\/\d+)$/i.exec(url.trim());
+  if (!own) return url;
+  const baseUrl = new URL(base);
+  return `${baseUrl.protocol}//${baseUrl.host}${own[1]}`;
+}
+
 export function AdminPeraturanDetailPage() {
   const { slug, id } = useParams() as { slug?: string; id?: string };
   const { entry } = useAdminAuth(slug);
@@ -25,6 +39,8 @@ export function AdminPeraturanDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const [blobError, setBlobError] = useState(false);
+  const [blobEpoch, setBlobEpoch] = useState(0);
 
   const fetchItem = useCallback(async () => {
     if (!id) return;
@@ -45,35 +61,47 @@ export function AdminPeraturanDetailPage() {
   useEffect(() => {
     if (!item?.file_url) {
       setBlobUrl(null);
+      setBlobError(false);
       return undefined;
     }
-    // Normalisasi http→https untuk data lama, dan fetch sebagai blob agar lolos X-Frame-Options SAMEORIGIN
-    const rawUrl = item.file_url.startsWith('http://') ? `https://${item.file_url.slice(7)}` : item.file_url;
+    // fetch sebagai blob agar render PDF sama-origin (lolos X-Frame-Options
+    // SAMEORIGIN dari proxy host lama).
     const base = CONFIG.reportServerUrl;
-    if (base && new URL(rawUrl, base).origin !== new URL(base).origin) {
+    const normalizedUrl = normalizeApiFileUrl(item.file_url, base);
+    if (base && new URL(normalizedUrl, base).origin !== new URL(base).origin) {
       setBlobUrl(null);
+      setBlobError(true);
       return undefined;
     }
     let cancelled = false;
     let objectUrl: string | null = null;
-    fetch(rawUrl, { credentials: 'omit' })
+    setBlobError(false);
+    fetch(normalizedUrl, { credentials: 'omit' })
       .then((res) => {
         if (!res.ok) throw new Error(String(res.status));
         return res.blob();
       })
       .then((blob) => {
         if (cancelled) return;
+        if (blob.type && blob.type !== 'application/pdf') {
+          // Blob bukan PDF (mis. mime salah) — render iframe tetap gagal;
+          // fallback "buka file" di bawah akan ditampilkan.
+          throw new Error(`Tipe tidak didukung: ${blob.type}`);
+        }
         objectUrl = URL.createObjectURL(blob);
         setBlobUrl(objectUrl);
       })
       .catch(() => {
-        if (!cancelled) setBlobUrl(null);
+        if (!cancelled) {
+          setBlobUrl(null);
+          setBlobError(true);
+        }
       });
     return () => {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [item?.file_url]);
+  }, [item?.file_url, blobEpoch]);
 
   useEffect(() => {
     void fetchItem();
@@ -99,6 +127,7 @@ export function AdminPeraturanDetailPage() {
 
   // file_url dari /api/files/:id tidak punya ekstensi .pdf — anggap PDF bila url ada
   const isPdf = !!item.file_url;
+  const normalizedFileUrl = normalizeApiFileUrl(item.file_url, CONFIG.reportServerUrl);
 
   return (
     <Stack spacing={2}>
@@ -133,7 +162,7 @@ export function AdminPeraturanDetailPage() {
             <Button
               size="small"
               startIcon={<Iconify icon="solar:export-bold" width={12} />}
-              onClick={() => window.open(item.file_url, '_blank')}
+              onClick={() => window.open(normalizedFileUrl, '_blank')}
               sx={{ textTransform: 'none', color: 'primary.main', fontSize: 11 }}
             >
               Buka di Tab Baru
@@ -147,6 +176,39 @@ export function AdminPeraturanDetailPage() {
                   title={item.judul}
                   style={{ width: '100%', height: '70vh', border: 'none' }}
                 />
+              </Box>
+            ) : blobError ? (
+              // Fallback saat blob gagal diunduh/dirender (CORS, mime tak
+              // didukung, host asing): jangan spinner selamanya — tampilkan
+              // pesan + tombol buka langsung + coba lagi.
+              <Box sx={{ p: 3, textAlign: 'center' }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  PDF gagal dimuat langsung. Gunakan tombol di bawah untuk membukanya.
+                </Typography>
+                <Stack direction="row" spacing={1} sx={{ justifyContent: 'center', mt: 2 }}>
+                  <Button
+                    variant="contained"
+                    size="small"
+                    startIcon={<Iconify icon="solar:export-bold" width={14} />}
+                    onClick={() => window.open(normalizedFileUrl, '_blank')}
+                    sx={{ textTransform: 'none', borderRadius: 1.5, bgcolor: 'primary.main', '&:hover': { bgcolor: 'primary.dark' } }}
+                  >
+                    Buka File
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<Iconify icon="solar:restart-bold" width={14} />}
+                    onClick={() => {
+                      setBlobUrl(null);
+                      setBlobError(false);
+                      setBlobEpoch((epoch) => epoch + 1);
+                    }}
+                    sx={{ textTransform: 'none', borderRadius: 1.5 }}
+                  >
+                    Coba Lagi
+                  </Button>
+                </Stack>
               </Box>
             ) : (
               <Box sx={{ p: 3, textAlign: 'center' }}>
@@ -165,7 +227,7 @@ export function AdminPeraturanDetailPage() {
                 variant="contained"
                 size="small"
                 startIcon={<Iconify icon="solar:export-bold" width={14} />}
-                onClick={() => window.open(item.file_url, '_blank')}
+                onClick={() => window.open(normalizedFileUrl, '_blank')}
                 sx={{ textTransform: 'none', borderRadius: 1.5, bgcolor: 'primary.main', '&:hover': { bgcolor: 'primary.dark' } }}
               >
                 Buka File
