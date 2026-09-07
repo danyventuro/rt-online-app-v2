@@ -27,7 +27,7 @@ import { fRupiah, fNumberID, fRupiahCompact } from 'src/shared/utils/format-numb
 
 import { berandaSummary } from '../data/beranda';
 import { FitAmount } from '../components/fit-amount';
-import { LOCAL_KEUANGAN_MONTHS } from '../data/local';
+import { shareQueryString } from '../utils/share-query';
 import { useShareToken } from '../hooks/use-share-token';
 import { isLocalReport, getLaporanKeuangan } from '../api';
 import { useShareTunggakan } from '../hooks/use-share-tunggakan';
@@ -134,7 +134,9 @@ export function ShareHomeView() {
   const shouldReduceMotion = useReducedMotion();
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  const query = searchParams.toString();
+  // Param yang cuma berlaku di halaman asal (`block`) dibuang agar tidak nyantol
+  // di link ke halaman lain (mis. peraturan tetap membawa ?block=Blok-E).
+  const query = shareQueryString(searchParams);
   // Link antar halaman dinamis membawa slug RT aktif (:slug/...) — konsisten
   // dengan bottom nav; tanpa slug (sesi token/slug belum ada) jatuh ke rute
   // polos yang tetap terdaftar.
