@@ -27,6 +27,7 @@ import { fRupiah, fNumberID, fRupiahCompact } from 'src/shared/utils/format-numb
 
 import { berandaSummary } from '../data/beranda';
 import { FitAmount } from '../components/fit-amount';
+import { LOCAL_KEUANGAN_MONTHS } from '../data/local';
 import { shareQueryString } from '../utils/share-query';
 import { useShareToken } from '../hooks/use-share-token';
 import { isLocalReport, getLaporanKeuangan } from '../api';
@@ -237,44 +238,81 @@ export function ShareHomeView() {
     () => buildKeuanganMonths(range, dayjs().format('YYYY-MM'), availableMonths ?? undefined),
     [range, availableMonths]
   );
-  const [trendPoints, setTrendPoints] = useState<KeuanganTrendPoint[]>([]);
-  const [trendLoading, setTrendLoading] = useState(false);
+  const [trendByRange, setTrendByRange] = useState<Record<string, KeuanganTrendPoint[]>>({});
+  const [trendLoading, setTrendLoading] = useState(true);
   const [trendError, setTrendError] = useState<string | null>(null);
   const [trendEpoch, setTrendEpoch] = useState(0);
-  const refreshTrend = useCallback(() => setTrendEpoch((epoch) => epoch + 1), []);
+  // Refresh = buang cache grafis lalu epoch naik supaya efek fetch jalan lagi
+  // (tanpa refresh, cache per rentang membuat toggle 3m <-> 12m tidak mem-flip
+  // sel periode sheet berulang kali — retensi antar toggle tetap kerja).
+  const refreshTrend = useCallback(() => {
+    setTrendByRange({});
+    setTrendLoading(true);
+    setTrendEpoch((epoch) => epoch + 1);
+  }, []);
 
   useEffect(() => {
     if (!financialsReady || !token || months.length === 0) {
-      setTrendPoints([]);
+      setTrendByRange({});
       return undefined;
     }
+    // Hasil per rentang di-cache: toggle 3m <-> 12m langsung tampil dari cache
+    // (tidak mem-flip sel periode sheet lagi). Refresh mengosongkan cache ini.
+    const cached = trendByRange[range];
+    if (cached?.length) {
+      setTrendError(null);
+      setTrendLoading(false);
+      return undefined;
+    }
+
     let cancelled = false;
     setTrendLoading(true);
     setTrendError(null);
-    Promise.all(months.map((month) => getLaporanKeuangan({ token, startMonth: month })))
-      .then((reports) => {
-        if (cancelled) return;
-        setTrendPoints(
-          reports.map((report, index) => ({
-            month: months[index],
+
+    // Fetch BERURUTAN, bukan paralel: tiap bulan selain bulan berjalan bikin BE
+    // menulis sel periode sheet (B4:C4), menunggu recalc, lalu menulis balik —
+    // serial lewat mutex `isUpdatingSheet`, ~2 detik per bulan. Dikirim paralel,
+    // request-request itu tetap mengantre di BE namun berisiko tabrakan flip,
+    // dan kalau satu bulan gagal, `Promise.all`-nya menggugurkan seluruh grafik.
+    // Urut = satu flip selesai baru flip berikutnya, dan bulan yang gagal cukup
+    // dilewati (grafik tetap tampil dengan bulan-bulan yang berhasil).
+    const load = async () => {
+      const points: KeuanganTrendPoint[] = [];
+      for (const month of months) {
+        if (cancelled) break;
+        try {
+          const report = await getLaporanKeuangan({ token, startMonth: month });
+          if (cancelled) break;
+          points.push({
+            month,
             pemasukan: report.penerimaan.total,
             pengeluaran: report.pengeluaran.total,
-          }))
-        );
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setTrendError(err instanceof Error && err.message ? err.message : t('errors.loadData'));
-      })
-      .finally(() => {
-        if (!cancelled) setTrendLoading(false);
-      });
+          });
+        } catch {
+          // Satu bulan gagal tidak menggugurkan seluruh grafik — lewati.
+        }
+      }
+      if (cancelled) return;
+      if (points.length > 0) {
+        setTrendByRange((prev) => ({ ...prev, [range]: points }));
+      } else {
+        setTrendError((prev) => prev ?? t('errors.loadData'));
+      }
+      setTrendLoading(false);
+    };
+    load();
+
     return () => {
       cancelled = true;
     };
-  }, [financialsReady, token, months, t, trendEpoch]);
+  }, [financialsReady, token, months, range, t, trendEpoch, trendByRange]);
 
-  const chartLoading = trendLoading && trendPoints.length === 0;
+  // Data yang ditampilkan = hasil rentang aktif (jejak cache per rentang).
+  const trendPoints = trendByRange[range] ?? [];
+  // Skeleton saat sedang muat ATAU belum ada data rentang ini — toggle 3m->12m
+  // (rentang yang belum pernah dimuat / lagi in-flight) langsung terlihat respon,
+  // bukan tetap menampilkan grafik lama seolah toggle-nya mati.
+  const chartLoading = trendLoading || trendPoints.length === 0;
   const chartError = trendError ?? (error && !keuangan ? error : null);
   const chartRefresh = trendError ? refreshTrend : refresh;
   const yAxisTicks = buildYAxisTicks(
