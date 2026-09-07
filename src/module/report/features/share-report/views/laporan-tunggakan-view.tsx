@@ -106,7 +106,7 @@ export function LaporanTunggakanView({ token }: Props) {
   const params = useMemo(() => (token ? { token } : null), [token]);
   const { data, loading, error, refresh } = useShareTunggakan(params);
 
-  const [status, setStatus] = useState<StatusFilter>('unpaid');
+  const [status, setStatus] = useState<StatusFilter>('all');
   const [selectedWarga, setSelectedWarga] = useState<TunggakanWarga | null>(null);
   const [query, setQuery] = useState('');
   const [pickedBlock, setPickedBlock] = useState<string | null>(null);
