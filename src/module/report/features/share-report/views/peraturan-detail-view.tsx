@@ -17,6 +17,7 @@ import { useSearchParams } from 'src/routes/hooks';
 import { useTranslate } from 'src/locales';
 
 import { berandaSummary } from '../data/beranda';
+import { shareQueryString } from '../utils/share-query';
 import { useActiveShareSlug } from '../hooks/use-active-rt';
 import { usePeraturanFile } from '../hooks/use-peraturan-file';
 import { ShareReportIcon } from '../components/share-report-icon';
@@ -44,7 +45,9 @@ type Props = {
 export function PeraturanDetailView({ peraturan, loading = false, error, onRetry }: Props) {
   const { t } = useTranslate('share-report');
   const searchParams = useSearchParams();
-  const query = searchParams.toString();
+  // Param yang cuma berlaku di halaman asal (`block`) dibuang agar link kembali
+  // ke beranda tidak membawa ?block= yang sudah tidak relevan.
+  const query = shareQueryString(searchParams);
   // Kembali ke beranda RT yang sama (slug aktif), bukan selalu beranda polos.
   const activeSlug = useActiveShareSlug();
   const berandaHref = `${activeSlug ? paths.share.bySlug.beranda(activeSlug) : paths.share.root}${query ? `?${query}` : ''}`;

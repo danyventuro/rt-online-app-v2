@@ -13,6 +13,7 @@ import { usePathname, useSearchParams } from 'src/routes/hooks';
 import { useTranslate } from 'src/locales';
 
 import { ShareReportIcon } from './share-report-icon';
+import { shareQueryString } from '../utils/share-query';
 import { useActiveRt, useWaAdminUrl } from '../hooks/use-active-rt';
 
 // ----------------------------------------------------------------------
@@ -33,7 +34,9 @@ export function ShareBottomNav() {
   const searchParams = useSearchParams();
   const activeRt = useActiveRt();
 
-  const query = searchParams.toString();
+  // Param yang hanya berlaku di halaman asal (mis. `block` di tunggakan)
+  // dibuang supaya tidak nyantol di URL halaman tujuan.
+  const query = shareQueryString(searchParams);
   const withQuery = (path: string) => (query ? `${path}?${query}` : path);
 
   // RT yang belum disambungin sheet Google (profil-only, dibuat lewat app

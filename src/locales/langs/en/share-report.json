@@ -15,9 +15,9 @@
     "saldoKas": "RT Cash Balance",
     "warga": "Residents",
     "chart": {
-      "title": "Monthly Dues Arrears",
-      "amount": "Arrears (Rp)",
-      "warga": "Residents in arrears",
+      "title": "Income and Expenses",
+      "penerimaan": "Income",
+      "pengeluaran": "Expenses",
       "rangeLabel": "Chart period",
       "range3m": "3 Months"
     },

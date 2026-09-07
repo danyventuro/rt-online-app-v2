@@ -213,6 +213,7 @@ export const endpoints = {
     // instead of demo data. Contract: RTOnline-Express/INTEGRASI-FE-BE.md §2.
     share: {
       laporanKeuangan: '/laporan-keuangan',
+      laporanKeuanganTrend: '/laporan-keuangan/trend',
       laporanTunggakanIuran: '/laporan-tunggakan-iuran',
     },
     // /:slug/beranda deep link + share-gate login — same host as `share`

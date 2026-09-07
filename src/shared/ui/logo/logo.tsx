@@ -8,6 +8,8 @@ import { styled } from '@mui/material/styles';
 
 import { RouterLink } from 'src/routes/components';
 
+import { CONFIG } from 'src/shared/config';
+
 import { logoClasses } from './classes';
 
 // ----------------------------------------------------------------------
@@ -46,7 +48,11 @@ export function Logo({
       <Box
         component="img"
         alt="RT Online logo"
-        src={isSingle ? '/logo/rtonline-mark.png' : '/logo/rtonline-logo.png'}
+        src={
+          isSingle
+            ? `${CONFIG.assetsDir}/logo/rtonline-mark.png`
+            : `${CONFIG.assetsDir}/logo/rtonline-logo.png`
+        }
         sx={{ width: '100%', height: '100%', objectFit: 'contain' }}
       />
     </LogoRoot>

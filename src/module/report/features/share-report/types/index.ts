@@ -47,14 +47,19 @@ export type LaporanKeuanganParams = {
   startMonth: string;
 };
 
-/** One month of the beranda arrears trend chart, aggregated from the dues report. */
-export type TunggakanTrendPoint = {
+/** Satu titik grafik tren: total Pemasukan & Pengeluaran sebuah bulan (Rp). */
+export type KeuanganTrendPoint = {
   /** YYYY-MM */
-  month: string;
-  /** Total tunggakan iuran bulan itu (Rp). */
-  amount: number;
-  /** Jumlah warga yang masih menunggak di bulan itu. */
-  warga: number;
+  periode: string;
+  pemasukan: number;
+  pengeluaran: number;
+};
+
+/** Satu panggilan endpoint `/laporan-keuangan/trend` (baca Postgres, bukan flip sheet). */
+export type LaporanKeuanganTrendParams = {
+  token: string;
+  /** Jumlah bulan terakhir (3 atau 12). */
+  bulan: number;
 };
 
 // ----------------------------------------------------------------------

@@ -8,10 +8,12 @@ import type {
   TunggakanDetail,
   KeuanganSection,
   BuktiPembayaran,
+  KeuanganTrendPoint,
   LaporanKeuanganData,
   LaporanTunggakanData,
   LaporanKeuanganParams,
   LaporanTunggakanParams,
+  LaporanKeuanganTrendParams,
 } from '../types';
 
 import { CONFIG } from 'src/shared/config';
@@ -208,6 +210,48 @@ export async function getLaporanKeuangan(
     pengeluaran: mapKeuanganSection(root.pengeluaran),
     saldoAkhir: mapKeuanganSection(root.saldo_akhir),
   };
+}
+
+// Graf tren beranda: SATU panggilan yang dibaca dari snapshot bulanan Postgres
+// (worker/backfill yang mengisinya) — bukan N request per bulan yang bikin BE
+// mem-flip sel periode sheet tiap bulan lampau (lambat, bisa 504). Mode demo
+// memakai dataset bulanan yang sudah tersedia.
+export async function getLaporanKeuanganTrend(
+  params: LaporanKeuanganTrendParams
+): Promise<KeuanganTrendPoint[]> {
+  if (isLocalReport(params.token)) {
+    const months = LOCAL_KEUANGAN_MONTHS.slice(-params.bulan);
+    return months
+      .map((month) => {
+        const report = localLaporanKeuanganByMonth[month] ?? localLaporanKeuangan;
+        return {
+          periode: month,
+          pemasukan: report.penerimaan.total,
+          pengeluaran: report.pengeluaran.total,
+        };
+      })
+      .filter((point) => point.pemasukan !== 0 || point.pengeluaran !== 0);
+  }
+
+  const res = await axios.get<unknown>(
+    endpoints.report.share.laporanKeuanganTrend,
+    shareRequestConfig(params.token, { bulan: params.bulan })
+  );
+  const root = unwrapRoot(res.data);
+  const points = Array.isArray(root.points) ? root.points : [];
+
+  return points
+    .map((raw) => {
+      if (!isObj(raw)) return null;
+      const periode = toStr(raw.periode);
+      if (!periode) return null;
+      return {
+        periode,
+        pemasukan: toNumber(raw.pemasukan),
+        pengeluaran: toNumber(raw.pengeluaran),
+      };
+    })
+    .filter(isPresent);
 }
 
 // ----------------------------------------------------------------------

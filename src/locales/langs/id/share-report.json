@@ -15,9 +15,9 @@
     "saldoKas": "Saldo Kas RT",
     "warga": "Warga",
     "chart": {
-      "title": "Tunggakan Iuran per Bulan",
-      "amount": "Tunggakan (Rp)",
-      "warga": "Warga menunggak",
+      "title": "Pemasukan dan Pengeluaran",
+      "penerimaan": "Pemasukan",
+      "pengeluaran": "Pengeluaran",
       "rangeLabel": "Periode grafik",
       "range3m": "3 Bulan"
     },

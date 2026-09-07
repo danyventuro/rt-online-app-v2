@@ -1,9 +1,9 @@
-import type { ShareRt, TunggakanTrendPoint, LaporanTunggakanData } from '../types';
+import type { ShareRt, KeuanganTrendPoint } from '../types';
 
 import dayjs from 'dayjs';
 import { varAlpha } from 'minimal-shared/utils';
 import { m, useReducedMotion } from 'framer-motion';
-import { useRef, useMemo, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -25,9 +25,10 @@ import { useParams, usePathname, useSearchParams } from 'src/routes/hooks';
 import { useTranslate } from 'src/locales';
 import { fRupiah, fNumberID, fRupiahCompact } from 'src/shared/utils/format-number';
 
-import { parseMonth } from '../api';
 import { berandaSummary } from '../data/beranda';
+import { getLaporanKeuanganTrend } from '../api';
 import { FitAmount } from '../components/fit-amount';
+import { shareQueryString } from '../utils/share-query';
 import { useShareToken } from '../hooks/use-share-token';
 import { useShareTunggakan } from '../hooks/use-share-tunggakan';
 import { useSharePeraturan } from '../hooks/use-share-peraturan';
@@ -65,48 +66,13 @@ const CHART_COLOR_PEMASUKAN = '#4C6FFF';
 const CHART_COLOR_PENGELUARAN = '#F5A524';
 
 const CHART_SERIES = [
-  { key: 'amount', axis: 'rp', color: CHART_COLOR_PEMASUKAN },
-  { key: 'warga', axis: 'warga', color: CHART_COLOR_PENGELUARAN },
+  { key: 'pemasukan', color: CHART_COLOR_PEMASUKAN },
+  { key: 'pengeluaran', color: CHART_COLOR_PENGELUARAN },
 ] as const;
 
 const TREND_RANGE_MONTHS = { '3m': 3, '12m': 12 } as const;
 
 type TrendRange = keyof typeof TREND_RANGE_MONTHS;
-
-/**
- * Tren tunggakan per bulan, diringkas dari laporan tunggakan yang memang sudah
- * diambil halaman ini (untuk hitungan warga) — jadi grafiknya tidak menambah
- * satu request pun.
- *
- * Sumbernya rincian bulanan tiap warga, satu-satunya data BE yang benar-benar
- * punya riwayat per bulan: `GET /laporan-keuangan` mengabaikan `start_month` dan
- * cuma mengembalikan satu periode (lihat share-report-service.js), jadi arus kas
- * bulanan tidak bisa digambar sebagai garis.
- */
-function buildTunggakanTrend(
-  data: LaporanTunggakanData | null,
-  monthCount: number
-): TunggakanTrendPoint[] {
-  if (!data) return [];
-
-  const byMonth = new Map<string, TunggakanTrendPoint>();
-
-  data.bloks.forEach((blok) =>
-    blok.items.forEach((warga) =>
-      warga.monthlyDetails.forEach((detail) => {
-        const month = parseMonth(detail.label);
-        // Rincian tanpa bulan yang bisa dibaca tidak punya tempat di sumbu waktu.
-        if (!month) return;
-        const point = byMonth.get(month) ?? { month, amount: 0, warga: 0 };
-        point.amount += detail.amount;
-        if (detail.amount > 0) point.warga += 1;
-        byMonth.set(month, point);
-      })
-    )
-  );
-
-  return [...byMonth.values()].sort((a, b) => a.month.localeCompare(b.month)).slice(-monthCount);
-}
 
 const MIN_Y_AXIS_STEP = 5_000_000;
 const NICE_STEP_FACTORS = [1, 2, 5, 10];
@@ -133,7 +99,9 @@ export function ShareHomeView() {
   const shouldReduceMotion = useReducedMotion();
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  const query = searchParams.toString();
+  // Param yang cuma berlaku di halaman asal (`block`) dibuang agar tidak nyantol
+  // di link ke halaman lain (mis. peraturan tetap membawa ?block=Blok-E).
+  const query = shareQueryString(searchParams);
   // Link antar halaman dinamis membawa slug RT aktif (:slug/...) — konsisten
   // dengan bottom nav; tanpa slug (sesi token/slug belum ada) jatuh ke rute
   // polos yang tetap terdaftar.
@@ -205,12 +173,7 @@ export function ShareHomeView() {
     return undefined;
   }, [financialsReady, token]);
   const tunggakanParams = tunggakanReady && token ? { token } : null;
-  const {
-    data: tunggakan,
-    loading: wargaLoading,
-    error: tunggakanError,
-    refresh: refreshTunggakan,
-  } = useShareTunggakan(tunggakanParams);
+  const { data: tunggakan, loading: wargaLoading } = useShareTunggakan(tunggakanParams);
   const wargaTotal = tunggakan?.bloks.reduce((sum, b) => sum + b.items.length, 0) ?? 0;
 
   // Peraturan warga: endpoint publik sendiri, tapi tetap di-scope per RT lewat
@@ -229,19 +192,78 @@ export function ShareHomeView() {
   );
 
   const [range, setRange] = useState<TrendRange>('3m');
-  const points = useMemo(
-    () => buildTunggakanTrend(tunggakan, TREND_RANGE_MONTHS[range]),
-    [tunggakan, range]
-  );
 
-  const chartLoading = wargaLoading && !tunggakan;
-  // Laporan keuangan (kartu saldo) tidak punya UI error sendiri — kalau gagal,
-  // pesannya numpang di kartu grafik seperti sebelumnya.
-  const chartError = tunggakanError ?? error;
-  const chartRefresh = tunggakanError ? refreshTunggakan : refresh;
-  const yAxisTicks = buildYAxisTicks(Math.max(0, ...points.map((point) => point.amount)));
-  const periodStart = points.length ? dayjs(`${points[0].month}-01`) : null;
-  const periodEnd = points.length ? dayjs(`${points[points.length - 1].month}-01`) : null;
+  // Grafik Pemasukan vs Pengeluaran: SATU panggilan `/laporan-keuangan/trend`
+  // yang dibaca BE dari snapshot bulanan Postgres (diisi worker/backfill) —
+  // bukan N request per bulan yang membuat BE mem-flip sel periode sheet untuk
+  // tiap bulan lampau (lambat, berisiko 504). Mode demo memakai dataset bulanan
+  // yang sudah tersedia di kode.
+  const requestedMonths = TREND_RANGE_MONTHS[range];
+  const [trendByRange, setTrendByRange] = useState<Record<string, KeuanganTrendPoint[]>>({});
+  const [trendLoading, setTrendLoading] = useState(true);
+  const [trendError, setTrendError] = useState<string | null>(null);
+  const [trendEpoch, setTrendEpoch] = useState(0);
+  // Refresh = buang cache grafis lalu epoch naik supaya efek fetch jalan lagi
+  // (tanpa refresh, cache per rentang membuat toggle 3m <-> 12m tidak memint
+  // data lagi — retensi antar toggle tetap kerja).
+  const refreshTrend = useCallback(() => {
+    setTrendByRange({});
+    setTrendLoading(true);
+    setTrendEpoch((epoch) => epoch + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!financialsReady || !token) {
+      setTrendByRange({});
+      return undefined;
+    }
+    // Cache per rentang: toggle 3m <-> 12m langsung tampil tanpa request lagi.
+    const cached = trendByRange[range];
+    if (cached?.length) {
+      setTrendError(null);
+      setTrendLoading(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    setTrendLoading(true);
+    setTrendError(null);
+
+    getLaporanKeuanganTrend({ token, bulan: requestedMonths })
+      .then((points) => {
+        if (cancelled) return;
+        if (points.length > 0) {
+          setTrendByRange((prev) => ({ ...prev, [range]: points }));
+        } else {
+          setTrendError((prev) => prev ?? t('errors.loadData'));
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setTrendError(err instanceof Error && err.message ? err.message : t('errors.loadData'));
+      })
+      .finally(() => {
+        if (!cancelled) setTrendLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [financialsReady, token, range, t, trendEpoch, trendByRange, requestedMonths]);
+
+  // Data yang ditampilkan = hasil rentang aktif (jejak cache per rentang).
+  const trendPoints = trendByRange[range] ?? [];
+  // Skeleton saat sedang muat ATAU belum ada data rentang ini — toggle 3m->12m
+  // (rentang yang belum pernah dimuat / lagi in-flight) langsung terlihat respon,
+  // bukan tetap menampilkan grafik lama seolah toggle-nya mati.
+  const chartLoading = trendLoading || trendPoints.length === 0;
+  const chartError = trendError ?? (error && !keuangan ? error : null);
+  const chartRefresh = trendError ? refreshTrend : refresh;
+  const yAxisTicks = buildYAxisTicks(
+    Math.max(0, ...trendPoints.flatMap((point) => [point.pemasukan, point.pengeluaran]))
+  );
+  const periodStart = trendPoints.length ? dayjs(`${trendPoints[0].periode}-01`) : null;
+  const periodEnd = trendPoints.length ? dayjs(`${trendPoints[trendPoints.length - 1].periode}-01`) : null;
   const periodLabel =
     periodStart && periodEnd
       ? `${periodStart.format(periodStart.isSame(periodEnd, 'year') ? 'MMM' : 'MMM YYYY')} — ${periodEnd.format('MMM YYYY')}`
@@ -460,16 +482,14 @@ export function ShareHomeView() {
                         skipAnimation={!!shouldReduceMotion}
                         xAxis={[
                           {
-                            data: points.map((point) => point.month),
+                            data: trendPoints.map((point) => point.periode),
                             scaleType: 'point',
                             valueFormatter: (month: string) => dayjs(`${month}-01`).format('MMM'),
                             disableLine: true,
                             disableTicks: true,
                           },
                         ]}
-                        // Dua sumbu: rupiah (kiri, terlihat) dan jumlah warga (disembunyikan
-                        // — skalanya beda tiga digit, kalau dipaksa satu sumbu kurva warga
-                        // menempel di garis nol). Angka persisnya tetap ada di tooltip.
+                        // Dua seri sama-sama nominal rupiah, jadi satu sumbu rupiah cukup.
                         yAxis={[
                           {
                             id: 'rp',
@@ -480,23 +500,18 @@ export function ShareHomeView() {
                             disableLine: true,
                             disableTicks: true,
                           },
-                          { id: 'warga', min: 0, position: 'none' },
                         ]}
                         series={CHART_SERIES.map((s) => ({
                           id: s.key,
-                          yAxisId: s.axis,
-                          data: points.map((point) => point[s.key]),
+                          data: trendPoints.map((point) => point[s.key]),
                           label: t(`beranda.chart.${s.key}`),
                           color: s.color,
                           // Kurva halus tanpa titik: bentuk trennya yang dibaca warga,
                           // angka per bulan tetap muncul di tooltip. Satu bulan tidak
                           // membentuk garis, jadi titiknya dimunculkan.
                           curve: 'catmullRom',
-                          showMark: points.length < 2,
-                          valueFormatter: (v: number | null) => {
-                            if (v == null) return '';
-                            return s.axis === 'rp' ? fRupiah(v) : fNumberID(v);
-                          },
+                          showMark: trendPoints.length < 2,
+                          valueFormatter: (v: number | null) => (v == null ? '' : fRupiah(v)),
                         }))}
                         grid={{ horizontal: true }}
                         slots={{ legend: () => null }}
