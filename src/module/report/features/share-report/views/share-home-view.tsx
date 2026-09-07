@@ -1,9 +1,9 @@
-import type { ShareRt } from '../types';
+import type { ShareRt, KeuanganTrendPoint } from '../types';
 
 import dayjs from 'dayjs';
 import { varAlpha } from 'minimal-shared/utils';
 import { m, useReducedMotion } from 'framer-motion';
-import { useRef, useMemo, useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -26,11 +26,10 @@ import { useTranslate } from 'src/locales';
 import { fRupiah, fNumberID, fRupiahCompact } from 'src/shared/utils/format-number';
 
 import { berandaSummary } from '../data/beranda';
+import { getLaporanKeuanganTrend } from '../api';
 import { FitAmount } from '../components/fit-amount';
-import { LOCAL_KEUANGAN_MONTHS } from '../data/local';
 import { shareQueryString } from '../utils/share-query';
 import { useShareToken } from '../hooks/use-share-token';
-import { isLocalReport, getLaporanKeuangan } from '../api';
 import { useShareTunggakan } from '../hooks/use-share-tunggakan';
 import { useSharePeraturan } from '../hooks/use-share-peraturan';
 import { useShareRtProfile } from '../hooks/use-share-rt-profile';
@@ -74,41 +73,6 @@ const CHART_SERIES = [
 const TREND_RANGE_MONTHS = { '3m': 3, '12m': 12 } as const;
 
 type TrendRange = keyof typeof TREND_RANGE_MONTHS;
-
-/** Satu titik grafik: total Pemasukan & Pengeluaran sebuah bulan (Rp). */
-type KeuanganTrendPoint = {
-  /** YYYY-MM */
-  month: string;
-  pemasukan: number;
-  pengeluaran: number;
-};
-
-/**
- * Daftar bulan untuk grafik Pemasukan & Pengeluaran.
- * - BE `/laporan-keuangan` hanya mengembalikan SATU periode per request (lihat
- *   share-report-service.js), jadi tiap bulan harus di-fetch terpisah. Grafiknya
- *   membaca `start_month` per bulan — inilah satu-satunya cara menggambar arus
- *   kas bulanan dari kontrak BE saat ini.
- * - Mode demo (local) memakai daftar bulan yang memang tersedia di dataset.
- */
-function buildKeuanganMonths(
-  range: TrendRange,
-  endMonth: string,
-  availableMonths?: string[]
-): string[] {
-  if (availableMonths?.length) {
-    return availableMonths.slice(-TREND_RANGE_MONTHS[range]);
-  }
-  const count = TREND_RANGE_MONTHS[range];
-  const months: string[] = [];
-  let cursor = dayjs(`${endMonth}-01`).subtract(count - 1, 'month');
-  const stop = dayjs(`${endMonth}-01`);
-  while (!cursor.isAfter(stop)) {
-    months.push(cursor.format('YYYY-MM'));
-    cursor = cursor.add(1, 'month');
-  }
-  return months;
-}
 
 const MIN_Y_AXIS_STEP = 5_000_000;
 const NICE_STEP_FACTORS = [1, 2, 5, 10];
@@ -229,22 +193,19 @@ export function ShareHomeView() {
 
   const [range, setRange] = useState<TrendRange>('3m');
 
-  // Grafik Pemasukan vs Pengeluaran: BE hanya membalas satu periode per request,
-  // jadi setiap bulan di rentang di-fetch sendiri (mode demo memakai dataset
-  // bulanan yang sudah ada). Inilah satu-satunya cara menggambar arus kas bulanan
-  // dari kontrak BE saat ini — lihat buildKeuanganMonths di atas.
-  const availableMonths = isLocalReport(token) ? LOCAL_KEUANGAN_MONTHS : null;
-  const months = useMemo(
-    () => buildKeuanganMonths(range, dayjs().format('YYYY-MM'), availableMonths ?? undefined),
-    [range, availableMonths]
-  );
+  // Grafik Pemasukan vs Pengeluaran: SATU panggilan `/laporan-keuangan/trend`
+  // yang dibaca BE dari snapshot bulanan Postgres (diisi worker/backfill) —
+  // bukan N request per bulan yang membuat BE mem-flip sel periode sheet untuk
+  // tiap bulan lampau (lambat, berisiko 504). Mode demo memakai dataset bulanan
+  // yang sudah tersedia di kode.
+  const requestedMonths = TREND_RANGE_MONTHS[range];
   const [trendByRange, setTrendByRange] = useState<Record<string, KeuanganTrendPoint[]>>({});
   const [trendLoading, setTrendLoading] = useState(true);
   const [trendError, setTrendError] = useState<string | null>(null);
   const [trendEpoch, setTrendEpoch] = useState(0);
   // Refresh = buang cache grafis lalu epoch naik supaya efek fetch jalan lagi
-  // (tanpa refresh, cache per rentang membuat toggle 3m <-> 12m tidak mem-flip
-  // sel periode sheet berulang kali — retensi antar toggle tetap kerja).
+  // (tanpa refresh, cache per rentang membuat toggle 3m <-> 12m tidak memint
+  // data lagi — retensi antar toggle tetap kerja).
   const refreshTrend = useCallback(() => {
     setTrendByRange({});
     setTrendLoading(true);
@@ -252,12 +213,11 @@ export function ShareHomeView() {
   }, []);
 
   useEffect(() => {
-    if (!financialsReady || !token || months.length === 0) {
+    if (!financialsReady || !token) {
       setTrendByRange({});
       return undefined;
     }
-    // Hasil per rentang di-cache: toggle 3m <-> 12m langsung tampil dari cache
-    // (tidak mem-flip sel periode sheet lagi). Refresh mengosongkan cache ini.
+    // Cache per rentang: toggle 3m <-> 12m langsung tampil tanpa request lagi.
     const cached = trendByRange[range];
     if (cached?.length) {
       setTrendError(null);
@@ -269,43 +229,27 @@ export function ShareHomeView() {
     setTrendLoading(true);
     setTrendError(null);
 
-    // Fetch BERURUTAN, bukan paralel: tiap bulan selain bulan berjalan bikin BE
-    // menulis sel periode sheet (B4:C4), menunggu recalc, lalu menulis balik —
-    // serial lewat mutex `isUpdatingSheet`, ~2 detik per bulan. Dikirim paralel,
-    // request-request itu tetap mengantre di BE namun berisiko tabrakan flip,
-    // dan kalau satu bulan gagal, `Promise.all`-nya menggugurkan seluruh grafik.
-    // Urut = satu flip selesai baru flip berikutnya, dan bulan yang gagal cukup
-    // dilewati (grafik tetap tampil dengan bulan-bulan yang berhasil).
-    const load = async () => {
-      const points: KeuanganTrendPoint[] = [];
-      for (const month of months) {
-        if (cancelled) break;
-        try {
-          const report = await getLaporanKeuangan({ token, startMonth: month });
-          if (cancelled) break;
-          points.push({
-            month,
-            pemasukan: report.penerimaan.total,
-            pengeluaran: report.pengeluaran.total,
-          });
-        } catch {
-          // Satu bulan gagal tidak menggugurkan seluruh grafik — lewati.
+    getLaporanKeuanganTrend({ token, bulan: requestedMonths })
+      .then((points) => {
+        if (cancelled) return;
+        if (points.length > 0) {
+          setTrendByRange((prev) => ({ ...prev, [range]: points }));
+        } else {
+          setTrendError((prev) => prev ?? t('errors.loadData'));
         }
-      }
-      if (cancelled) return;
-      if (points.length > 0) {
-        setTrendByRange((prev) => ({ ...prev, [range]: points }));
-      } else {
-        setTrendError((prev) => prev ?? t('errors.loadData'));
-      }
-      setTrendLoading(false);
-    };
-    load();
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setTrendError(err instanceof Error && err.message ? err.message : t('errors.loadData'));
+      })
+      .finally(() => {
+        if (!cancelled) setTrendLoading(false);
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [financialsReady, token, months, range, t, trendEpoch, trendByRange]);
+  }, [financialsReady, token, range, t, trendEpoch, trendByRange, requestedMonths]);
 
   // Data yang ditampilkan = hasil rentang aktif (jejak cache per rentang).
   const trendPoints = trendByRange[range] ?? [];
@@ -318,8 +262,8 @@ export function ShareHomeView() {
   const yAxisTicks = buildYAxisTicks(
     Math.max(0, ...trendPoints.flatMap((point) => [point.pemasukan, point.pengeluaran]))
   );
-  const periodStart = trendPoints.length ? dayjs(`${trendPoints[0].month}-01`) : null;
-  const periodEnd = trendPoints.length ? dayjs(`${trendPoints[trendPoints.length - 1].month}-01`) : null;
+  const periodStart = trendPoints.length ? dayjs(`${trendPoints[0].periode}-01`) : null;
+  const periodEnd = trendPoints.length ? dayjs(`${trendPoints[trendPoints.length - 1].periode}-01`) : null;
   const periodLabel =
     periodStart && periodEnd
       ? `${periodStart.format(periodStart.isSame(periodEnd, 'year') ? 'MMM' : 'MMM YYYY')} — ${periodEnd.format('MMM YYYY')}`
@@ -538,7 +482,7 @@ export function ShareHomeView() {
                         skipAnimation={!!shouldReduceMotion}
                         xAxis={[
                           {
-                            data: trendPoints.map((point) => point.month),
+                            data: trendPoints.map((point) => point.periode),
                             scaleType: 'point',
                             valueFormatter: (month: string) => dayjs(`${month}-01`).format('MMM'),
                             disableLine: true,

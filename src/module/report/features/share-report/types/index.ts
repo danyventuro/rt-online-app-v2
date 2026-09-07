@@ -47,6 +47,21 @@ export type LaporanKeuanganParams = {
   startMonth: string;
 };
 
+/** Satu titik grafik tren: total Pemasukan & Pengeluaran sebuah bulan (Rp). */
+export type KeuanganTrendPoint = {
+  /** YYYY-MM */
+  periode: string;
+  pemasukan: number;
+  pengeluaran: number;
+};
+
+/** Satu panggilan endpoint `/laporan-keuangan/trend` (baca Postgres, bukan flip sheet). */
+export type LaporanKeuanganTrendParams = {
+  token: string;
+  /** Jumlah bulan terakhir (3 atau 12). */
+  bulan: number;
+};
+
 // ----------------------------------------------------------------------
 // Laporan Tunggakan Iuran
 
