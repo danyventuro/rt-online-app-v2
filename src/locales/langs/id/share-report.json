@@ -170,13 +170,11 @@
   },
   "gate": {
     "title": "Masuk untuk melihat laporan",
-    "subtitle": "Demi keamanan data warga, masukkan password yang dibagikan pengurus RT.",
-    "passwordLabel": "Password",
-    "passwordPlaceholder": "Masukkan password",
+    "subtitle": "Demi keamanan data warga, masukkan PIN 4 digit yang dibagikan pengurus RT.",
+    "pinHint": "4 digit PIN",
+    "pinInvalidLength": "PIN harus tepat 4 digit angka.",
     "submit": "Masuk",
-    "showPassword": "Tampilkan password",
-    "hidePassword": "Sembunyikan password",
-    "invalidPassword": "Password salah atau belum terdaftar. Hubungi pengurus RT untuk memastikan."
+    "invalidPin": "PIN salah atau belum terdaftar. Hubungi pengurus RT untuk memastikan."
   },
   "errors": {
     "loadData": "Gagal memuat data laporan. Periksa koneksi internet Anda, lalu coba lagi."

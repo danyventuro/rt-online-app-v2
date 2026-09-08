@@ -170,13 +170,11 @@
   },
   "gate": {
     "title": "Sign in to view the report",
-    "subtitle": "To protect residents' data, enter the password shared by the RT board.",
-    "passwordLabel": "Password",
-    "passwordPlaceholder": "Enter password",
+    "subtitle": "To protect residents' data, enter the 4-digit PIN shared by the RT board.",
+    "pinHint": "4-digit PIN",
+    "pinInvalidLength": "PIN must be exactly 4 digits.",
     "submit": "Enter",
-    "showPassword": "Show password",
-    "hidePassword": "Hide password",
-    "invalidPassword": "Wrong password, or this RT isn't registered yet. Check with your RT board."
+    "invalidPin": "Wrong PIN, or this RT isn't registered yet. Check with your RT board."
   },
   "errors": {
     "loadData": "Failed to load report data. Check your internet connection and try again."
