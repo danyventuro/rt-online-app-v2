@@ -5,9 +5,9 @@ import type { ShareReportIconName } from '../components/share-report-icon';
 
 import dayjs from 'dayjs';
 import { m } from 'framer-motion';
-import { useNavigate } from 'react-router';
 import { varAlpha } from 'minimal-shared/utils';
 import { useId, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -141,6 +141,7 @@ const STATIC_SEGMENTS = new Set([
 export function LaporanKeuanganView({ token, startMonth, earliestMonth, availableMonths }: Props) {
   const { t } = useTranslate('share-report');
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   // Warga can page through months without a new share link (local state — no
@@ -181,13 +182,13 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
   };
 
   const handleBlockClick = (blockCode: string) => {
-    const firstSegment = window.location.pathname.split('/')[1] ?? '';
+    const firstSegment = pathname.split('/')[1] ?? '';
     const slug = firstSegment && !STATIC_SEGMENTS.has(firstSegment) ? firstSegment : null;
     const basePath = slug ? `/${slug}/laporan-tunggakan-iuran` : '/laporan-tunggakan-iuran';
     // Normalisasi: spasi -> dash supaya cocok dengan kode blok (mis. "Blok A1" -> "Blok-A1")
     const normalizedBlock = blockCode.trim().replace(/\s+/g, '-');
     // Preserve semua search param yang ada (termasuk token) lalu set/replace ?block=
-    const blockParams = new URLSearchParams(window.location.search);
+    const blockParams = new URLSearchParams(search);
     blockParams.set('block', normalizedBlock);
     navigate(`${basePath}?${blockParams.toString()}`);
   };
