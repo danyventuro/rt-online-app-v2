@@ -16,7 +16,7 @@
     "warga": "Residents",
     "chart": {
       "title": "Income and Expenses",
-      "penerimaan": "Income",
+      "pemasukan": "Income",
       "pengeluaran": "Expenses",
       "rangeLabel": "Chart period",
       "range3m": "3 Months"
