@@ -170,8 +170,7 @@
   },
   "gate": {
     "title": "Masuk untuk melihat laporan",
-    "subtitle": "Demi keamanan data warga, masukkan PIN 4 digit yang dibagikan pengurus RT.",
-    "pinHint": "4 digit PIN",
+    "subtitle": "Demi keamanan data warga, masukkan PIN yang dibagikan pengurus RT",
     "pinInvalidLength": "PIN harus tepat 4 digit angka.",
     "submit": "Masuk",
     "invalidPin": "PIN salah atau belum terdaftar. Hubungi pengurus RT untuk memastikan."

@@ -170,8 +170,7 @@
   },
   "gate": {
     "title": "Sign in to view the report",
-    "subtitle": "To protect residents' data, enter the 4-digit PIN shared by the RT board.",
-    "pinHint": "4-digit PIN",
+    "subtitle": "To protect residents' data, enter the PIN shared by the RT board",
     "pinInvalidLength": "PIN must be exactly 4 digits.",
     "submit": "Enter",
     "invalidPin": "Wrong PIN, or this RT isn't registered yet. Check with your RT board."

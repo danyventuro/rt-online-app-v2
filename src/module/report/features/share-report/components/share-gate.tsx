@@ -84,18 +84,6 @@ export function ShareAuthGate({ onEnter }: { onEnter: (profile: RtProfile) => vo
                 autoFocusDigit={0}
               />
 
-              {/* Hint: PIN belum lengkap (bukan error keras) — form tidak bisa
-                  disubmit sebelum 4 digit penuh. */}
-              {pin.length > 0 && !pinComplete ? (
-                <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
-                  {t('gate.pinInvalidLength')}
-                </Typography>
-              ) : (
-                <Typography variant="caption" sx={{ color: 'text.disabled', textAlign: 'center' }}>
-                  {t('gate.pinHint')}
-                </Typography>
-              )}
-
               <Button
                 fullWidth
                 size="large"
@@ -107,6 +95,18 @@ export function ShareAuthGate({ onEnter }: { onEnter: (profile: RtProfile) => vo
               >
                 {t('gate.submit')}
               </Button>
+
+              {/* Pesan validasi transien — hanya muncul saat input 1-3 digit
+                  (belum lengkap), bukan label statis. Tombol Masuk tetap di
+                  posisi kedua langsung di bawah kotak PIN. */}
+              {pin.length > 0 && !pinComplete ? (
+                <Typography
+                  variant="caption"
+                  sx={{ color: 'error.main', textAlign: 'center', mt: -1 }}
+                >
+                  {t('gate.pinInvalidLength')}
+                </Typography>
+              ) : null}
             </Stack>
           }
         />
