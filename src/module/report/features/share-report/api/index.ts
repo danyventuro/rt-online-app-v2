@@ -553,8 +553,9 @@ export async function getRtProfileBySlug(slug: string): Promise<RtProfile | null
 }
 
 // ----------------------------------------------------------------------
-// RT Profile by password — the share-gate login (POST /api/rt-profile/login).
-// Rejects (throws) on wrong password / not found so the gate can show an
+// RT Profile by PIN — the share-gate login (POST /api/rt-profile/login).
+// Warga masuk dengan PIN 4 digit (RO-1979); admin TETAP password+phone.
+// Rejects (throws) on wrong PIN / not found so the gate can show an
 // inline error instead of silently letting anything through.
 //
 // The JWT that comes back is the session credential for every gated report
@@ -562,10 +563,10 @@ export async function getRtProfileBySlug(slug: string): Promise<RtProfile | null
 // the gate purely decorative while the BE handed the data to anyone.
 
 export async function loginRtProfile(
-  password: string
+  pin: string
 ): Promise<{ profile: RtProfile; token: string }> {
   if (!CONFIG.reportServerUrl) {
-    // Demo mode: any password resolves to the bundled fallback RT, same
+    // Demo mode: any PIN resolves to the bundled fallback RT, same
     // "keeps working on demo data" contract as the reports above.
     return {
       profile: {
@@ -584,7 +585,7 @@ export async function loginRtProfile(
 
   const res = await axios.post<unknown>(
     endpoints.report.rtProfile.login,
-    { password },
+    { pin },
     withoutAuthRefresh({ baseURL: CONFIG.reportServerUrl })
   );
   const root = unwrapRoot(res.data);
@@ -593,7 +594,7 @@ export async function loginRtProfile(
   // `token` duduk di luar `data`, jadi dibaca dari envelope mentahnya.
   const token = isObj(res.data) ? toStr(res.data.token) : null;
   // Non-user-facing diagnostic message for error logs; share-gate.tsx presents
-  // the localized t('gate.invalidPassword') to visitors on login failure.
+  // the localized t('gate.invalidPin') to visitors on login failure.
   if (id === null) throw new Error('rt-profile login: invalid response payload');
   // Tanpa token, tiap halaman ber-gate akan dijawab 401 oleh BE — lebih baik
   // gagal di sini (warga lihat error login) daripada gate terbuka ke halaman
