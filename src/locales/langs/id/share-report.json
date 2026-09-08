@@ -16,7 +16,7 @@
     "warga": "Warga",
     "chart": {
       "title": "Pemasukan dan Pengeluaran",
-      "penerimaan": "Pemasukan",
+      "pemasukan": "Pemasukan",
       "pengeluaran": "Pengeluaran",
       "rangeLabel": "Periode grafik",
       "range3m": "3 Bulan"
