@@ -40,6 +40,10 @@ type RtProfile = {
   slug: string;
   waAdmin: string;
   noHubung: string;
+  /** Khusus respons admin (requireSecret) — password saat ini (plaintext BE). */
+  password?: string;
+  /** Khusus respons admin — penanda PIN sudah diatur (nilai asli ter-hash). */
+  hasPin?: boolean;
 };
 
 export function AdminProfilView() {
@@ -67,6 +71,7 @@ export function AdminProfilView() {
   });
   const [showPin, setShowPin] = useState(false);
   const [showPw, setShowPw] = useState(false);
+  const [hasPin, setHasPin] = useState(false);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
 
@@ -93,19 +98,30 @@ export function AdminProfilView() {
           if (!cancelled) {
             setForm({ nama: demo.nama, alamat: demo.alamat, bannerUrl: demo.bannerUrl, pin: '', password: '' });
             setAwal({ nama: demo.nama, alamat: demo.alamat, bannerUrl: demo.bannerUrl, pin: '', password: '' });
+            setHasPin(false);
             if (demo.bannerUrl) setBannerPreview(demo.bannerUrl);
             setLoading(false);
           }
         } else {
           const base = CONFIG.reportServerUrl.replace(/\/$/, '');
-          const url = `${base}/api/rt-profile/by-slug?slug=${encodeURIComponent(slug || '')}`;
-          const res = await fetch(url);
-          const json = (await res.json().catch(() => null)) as { data?: RtProfile } | null;
+          const token = getAdminToken() || '';
+          // Endpoint admin (requireSecret) — satu-satunya yang mengembalikan
+          // password saat ini & hasPin. Kalau rtId belum tersedia, jatuh ke
+          // by-slug publik (tanpa kredensial).
+          const url = rtId
+            ? `${base}/api/rt-profile?id=${rtId}`
+            : `${base}/api/rt-profile/by-slug?slug=${encodeURIComponent(slug || '')}`;
+          const headers: Record<string, string> = {};
+          if (token) headers.Authorization = `Bearer ${token}`;
+          const res = await fetch(url, { headers });
+          const json = (await res.json().catch(() => null)) as { data?: RtProfile; message?: string } | null;
           const data = json?.data;
-          if (!data) throw new Error('Profil tidak ditemukan');
+          if (!data) throw new Error(json?.message || 'Profil tidak ditemukan');
           if (!cancelled) {
-            setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: '' });
-            setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: '' });
+            const currentPassword = data.password || '';
+            setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: currentPassword });
+            setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: currentPassword });
+            setHasPin(!!data.hasPin);
             if (data.bannerUrl) setBannerPreview(data.bannerUrl);
             setLoading(false);
           }
@@ -119,7 +135,7 @@ export function AdminProfilView() {
     };
     void fetchProfile();
     return () => { cancelled = true; };
-  }, [isLoggedIn, slug]);
+  }, [isLoggedIn, slug, rtId]);
 
   const onPickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
@@ -231,8 +247,12 @@ export function AdminProfilView() {
       if (!res.ok) throw new Error(json?.message || `Gagal simpan ${res.status}`);
       const data = json?.data;
       if (data) {
-        setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: '' });
-        setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: '' });
+        // Respons admin mengembalikan password baru; PIN di-hash (tidak bisa
+        // dikembalikan), jadi form PIN dikosongkan & state "sudah diatur" di-set.
+        const savedPassword = data.password || '';
+        setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: savedPassword });
+        setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: savedPassword });
+        setHasPin(!!data.hasPin);
         setBannerFile(null);
         setEntry({
           id: data.id, nama: data.nama || '', alamat: data.alamat || '',
@@ -241,7 +261,12 @@ export function AdminProfilView() {
           slug: data.slug || slug || '', sheetId: data.sheetId || null,
         });
       }
-      setToast('Profil berhasil diperbarui');
+      const kredensialDiubah = !!diff.pin || !!diff.password;
+      setToast(
+        kredensialDiubah
+          ? 'PIN Warga dan/atau Password Pengurus berhasil diperbarui'
+          : 'Profil berhasil diperbarui'
+      );
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -304,7 +329,12 @@ export function AdminProfilView() {
             onChange={(e) => setForm((s) => ({ ...s, pin: e.target.value.replace(/\D/g, '').slice(0, 4) }))}
             fullWidth
             type={showPin ? 'text' : 'password'}
-            placeholder="PIN akses warga"
+            placeholder={hasPin ? '•••• (sudah diatur)' : 'Belum diatur'}
+            helperText={
+              hasPin
+                ? 'PIN saat ini sudah diatur — ketik 4 digit angka baru untuk menggantinya.'
+                : 'PIN belum diatur — ketik 4 digit angka untuk membuatnya.'
+            }
             slotProps={{
               input: {
                 inputMode: 'numeric',
