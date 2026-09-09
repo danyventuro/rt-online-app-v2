@@ -258,13 +258,13 @@ export function ShareReportShell({
       <Container maxWidth="lg" sx={{ py: { xs: 3, sm: 5 } }}>
         <ShareReportFirstLoad ready={contentReady}>{children}</ShareReportFirstLoad>
 
-        <Stack component="footer" spacing={1} sx={{ mt: { xs: 4, sm: 6 }, alignItems: 'center' }}>
-          <Divider flexItem />
+        <Stack component="footer" sx={{ mt: { xs: 4, sm: 6 }, alignItems: 'center' }}>
+          <Divider flexItem sx={{ mb: { xs: 3, sm: 5 } }} />
           <Box
             component="img"
             alt="RT Online"
             src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
-            sx={{ height: 28 }}
+            sx={{ height: 28, mb: 1.5 }}
           />
           <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
             {t('shell.sharedVia')}

@@ -378,8 +378,10 @@ export function ShareHomeView() {
                   position: 'relative',
                   overflow: 'hidden',
                   display: 'grid',
-                  // Give the saldo (blue) cell the room; warga (143) only needs a narrow column.
-                  gridTemplateColumns: 'minmax(0, 1fr) minmax(88px, max-content)',
+                  // Give the saldo (blue) cell the room; warga needs a narrow — but
+                  // not cramped — column. Kolom tak berubah jadi 1fr supaya nomor
+                  // warga tidak tersebar; min-nya dinaikkan sedikit dari 88 → 96.
+                  gridTemplateColumns: 'minmax(0, 1fr) minmax(96px, max-content)',
                 }}
               >
                 <StatTile
@@ -409,7 +411,14 @@ export function ShareHomeView() {
               kolom yang identik — kolom warga sengaja jauh lebih sempit. */}
                 <StatTile
                   label={t('beranda.warga')}
-                  sx={{ borderLeft: '1px dashed', borderLeftColor: 'divider' }}
+                  sx={{
+                    borderLeft: '1px dashed',
+                    borderLeftColor: 'divider',
+                    // Padding kiri/kanan dibuat simetris dan sedikit lebih lega di
+                    // desktop (md+) supaya nomor warga tidak terasa mepet ke tepi
+                    // kartu / garis pembatas. xs/sm tetap memakai SHARE_CARD_PAD.
+                    px: { xs: 2, sm: 3, md: 4 },
+                  }}
                 >
                   {wargaLoading && !tunggakan ? (
                     <Skeleton width={56} height={34} />

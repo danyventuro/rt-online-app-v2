@@ -564,7 +564,17 @@ function LedgerRow({
       }}
     >
       <Stack direction="row" sx={{ gap: 0.5, minWidth: 0, alignItems: 'center' }}>
-        <Typography variant={variant} sx={{ color: total ? 'primary.main' : 'text.primary' }}>
+        <Typography
+          variant={variant}
+          sx={{
+            color: total ? 'primary.main' : 'text.primary',
+            // Baris Arus Kas (strong) memakai subtitle2 demi ukuran/layout yang
+            // konsisten, tapi beratnya dibuat normal (500) — subtitle2 default
+            // 600 terkesan terlalu tebal untuk label ringkasan. `total` (baris
+            // total section) sengaja tidak disentuh.
+            fontWeight: strong ? 500 : undefined,
+          }}
+        >
           {label}
         </Typography>
         {/* Idiom disclosure standar: chevron kanan = tertutup, ke bawah = terbuka. */}
@@ -587,7 +597,11 @@ function LedgerRow({
       ) : (
         <Typography
           variant={variant}
-          sx={{ color: total ? 'primary.main' : TONE_COLOR[tone], ...AMOUNT_SX }}
+          sx={{
+            color: total ? 'primary.main' : TONE_COLOR[tone],
+            fontWeight: strong ? 500 : undefined,
+            ...AMOUNT_SX,
+          }}
         >
           {format(amount)}
         </Typography>
