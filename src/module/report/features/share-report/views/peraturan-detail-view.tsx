@@ -149,7 +149,7 @@ export function PeraturanDetailView({ peraturan, loading = false, error, onRetry
           {embedUrl ? (
             <Box
               component="iframe"
-              src={embedUrl}
+              src={`${embedUrl}#toolbar=0&navpanes=0&view=FitH`}
               title={peraturan.title}
               sx={{
                 width: 1,
