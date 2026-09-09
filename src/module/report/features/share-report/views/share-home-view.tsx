@@ -418,6 +418,13 @@ export function ShareHomeView() {
                     // desktop (md+) supaya nomor warga tidak terasa mepet ke tepi
                     // kartu / garis pembatas. xs/sm tetap memakai SHARE_CARD_PAD.
                     px: { xs: 2, sm: 3, md: 4 },
+                    // Mobile & tablet (< md): konten kolom Warga di-tengah-kan dan
+                    // dirapikan biar tidak terpotong di kanan / terlihat berat
+                    // sebelah. Desktop (md+) TIDAK diubah — tetap rata kiri.
+                    '@media (max-width: 899.98px)': {
+                      '& > div': { textAlign: 'center' },
+                      '& > div > div': { justifyContent: 'center' },
+                    },
                   }}
                 >
                   {wargaLoading && !tunggakan ? (

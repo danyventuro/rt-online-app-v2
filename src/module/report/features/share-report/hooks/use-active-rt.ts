@@ -133,29 +133,24 @@ export function useActiveShareSlug(): string | null {
   return slug ?? activeRt?.slug ?? null;
 }
 
-// Link "Halo RT" ke nomor yang benar-benar tersambung ke chatbot WA
-// (rt_state.no_hubung) — bukan wa_admin, yang cuma faktor login pengurus dan
-// sering nomor lain, jadi chat warga masuk ke nomor yang tidak menjawab.
-// wa_admin tetap dipakai sebagai cadangan (RT lama yang belum menyambungkan
-// chatbot), lalu nomor default, supaya tombol kontak TIDAK PERNAH hilang.
-// ?text= mengisi pesan pembuka supaya chatbot langsung punya konteks dan
-// warga tidak menghadapi kolom chat kosong.
-export function useWaAdminUrl(): string | null {
+// Link "Halo RT" / chatbot pembayaran ke nomor yang benar-benar tersambung ke
+// chatbot WA: rt_state.no_hubung. wa_admin TIDAK dipakai di sini — ia faktor
+// login pengurus & kebutuhan internal admin, bukan tujuan chat publik. Kalau
+// no_hubung kosong, jatuh ke nomor default bawaan supaya tombol kontak TIDAK
+// PERNAH hilang. ?text= mengisi pesan pembuka supaya chatbot langsung punya
+// konteks dan warga tidak menghadapi kolom chat kosong.
+export function useNoHubungUrl(): string | null {
   const activeRt = useActiveRt();
-  const raw =
-    activeRt?.noHubung ||
-    activeRt?.waAdmin ||
-    berandaSummary.waPakRt;
-  const wa = normalizeWaMeNumber(raw) || berandaSummary.waPakRt;
+  const wa = normalizeWaMeNumber(activeRt?.noHubung) || berandaSummary.waPakRt;
   const text = i18n.t('share-report:navigation.contactRtMessage', {
     rt: activeRt?.nama || 'RT',
   });
   return `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
 }
 
-// Nomor lokal Indonesia -> format internasional tanpa '+' yang diterima
-// wa.me: '081234567889' -> '6281234567889', '+6281234567890' -> '6281234567890',
-// '81234567890' (tanpa kode negara) -> '6281234567890'. Non-digit dibuang dulu.
+// Sanitasi & normalisasi nomor untuk wa.me: buang spasi/tanda/huruf (non-digit),
+// lalu '0' di awal ditukar kode negara 62, '+628...' menjadi '628...', dan nomor
+// tanpa kode negara ('812...') diawali '62'.
 function normalizeWaMeNumber(raw: string | null | undefined): string {
   const digits = String(raw || '').replace(/\D/g, '');
   if (!digits) return '';
