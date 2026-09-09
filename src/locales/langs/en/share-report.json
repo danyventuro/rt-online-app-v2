@@ -5,7 +5,7 @@
     "financialReport": "Finance",
     "duesReport": "Dues",
     "contactRt": "Halo RT",
-    "contactRtMessage": "Hello {{rt}}, I'm a resident. I'd like to ask something."
+    "contactRtMessage": "Hello RT {{rt}}, I'd like to check my RT dues."
   },
   "home": {
     "title": "Home"
