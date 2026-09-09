@@ -77,7 +77,7 @@ export function ShareReportShell({
       data-share-report-root
       sx={{
         minHeight: '100dvh',
-        pb: nav ? { xs: 'calc(76px + env(safe-area-inset-bottom))', sm: 12 } : 0,
+        pb: nav ? { xs: 'calc(76px + env(safe-area-inset-bottom))', sm: 9 } : 0,
         bgcolor: 'background.neutral',
         printColorAdjust: 'exact',
         '@media print': { pb: 0 },
@@ -258,8 +258,8 @@ export function ShareReportShell({
       <Container maxWidth="lg" sx={{ py: { xs: 3, sm: 5 } }}>
         <ShareReportFirstLoad ready={contentReady}>{children}</ShareReportFirstLoad>
 
-        <Stack component="footer" sx={{ mt: { xs: 4, sm: 6 }, alignItems: 'center' }}>
-          <Divider flexItem sx={{ mb: { xs: 4, sm: 5 } }} />
+        <Stack component="footer" sx={{ mt: { xs: 4, sm: 4 }, alignItems: 'center' }}>
+          <Divider flexItem sx={{ mb: { xs: 4, sm: 3 } }} />
           <Box
             component="img"
             alt="RT Online"
