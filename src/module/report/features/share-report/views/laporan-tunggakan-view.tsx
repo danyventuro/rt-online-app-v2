@@ -2,9 +2,9 @@ import type { TunggakanWarga } from '../types';
 
 import dayjs from 'dayjs';
 import { m } from 'framer-motion';
-import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { varAlpha } from 'minimal-shared/utils';
+import { useMemo, useState, useRef, useEffect } from 'react';
 
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
@@ -121,6 +121,40 @@ export function LaporanTunggakanView({ token }: Props) {
     [pickedBlock, blockFromUrl && matchBlockCode(blockFromUrl, blokCodes)].find(Boolean) ??
     blokCodes[0] ??
     '';
+
+  const prevFilterRef = useRef({ query, status });
+  useEffect(() => {
+    const prev = prevFilterRef.current;
+    if (prev.query === query && prev.status === status) return;
+    prevFilterRef.current = { query, status };
+
+    if (!data?.bloks) return;
+    const q = query.trim().toLowerCase();
+
+    const hasMatch = (warga: TunggakanWarga) => {
+      const paid = warga.totalAmount === 0;
+      if (status !== 'all' && (status === 'unpaid' ? paid : !paid)) return false;
+      if (
+        q &&
+        !warga.name.toLowerCase().includes(q) &&
+        !(warga.houseCode ?? '').toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    };
+
+    const currentMatches = data.bloks
+      .find((b) => b.code === selectedBlock)
+      ?.items.some(hasMatch);
+
+    if (!currentMatches) {
+      const firstMatch = data.bloks.find((b) => b.items.some(hasMatch));
+      if (firstMatch) {
+        setPickedBlock(firstMatch.code);
+      }
+    }
+  }, [query, status, data, selectedBlock]);
 
   const period = data?.period ?? dayjs().format('YYYY-MM');
 
