@@ -14,7 +14,7 @@ import { useTranslate } from 'src/locales';
 
 import { ShareReportIcon } from './share-report-icon';
 import { shareQueryString } from '../utils/share-query';
-import { useActiveRt, useWaAdminUrl } from '../hooks/use-active-rt';
+import { useActiveRt, useNoHubungUrl } from '../hooks/use-active-rt';
 
 // ----------------------------------------------------------------------
 
@@ -55,9 +55,9 @@ export function ShareBottomNav() {
   const barePathname =
     slug && pathname.startsWith(`/${slug}/`) ? pathname.slice(slug.length + 1) : pathname;
 
-  // Nomor WA dari wa_admin RT aktif (DB); fallback nomor default bila kosong —
-  // item kontak selalu tampil.
-  const waUrl = useWaAdminUrl();
+  // Nomor WA dari no_hubung (chatbot) RT aktif; fallback nomor default bila
+  // kosong — item kontak selalu tampil.
+  const waUrl = useNoHubungUrl();
 
   const items: NavigationItem[] = [
     {

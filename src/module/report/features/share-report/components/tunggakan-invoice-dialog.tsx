@@ -19,7 +19,7 @@ import { fRupiah } from 'src/shared/utils/format-number';
 import { parseMonth } from '../api';
 import { WargaIdentity } from './warga-identity';
 import { ShareReportIcon } from './share-report-icon';
-import { useWaAdminUrl } from '../hooks/use-active-rt';
+import { useNoHubungUrl } from '../hooks/use-active-rt';
 import { SHARE_ROW_PY, SHARE_CARD_PAD } from './share-report-shell';
 import { ScallopEdge, PerforationBand, ReceiptWatermark, receiptSurfaceSx } from './receipt-paper';
 
@@ -163,7 +163,7 @@ type Props = {
 
 export function TunggakanInvoiceDialog({ warga, rt, period, onClose }: Props) {
   const { t } = useTranslate('share-report');
-  const waUrl = useWaAdminUrl();
+  const waUrl = useNoHubungUrl();
   const theme = useTheme();
   const shouldReduceMotion = false;
   const titleId = useId();
