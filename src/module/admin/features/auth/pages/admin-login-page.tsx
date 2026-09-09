@@ -94,7 +94,7 @@ export function AdminLoginPage() {
         position: 'relative',
         overflow: 'hidden',
         p: 2,
-        backgroundImage: `url(${CONFIG.assetsDir}/assets/background/header-background.png)`,
+        backgroundImage: `url(${CONFIG.assetsDir}/assets/background/blue-pattern.png)`,
         backgroundRepeat: 'no-repeat',
         backgroundPosition: 'center',
         backgroundSize: 'cover',
