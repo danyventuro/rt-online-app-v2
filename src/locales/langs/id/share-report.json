@@ -5,7 +5,7 @@
     "financialReport": "Keuangan",
     "duesReport": "Iuran",
     "contactRt": "Halo RT",
-    "contactRtMessage": "Halo RT {{rt}}, saya ingin cek tagihan iuran."
+    "contactRtMessage": "Halo {{rt}}, saya ingin cek tagihan iuran."
   },
   "home": {
     "title": "Beranda"
