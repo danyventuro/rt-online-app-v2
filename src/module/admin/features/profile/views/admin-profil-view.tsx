@@ -42,6 +42,8 @@ type RtProfile = {
   noHubung: string;
   /** Khusus respons admin (requireSecret) — password saat ini (plaintext BE). */
   password?: string;
+  /** Khusus respons admin — PIN saat ini (dekripsi AES-256-GCM dari BE). */
+  pin?: string;
   /** Khusus respons admin — penanda PIN sudah diatur (nilai asli ter-hash). */
   hasPin?: boolean;
 };
@@ -71,7 +73,6 @@ export function AdminProfilView() {
   });
   const [showPin, setShowPin] = useState(false);
   const [showPw, setShowPw] = useState(false);
-  const [hasPin, setHasPin] = useState(false);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
 
@@ -98,7 +99,6 @@ export function AdminProfilView() {
           if (!cancelled) {
             setForm({ nama: demo.nama, alamat: demo.alamat, bannerUrl: demo.bannerUrl, pin: '', password: '' });
             setAwal({ nama: demo.nama, alamat: demo.alamat, bannerUrl: demo.bannerUrl, pin: '', password: '' });
-            setHasPin(false);
             if (demo.bannerUrl) setBannerPreview(demo.bannerUrl);
             setLoading(false);
           }
@@ -106,7 +106,7 @@ export function AdminProfilView() {
           const base = CONFIG.reportServerUrl.replace(/\/$/, '');
           const token = getAdminToken() || '';
           // Endpoint admin (requireSecret) — satu-satunya yang mengembalikan
-          // password saat ini & hasPin. Kalau rtId belum tersedia, jatuh ke
+          // password & PIN saat ini. Kalau rtId belum tersedia, jatuh ke
           // by-slug publik (tanpa kredensial).
           const url = rtId
             ? `${base}/api/rt-profile?id=${rtId}`
@@ -119,9 +119,9 @@ export function AdminProfilView() {
           if (!data) throw new Error(json?.message || 'Profil tidak ditemukan');
           if (!cancelled) {
             const currentPassword = data.password || '';
-            setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: currentPassword });
-            setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: currentPassword });
-            setHasPin(!!data.hasPin);
+            const currentPin = data.pin || '';
+            setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: currentPin, password: currentPassword });
+            setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: currentPin, password: currentPassword });
             if (data.bannerUrl) setBannerPreview(data.bannerUrl);
             setLoading(false);
           }
@@ -247,12 +247,12 @@ export function AdminProfilView() {
       if (!res.ok) throw new Error(json?.message || `Gagal simpan ${res.status}`);
       const data = json?.data;
       if (data) {
-        // Respons admin mengembalikan password baru; PIN di-hash (tidak bisa
-        // dikembalikan), jadi form PIN dikosongkan & state "sudah diatur" di-set.
+        // Respons admin mengembalikan password & PIN (dekripsi) yang baru —
+        // form di-refresh dengan nilai terbaru.
         const savedPassword = data.password || '';
-        setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: savedPassword });
-        setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: savedPassword });
-        setHasPin(!!data.hasPin);
+        const savedPin = data.pin || '';
+        setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: savedPin, password: savedPassword });
+        setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: savedPin, password: savedPassword });
         setBannerFile(null);
         setEntry({
           id: data.id, nama: data.nama || '', alamat: data.alamat || '',
@@ -329,12 +329,7 @@ export function AdminProfilView() {
             onChange={(e) => setForm((s) => ({ ...s, pin: e.target.value.replace(/\D/g, '').slice(0, 4) }))}
             fullWidth
             type={showPin ? 'text' : 'password'}
-            placeholder={hasPin ? '•••• (sudah diatur)' : 'Belum diatur'}
-            helperText={
-              hasPin
-                ? 'PIN saat ini sudah diatur — ketik 4 digit angka baru untuk menggantinya.'
-                : 'PIN belum diatur — ketik 4 digit angka untuk membuatnya.'
-            }
+            placeholder="4 digit angka"
             slotProps={{
               input: {
                 inputMode: 'numeric',
