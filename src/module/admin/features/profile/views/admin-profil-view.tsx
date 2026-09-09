@@ -7,7 +7,9 @@ import Stack from '@mui/material/Stack';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
+import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
+import InputAdornment from '@mui/material/InputAdornment';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { paths } from 'src/routes/paths';
@@ -49,16 +51,22 @@ export function AdminProfilView() {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  const [form, setForm] = useState<{ nama: string; alamat: string; bannerUrl: string }>({
+  const [form, setForm] = useState<{ nama: string; alamat: string; bannerUrl: string; pin: string; password: string }>({
     nama: '',
     alamat: '',
     bannerUrl: '',
+    pin: '',
+    password: '',
   });
-  const [awal, setAwal] = useState<{ nama: string; alamat: string; bannerUrl: string }>({
+  const [awal, setAwal] = useState<{ nama: string; alamat: string; bannerUrl: string; pin: string; password: string }>({
     nama: '',
     alamat: '',
     bannerUrl: '',
+    pin: '',
+    password: '',
   });
+  const [showPin, setShowPin] = useState(false);
+  const [showPw, setShowPw] = useState(false);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
 
@@ -83,8 +91,8 @@ export function AdminProfilView() {
             noHubung: '',
           };
           if (!cancelled) {
-            setForm({ nama: demo.nama, alamat: demo.alamat, bannerUrl: demo.bannerUrl });
-            setAwal({ nama: demo.nama, alamat: demo.alamat, bannerUrl: demo.bannerUrl });
+            setForm({ nama: demo.nama, alamat: demo.alamat, bannerUrl: demo.bannerUrl, pin: '', password: '' });
+            setAwal({ nama: demo.nama, alamat: demo.alamat, bannerUrl: demo.bannerUrl, pin: '', password: '' });
             if (demo.bannerUrl) setBannerPreview(demo.bannerUrl);
             setLoading(false);
           }
@@ -96,8 +104,8 @@ export function AdminProfilView() {
           const data = json?.data;
           if (!data) throw new Error('Profil tidak ditemukan');
           if (!cancelled) {
-            setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '' });
-            setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '' });
+            setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: '' });
+            setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: '' });
             if (data.bannerUrl) setBannerPreview(data.bannerUrl);
             setLoading(false);
           }
@@ -156,6 +164,10 @@ export function AdminProfilView() {
     const diff: Record<string, string> = {};
     const namaTrim = form.nama.trim();
     const alamatTrim = form.alamat.trim();
+    // PIN & Password hanya dikirim kalau diisi — untuk alasan keamanan keduanya
+    // tidak pernah di-isi-ulang dari server, jadi kosong = "tidak ada perubahan".
+    const pinUsulan = form.pin.trim();
+    const passwordUsulan = form.password;
     let bannerUrlToSend: string | null = null;
     try {
       bannerUrlToSend = await uploadBannerIfNeeded();
@@ -167,6 +179,24 @@ export function AdminProfilView() {
     if (namaTrim !== awal.nama.trim()) diff.nama = namaTrim;
     if (alamatTrim !== awal.alamat.trim()) diff.alamat = alamatTrim;
     if (bannerTrim !== awal.bannerUrl.trim()) diff.bannerUrl = bannerTrim;
+    if (form.pin !== awal.pin) {
+      if (pinUsulan) {
+        if (!/^\d{4}$/.test(pinUsulan)) {
+          setError('PIN harus tepat 4 digit angka.');
+          return;
+        }
+        diff.pin = pinUsulan;
+      }
+    }
+    if (form.password !== awal.password) {
+      if (passwordUsulan) {
+        if (passwordUsulan.length < 6) {
+          setError('Password baru minimal 6 karakter.');
+          return;
+        }
+        diff.password = passwordUsulan;
+      }
+    }
     if (!Object.keys(diff).length) {
       setToast('Tidak ada perubahan');
       return;
@@ -185,8 +215,8 @@ export function AdminProfilView() {
           sheetId: entry?.sheetId ?? null,
         };
         setEntry(newEntry as never);
-        setAwal({ nama: newEntry.nama, alamat: newEntry.alamat, bannerUrl: newEntry.bannerUrl });
-        setForm({ nama: newEntry.nama, alamat: newEntry.alamat, bannerUrl: newEntry.bannerUrl });
+        setAwal({ nama: newEntry.nama, alamat: newEntry.alamat, bannerUrl: newEntry.bannerUrl, pin: '', password: '' });
+        setForm({ nama: newEntry.nama, alamat: newEntry.alamat, bannerUrl: newEntry.bannerUrl, pin: '', password: '' });
         setBannerFile(null);
         setToast('Perubahan disimpan (demo)');
         return;
@@ -201,8 +231,8 @@ export function AdminProfilView() {
       if (!res.ok) throw new Error(json?.message || `Gagal simpan ${res.status}`);
       const data = json?.data;
       if (data) {
-        setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '' });
-        setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '' });
+        setAwal({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: '' });
+        setForm({ nama: data.nama || '', alamat: data.alamat || '', bannerUrl: data.bannerUrl || '', pin: '', password: '' });
         setBannerFile(null);
         setEntry({
           id: data.id, nama: data.nama || '', alamat: data.alamat || '',
@@ -266,6 +296,55 @@ export function AdminProfilView() {
             fullWidth
             multiline
             minRows={2}
+            sx={fieldSx}
+          />
+          <TextField
+            label="PIN Warga (4 digit)"
+            value={form.pin}
+            onChange={(e) => setForm((s) => ({ ...s, pin: e.target.value.replace(/\D/g, '').slice(0, 4) }))}
+            fullWidth
+            type={showPin ? 'text' : 'password'}
+            placeholder="PIN akses warga"
+            slotProps={{
+              input: {
+                inputMode: 'numeric',
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      edge="end"
+                      onClick={() => setShowPin((prev) => !prev)}
+                      aria-label={showPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
+                    >
+                      <Iconify icon={showPin ? 'solar:eye-closed-bold' : 'solar:eye-bold'} width={18} sx={{ color: 'text.disabled' }} />
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
+            }}
+            sx={fieldSx}
+          />
+          <TextField
+            label="Password Login Pengurus"
+            value={form.password}
+            onChange={(e) => setForm((s) => ({ ...s, password: e.target.value }))}
+            fullWidth
+            type={showPw ? 'text' : 'password'}
+            placeholder="Password baru pengurus"
+            slotProps={{
+              input: {
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      edge="end"
+                      onClick={() => setShowPw((prev) => !prev)}
+                      aria-label={showPw ? 'Sembunyikan password' : 'Tampilkan password'}
+                    >
+                      <Iconify icon={showPw ? 'solar:eye-closed-bold' : 'solar:eye-bold'} width={18} sx={{ color: 'text.disabled' }} />
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
+            }}
             sx={fieldSx}
           />
         </Stack>
