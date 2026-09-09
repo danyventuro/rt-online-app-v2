@@ -138,17 +138,28 @@ export function useActiveShareSlug(): string | null {
 // sering nomor lain, jadi chat warga masuk ke nomor yang tidak menjawab.
 // wa_admin tetap dipakai sebagai cadangan (RT lama yang belum menyambungkan
 // chatbot), lalu nomor default, supaya tombol kontak TIDAK PERNAH hilang.
-// Non-digit dibuang biar aman dipakai langsung di wa.me (format internasional
-// tanpa '+'); ?text= mengisi pesan pembuka supaya chatbot langsung punya
-// konteks dan warga tidak menghadapi kolom chat kosong.
+// ?text= mengisi pesan pembuka supaya chatbot langsung punya konteks dan
+// warga tidak menghadapi kolom chat kosong.
 export function useWaAdminUrl(): string | null {
   const activeRt = useActiveRt();
-  const wa =
-    activeRt?.noHubung?.replace(/\D/g, '') ||
-    activeRt?.waAdmin?.replace(/\D/g, '') ||
+  const raw =
+    activeRt?.noHubung ||
+    activeRt?.waAdmin ||
     berandaSummary.waPakRt;
+  const wa = normalizeWaMeNumber(raw) || berandaSummary.waPakRt;
   const text = i18n.t('share-report:navigation.contactRtMessage', {
     rt: activeRt?.nama || 'RT',
   });
   return `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
+}
+
+// Nomor lokal Indonesia -> format internasional tanpa '+' yang diterima
+// wa.me: '081234567889' -> '6281234567889', '+6281234567890' -> '6281234567890',
+// '81234567890' (tanpa kode negara) -> '6281234567890'. Non-digit dibuang dulu.
+function normalizeWaMeNumber(raw: string | null | undefined): string {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  if (digits.startsWith('62')) return digits;
+  return `62${digits}`;
 }
