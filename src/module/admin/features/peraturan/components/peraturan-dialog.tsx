@@ -39,41 +39,17 @@ const pickerSx = {
 export function PeraturanDialog({ open, onClose, onSave, initial }: Props) {
   const [judul, setJudul] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [image, setImage] = useState<File | null>(null);
-  const [ringkasan, setRingkasan] = useState('');
-  const [berlakuSejak, setBerlakuSejak] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
       setJudul(initial?.judul ?? '');
       setFile(null);
-      setImage(null);
-      setRingkasan(initial?.ringkasan ?? '');
-      setBerlakuSejak(initial?.berlaku_sejak ?? '');
       setError(null);
-      setImagePreview(initial?.image_url ?? null);
     }
   }, [open, initial]);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0] ?? null;
-    if (!selectedFile) return;
-    if (!selectedFile.type.startsWith('image/')) {
-      setError('File harus berupa gambar (JPG/PNG)');
-      return;
-    }
-    if (selectedFile.size > 5 * 1024 * 1024) {
-      setError('Maksimal ukuran file 5 MB');
-      return;
-    }
-    setImage(selectedFile);
-    const url = URL.createObjectURL(selectedFile);
-    setImagePreview(url);
-    setError(null);
-  };
 
   const handleSave = async () => {
     if (!judul.trim()) {
@@ -90,9 +66,9 @@ export function PeraturanDialog({ open, onClose, onSave, initial }: Props) {
       await onSave({
         judul: judul.trim(),
         file,
-        image,
-        ringkasan: ringkasan.trim(),
-        berlaku_sejak: berlakuSejak,
+        image: null,
+        ringkasan: '',
+        berlaku_sejak: '',
         existingUrl: initial?.file_url,
         existingImageUrl: initial?.image_url,
       });
@@ -105,7 +81,6 @@ export function PeraturanDialog({ open, onClose, onSave, initial }: Props) {
   };
 
   const fileStatus = file?.name ?? (initial?.file_url ? 'File sudah ada — pilih lagi untuk mengganti' : 'PDF, maksimal 5 MB');
-  const imageStatus = image?.name ?? (initial?.image_url ? 'Gambar sudah ada — pilih lagi untuk mengganti' : 'JPG atau PNG, opsional');
 
   return (
     <Dialog
@@ -126,23 +101,7 @@ export function PeraturanDialog({ open, onClose, onSave, initial }: Props) {
             required
             autoFocus
           />
-          <TextField
-            label="Ringkasan"
-            value={ringkasan}
-            onChange={(e) => setRingkasan(e.target.value)}
-            fullWidth
-            multiline
-            minRows={3}
-            placeholder="Ringkasan singkat isi peraturan (opsional)"
-          />
-          <TextField
-            label="Berlaku Sejak"
-            type="date"
-            value={berlakuSejak}
-            onChange={(e) => setBerlakuSejak(e.target.value)}
-            fullWidth
-            InputLabelProps={{ shrink: true }}
-          />
+
 
           <Box>
             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.75 }}>
@@ -162,57 +121,6 @@ export function PeraturanDialog({ open, onClose, onSave, initial }: Props) {
             </Button>
           </Box>
 
-          <Box>
-            <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.75 }}>
-              Gambar (opsional)
-            </Typography>
-            {imagePreview && (
-              <Box sx={{ position: 'relative', mb: 1 }}>
-                <Box
-                  component="img"
-                  src={imagePreview}
-                  alt="Pratinjau gambar peraturan"
-                  sx={{
-                    display: 'block',
-                    width: '100%',
-                    height: 140,
-                    objectFit: 'cover',
-                    borderRadius: 1.5,
-                    border: '1px solid',
-                    borderColor: 'divider',
-                  }}
-                />
-                <IconButton
-                  aria-label="Hapus gambar"
-                  onClick={() => { setImage(null); setImagePreview(null); }}
-                  sx={{
-                    position: 'absolute',
-                    top: 8,
-                    right: 8,
-                    width: 36,
-                    height: 36,
-                    bgcolor: 'rgba(0,0,0,0.55)',
-                    color: 'common.white',
-                    '&:hover': { bgcolor: 'rgba(0,0,0,0.7)' },
-                  }}
-                >
-                  <Iconify icon="solar:trash-bin-trash-bold" width={18} />
-                </IconButton>
-              </Box>
-            )}
-            <Button component="label" fullWidth sx={pickerSx}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Iconify icon="solar:gallery-add-bold" width={18} />
-                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                  {imagePreview ? 'Ganti Gambar' : 'Pilih Gambar'}
-                </Typography>
-              </Box>
-              <Typography variant="caption" sx={{ color: 'text.secondary', textTransform: 'none' }}>
-                {imageStatus}
-              </Typography>
-              <input type="file" hidden accept="image/jpeg,image/png" onChange={handleImageChange} />
-            </Button>
-          </Box>
 
           {error ? (
             <Alert severity="error" role="alert" sx={{ borderRadius: 1.5 }}>
