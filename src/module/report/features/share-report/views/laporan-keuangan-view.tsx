@@ -91,6 +91,7 @@ type Props = {
   earliestMonth?: string;
   /** Exact selectable periods when the data source exposes a finite range. */
   availableMonths?: string[];
+  isStandalone?: boolean;
 };
 
 const FALLBACK_YEAR_RANGE = 5;
@@ -138,7 +139,7 @@ const STATIC_SEGMENTS = new Set([
 
 // ----------------------------------------------------------------------
 
-export function LaporanKeuanganView({ token, startMonth, earliestMonth, availableMonths }: Props) {
+export function LaporanKeuanganView({ token, startMonth, earliestMonth, availableMonths, isStandalone }: Props) {
   const { t } = useTranslate('share-report');
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -158,9 +159,9 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
         earliestMonth && earliestMonth < fallbackStart ? earliestMonth : fallbackStart,
         thisMonth
       );
-  const [month, setMonth] = useState(() => resolveSelectableMonth(startMonth, selectableMonths));
+  const [month, setMonth] = useState(() => isStandalone ? startMonth : resolveSelectableMonth(startMonth, selectableMonths));
 
-  const params = token ? { token, startMonth: month } : null;
+  const params = token ? { token, startMonth: month, isStandalone } : null;
   const { data, loading, error, refresh } = useShareLaporanKeuangan(params);
 
   // Hero memajang saldo kas RT saat ini — tidak ikut bulan yang dibuka. Kalau
@@ -265,13 +266,15 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
                 label={t('keuangan.periodProgram')}
                 onChange={setProgram}
               />
-              <MonthYearSwitcher
-                value={month}
-                options={selectableMonths}
-                monthLabel={t('keuangan.periodMonth')}
-                yearLabel={t('keuangan.periodYear')}
-                onChange={setMonth}
-              />
+              {!isStandalone && (
+                <MonthYearSwitcher
+                  value={month}
+                  options={selectableMonths}
+                  monthLabel={t('keuangan.periodMonth')}
+                  yearLabel={t('keuangan.periodYear')}
+                  onChange={setMonth}
+                />
+              )}
             </Stack>
           }
         />
@@ -283,7 +286,7 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
           loading={busy}
           totalLabel={t('keuangan.sections.totalPenerimaan')}
           emptyDetail={t('keuangan.detail.emptyMasuk', { month: monthLabel })}
-          onBlockClick={handleBlockClick}
+          onBlockClick={isStandalone ? undefined : handleBlockClick}
         />
 
         <DetailCard
@@ -293,7 +296,7 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
           loading={busy}
           totalLabel={t('keuangan.sections.totalPengeluaran')}
           emptyDetail={t('keuangan.detail.emptyKeluar', { month: monthLabel })}
-          onBlockClick={handleBlockClick}
+          onBlockClick={isStandalone ? undefined : handleBlockClick}
         />
       </Stack>
     );
@@ -307,11 +310,13 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
       image={rtIdentity?.bannerUrl}
       loading={identityLoading}
       action={
-        <SharePhotoShareAction
-          rtName={rtIdentity?.name ?? heading.title}
-          shareTitle={rtIdentity?.housingName ?? undefined}
-          filename={`${t('keuangan.title')} - ${heading.title}`}
-        />
+        !isStandalone && (
+          <SharePhotoShareAction
+            rtName={rtIdentity?.name ?? heading.title}
+            shareTitle={rtIdentity?.housingName ?? undefined}
+            filename={`${t('keuangan.title')} - ${heading.title}`}
+          />
+        )
       }
     />
   );
@@ -321,6 +326,7 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
       title={t('keuangan.title')}
       hero={hero}
       contentReady={!token || !loading || !!data}
+      nav={!isStandalone}
     >
       {renderBody()}
     </ShareReportShell>
