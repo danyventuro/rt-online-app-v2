@@ -15,7 +15,7 @@ const INITIAL: State = { data: null, loading: true, error: null };
 
 export function useWhatsappLaporanKeuangan(params: LaporanKeuanganParams | null) {
   const key = JSON.stringify(params);
-  const stableParams = useMemo(() => params, [key]);
+  const stableParams = useMemo(() => params, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [state, setState] = useState<State>(INITIAL);
 

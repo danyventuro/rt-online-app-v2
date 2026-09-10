@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router';
 
 import { lazy, Suspense } from 'react';
+
 import { ShareReportRouteSkeleton } from 'src/module/report/features/share-report/components/share-report-skeleton';
 
 const WhatsAppLaporanKeuanganPage = lazy(() => import('src/module/report/features/share-report/pages/whatsapp-laporan-keuangan'));
