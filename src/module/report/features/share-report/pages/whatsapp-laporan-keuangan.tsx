@@ -1,8 +1,9 @@
 import dayjs from 'dayjs';
-import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router';
+import { useState, useEffect } from 'react';
 
 import { useSearchParams } from 'src/routes/hooks';
+
 import { useTranslate } from 'src/locales';
 import { CONFIG } from 'src/shared/config';
 
@@ -46,7 +47,7 @@ export default function WhatsAppLaporanKeuanganPage() {
       <LaporanKeuanganView
         token={token}
         startMonth={startMonth}
-        isStandalone={true}
+        isStandalone
       />
     </>
   );

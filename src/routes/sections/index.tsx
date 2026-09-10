@@ -5,8 +5,8 @@ import { lazy } from 'react';
 import { authRoutes } from './auth';
 import { adminRoutes } from './admin';
 import { shareRoutes } from './share';
-import { dashboardRoutes } from './dashboard';
 import { whatsappRoutes } from './whatsapp';
+import { dashboardRoutes } from './dashboard';
 
 // ----------------------------------------------------------------------
 
