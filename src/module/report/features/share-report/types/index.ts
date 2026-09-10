@@ -45,6 +45,7 @@ export type LaporanKeuanganParams = {
   token: string;
   /** YYYY-MM */
   startMonth: string;
+  isStandalone?: boolean;
 };
 
 /** Satu titik grafik tren: total Pemasukan & Pengeluaran sebuah bulan (Rp). */

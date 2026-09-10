@@ -3,7 +3,7 @@ import type { LaporanKeuanganData, LaporanKeuanganParams } from '../types';
 import i18n from 'i18next';
 import { useMemo, useState, useEffect, useCallback } from 'react';
 
-import { getLaporanKeuangan } from '../api';
+import { getLaporanKeuangan, getLaporanKeuanganWhatsapp } from '../api';
 
 // ----------------------------------------------------------------------
 
@@ -25,7 +25,9 @@ export function useShareLaporanKeuangan(params: LaporanKeuanganParams | null) {
     if (!stableParams) return;
     setState((prev) => ({ ...prev, loading: true, error: null }));
     try {
-      const data = await getLaporanKeuangan(stableParams);
+      const data = stableParams.isStandalone
+        ? await getLaporanKeuanganWhatsapp(stableParams)
+        : await getLaporanKeuangan(stableParams);
       setState({ data, loading: false, error: null });
     } catch (err) {
       setState((prev) => ({
