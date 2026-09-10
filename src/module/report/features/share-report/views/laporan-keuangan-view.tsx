@@ -166,9 +166,11 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
 
   // Hero memajang saldo kas RT saat ini — tidak ikut bulan yang dibuka. Kalau
   // yang dibuka memang bulan berjalan, pakai response yang sama supaya kasus
-  // paling umum tidak jadi dua request kembar.
+  // paling umum tidak jadi dua request kembar. Pada standalone mode, JWT
+  // hanya valid untuk `startMonth`, jadi kita TIDAK BOLEH fetch bulan berjalan.
   const viewingCurrentMonth = month === thisMonth;
-  const currentParams = token && !viewingCurrentMonth ? { token, startMonth: thisMonth } : null;
+  const useCurrentMonth = !isStandalone && !viewingCurrentMonth;
+  const currentParams = token && useCurrentMonth ? { token, startMonth: thisMonth } : null;
   const { data: currentData, loading: currentLoading } = useShareLaporanKeuangan(currentParams);
 
   const scrollToDetail = (targetId: DetailTarget) => {
@@ -224,8 +226,9 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
 
   // Hook dengan params null tidak pernah fetch dan `loading`-nya tetap true,
   // jadi flag-nya harus bercabang di viewingCurrentMonth — bukan currentLoading.
-  const saldoNow = (viewingCurrentMonth ? data : currentData)?.saldoAkhir.total;
-  const saldoNowLoading = viewingCurrentMonth ? busy : currentLoading || !currentData;
+  const saldoNowSource = isStandalone ? data : (viewingCurrentMonth ? data : currentData);
+  const saldoNow = saldoNowSource?.saldoAkhir.total;
+  const saldoNowLoading = isStandalone ? busy : (viewingCurrentMonth ? busy : currentLoading || !currentData);
 
   const renderBody = () => {
     if (!token) {
@@ -249,7 +252,7 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
     return (
       <Stack spacing={SHARE_CARD_SPACING} aria-busy={busy}>
         <SaldoDigest
-          label={t('keuangan.saldo.now')}
+          label={isStandalone ? t('keuangan.saldoKas.akhir') : t('keuangan.saldo.now')}
           amount={saldoNow ?? 0}
           loading={saldoNowLoading}
         />
@@ -266,7 +269,11 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
                 label={t('keuangan.periodProgram')}
                 onChange={setProgram}
               />
-              {!isStandalone && (
+              {isStandalone ? (
+                <Typography variant="subtitle2" sx={{ ml: 'auto', color: 'text.secondary' }}>
+                  {monthLabel}
+                </Typography>
+              ) : (
                 <MonthYearSwitcher
                   value={month}
                   options={selectableMonths}

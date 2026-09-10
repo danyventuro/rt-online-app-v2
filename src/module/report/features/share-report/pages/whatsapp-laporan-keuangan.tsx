@@ -37,7 +37,7 @@ export default function WhatsAppLaporanKeuanganPage() {
   }, [hash, search, searchParams]);
 
   const rawMonth = searchParams.get('start_month');
-  const startMonth = rawMonth && MONTH_RE.test(rawMonth) ? rawMonth : dayjs().format('YYYY-MM');
+  const startMonth = rawMonth && MONTH_RE.test(rawMonth) ? rawMonth : '';
 
   if (resolving) return <ShareReportRouteSkeleton variant="financial" />;
 
