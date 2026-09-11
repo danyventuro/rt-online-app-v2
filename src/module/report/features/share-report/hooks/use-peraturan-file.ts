@@ -9,31 +9,43 @@ import { getPeraturanFile } from '../api';
 // `X-Frame-Options: SAMEORIGIN` sementara FE ada di origin lain, jadi framenya
 // diblokir browser. Blob URL bersifat same-origin sehingga lolos XFO.
 //
-// Gagal ambil -> null, dan halaman jatuh ke tautan "buka file" yang memang
-// selalu ada (navigasi tab baru tidak kena XFO).
+// Ekspos status lengkap: `loading` (unduhan belum selesai) vs `failed`
+// (unduhan gagal — halaman jatuh ke tautan "buka file" yang selalu ada).
 
-export function usePeraturanFile(fileUrl: string | null): string | null {
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+export type PeraturanFileState = {
+  /** blob: URL siap dipasang ke <iframe>; `null` saat belum siap atau gagal. */
+  url: string | null;
+  /** true selama unduhan PDF berjalan. */
+  loading: boolean;
+  /** true kalau unduhan gagal — tampilkan state error, bukan iframe. */
+  failed: boolean;
+};
+
+export function usePeraturanFile(fileUrl: string | null): PeraturanFileState {
+  const [state, setState] = useState<{ url: string | null; failed: boolean }>({
+    url: null,
+    failed: false,
+  });
 
   useEffect(() => {
     if (!fileUrl) {
-      setBlobUrl(null);
+      setState({ url: null, failed: false });
       return undefined;
     }
 
     let dibatalkan = false;
     let dibuat: string | null = null;
 
+    setState({ url: null, failed: false });
+
     getPeraturanFile(fileUrl)
       .then((blob) => {
-        // Efek sudah dibersihkan (fileUrl berubah / komponen lepas) sebelum
-        // unduhan selesai: jangan bikin URL yang tidak akan pernah di-revoke.
         if (dibatalkan) return;
         dibuat = URL.createObjectURL(blob);
-        setBlobUrl(dibuat);
+        setState({ url: dibuat, failed: false });
       })
       .catch(() => {
-        if (!dibatalkan) setBlobUrl(null);
+        if (!dibatalkan) setState({ url: null, failed: true });
       });
 
     return () => {
@@ -42,5 +54,7 @@ export function usePeraturanFile(fileUrl: string | null): string | null {
     };
   }, [fileUrl]);
 
-  return blobUrl;
+  const loading = state.url === null && !state.failed;
+
+  return { ...state, loading };
 }
