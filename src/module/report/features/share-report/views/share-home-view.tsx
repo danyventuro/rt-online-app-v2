@@ -144,7 +144,10 @@ export function ShareHomeView() {
   // keuangan RT mana pun bisa dibaca bermodal slug.
   const token = useShareToken();
   const thisMonth = dayjs().format('YYYY-MM');
-  const keuanganParams = financialsReady && token ? { token, startMonth: thisMonth } : null;
+  // Saldo Kas RT = saldo akhir BULAN PALING AKHIR. Tanpa start_month, BE ambil
+  // snapshot bulanan terakhir (max periode) — bukan bulan berjalan / periode
+  // yang kebetulan tampil di sheet.
+  const keuanganParams = financialsReady && token ? { token } : null;
   const { data: keuangan, loading, error, refresh } = useShareLaporanKeuangan(keuanganParams);
   const chartMonth = dayjs(`${keuangan?.period ?? thisMonth}-01`);
   const saldoLoading = loading && !keuangan;
