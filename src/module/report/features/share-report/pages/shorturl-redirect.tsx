@@ -32,7 +32,7 @@ export default function ShortUrlRedirectPage() {
           if (!url) throw new Error('URL kosong');
           if (!cancelled) window.location.replace(url);
         } catch {
-          if (!cancelled) setError('Tautan laporan keuangan sudah kadaluarsa (berlaku 1 jam) atau tidak ditemukan.');
+          if (!cancelled) setError('Tautan laporan keuangan tidak ditemukan atau tidak valid.');
         }
       })();
     } else {
