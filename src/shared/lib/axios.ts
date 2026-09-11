@@ -240,6 +240,9 @@ export const endpoints = {
     // Kode format LAMA (yang masih memuat slug) tetap dilayani tanpa param ini.
     bukti: (kodeRef: string, slug?: string) =>
       `/api/bukti/${kodeRef}${slug ? `?slug=${encodeURIComponent(slug)}` : ''}`,
+    whatsapp: {
+      laporanKeuangan: '/api/whatsapp-report/laporan-keuangan',
+    },
   },
   paket: {
     generateQr: '/api/payment/generate-qr',

@@ -212,6 +212,25 @@ export async function getLaporanKeuangan(
   };
 }
 
+export async function getLaporanKeuanganWhatsapp(
+  params: LaporanKeuanganParams
+): Promise<LaporanKeuanganData> {
+  const res = await axios.get<unknown>(
+    endpoints.report.whatsapp.laporanKeuangan,
+    shareRequestConfig(params.token, { start_month: params.startMonth })
+  );
+  const root = unwrapRoot(res.data);
+
+  return {
+    rt: mapRt(root.rt),
+    period: parseMonth(toStr(root.periode)),
+    saldoAwal: mapKeuanganSection(root.saldo_awal),
+    penerimaan: mapKeuanganSection(root.penerimaan),
+    pengeluaran: mapKeuanganSection(root.pengeluaran),
+    saldoAkhir: mapKeuanganSection(root.saldo_akhir),
+  };
+}
+
 // Graf tren beranda: SATU panggilan yang dibaca dari snapshot bulanan Postgres
 // (worker/backfill yang mengisinya) — bukan N request per bulan yang bikin BE
 // mem-flip sel periode sheet tiap bulan lampau (lambat, bisa 504). Mode demo

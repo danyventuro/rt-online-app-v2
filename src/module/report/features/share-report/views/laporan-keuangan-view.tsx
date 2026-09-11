@@ -91,6 +91,7 @@ type Props = {
   earliestMonth?: string;
   /** Exact selectable periods when the data source exposes a finite range. */
   availableMonths?: string[];
+  isStandalone?: boolean;
 };
 
 const FALLBACK_YEAR_RANGE = 5;
@@ -138,7 +139,7 @@ const STATIC_SEGMENTS = new Set([
 
 // ----------------------------------------------------------------------
 
-export function LaporanKeuanganView({ token, startMonth, earliestMonth, availableMonths }: Props) {
+export function LaporanKeuanganView({ token, startMonth, earliestMonth, availableMonths, isStandalone }: Props) {
   const { t } = useTranslate('share-report');
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -158,16 +159,18 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
         earliestMonth && earliestMonth < fallbackStart ? earliestMonth : fallbackStart,
         thisMonth
       );
-  const [month, setMonth] = useState(() => resolveSelectableMonth(startMonth, selectableMonths));
+  const [month, setMonth] = useState(() => isStandalone ? startMonth : resolveSelectableMonth(startMonth, selectableMonths));
 
-  const params = token ? { token, startMonth: month } : null;
+  const params = token ? { token, startMonth: month, isStandalone } : null;
   const { data, loading, error, refresh } = useShareLaporanKeuangan(params);
 
   // Hero memajang saldo kas RT saat ini — tidak ikut bulan yang dibuka. Kalau
   // yang dibuka memang bulan berjalan, pakai response yang sama supaya kasus
-  // paling umum tidak jadi dua request kembar.
+  // paling umum tidak jadi dua request kembar. Pada standalone mode, JWT
+  // hanya valid untuk `startMonth`, jadi kita TIDAK BOLEH fetch bulan berjalan.
   const viewingCurrentMonth = month === thisMonth;
-  const currentParams = token && !viewingCurrentMonth ? { token, startMonth: thisMonth } : null;
+  const useCurrentMonth = !isStandalone && !viewingCurrentMonth;
+  const currentParams = token && useCurrentMonth ? { token, startMonth: thisMonth } : null;
   const { data: currentData, loading: currentLoading } = useShareLaporanKeuangan(currentParams);
 
   const scrollToDetail = (targetId: DetailTarget) => {
@@ -223,8 +226,9 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
 
   // Hook dengan params null tidak pernah fetch dan `loading`-nya tetap true,
   // jadi flag-nya harus bercabang di viewingCurrentMonth — bukan currentLoading.
-  const saldoNow = (viewingCurrentMonth ? data : currentData)?.saldoAkhir.total;
-  const saldoNowLoading = viewingCurrentMonth ? busy : currentLoading || !currentData;
+  const saldoNowSource = isStandalone ? data : (viewingCurrentMonth ? data : currentData);
+  const saldoNow = saldoNowSource?.saldoAkhir.total;
+  const saldoNowLoading = isStandalone ? busy : (viewingCurrentMonth ? busy : currentLoading || !currentData);
 
   const renderBody = () => {
     if (!token) {
@@ -248,7 +252,7 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
     return (
       <Stack spacing={SHARE_CARD_SPACING} aria-busy={busy}>
         <SaldoDigest
-          label={t('keuangan.saldo.now')}
+          label={isStandalone ? t('keuangan.saldoKas.akhir') : t('keuangan.saldo.now')}
           amount={saldoNow ?? 0}
           loading={saldoNowLoading}
         />
@@ -265,13 +269,19 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
                 label={t('keuangan.periodProgram')}
                 onChange={setProgram}
               />
-              <MonthYearSwitcher
-                value={month}
-                options={selectableMonths}
-                monthLabel={t('keuangan.periodMonth')}
-                yearLabel={t('keuangan.periodYear')}
-                onChange={setMonth}
-              />
+              {isStandalone ? (
+                <Typography variant="subtitle2" sx={{ ml: 'auto', color: 'text.secondary' }}>
+                  {monthLabel}
+                </Typography>
+              ) : (
+                <MonthYearSwitcher
+                  value={month}
+                  options={selectableMonths}
+                  monthLabel={t('keuangan.periodMonth')}
+                  yearLabel={t('keuangan.periodYear')}
+                  onChange={setMonth}
+                />
+              )}
             </Stack>
           }
         />
@@ -283,7 +293,7 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
           loading={busy}
           totalLabel={t('keuangan.sections.totalPenerimaan')}
           emptyDetail={t('keuangan.detail.emptyMasuk', { month: monthLabel })}
-          onBlockClick={handleBlockClick}
+          onBlockClick={isStandalone ? undefined : handleBlockClick}
         />
 
         <DetailCard
@@ -293,7 +303,7 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
           loading={busy}
           totalLabel={t('keuangan.sections.totalPengeluaran')}
           emptyDetail={t('keuangan.detail.emptyKeluar', { month: monthLabel })}
-          onBlockClick={handleBlockClick}
+          onBlockClick={isStandalone ? undefined : handleBlockClick}
         />
       </Stack>
     );
@@ -307,11 +317,13 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
       image={rtIdentity?.bannerUrl}
       loading={identityLoading}
       action={
-        <SharePhotoShareAction
-          rtName={rtIdentity?.name ?? heading.title}
-          shareTitle={rtIdentity?.housingName ?? undefined}
-          filename={`${t('keuangan.title')} - ${heading.title}`}
-        />
+        !isStandalone && (
+          <SharePhotoShareAction
+            rtName={rtIdentity?.name ?? heading.title}
+            shareTitle={rtIdentity?.housingName ?? undefined}
+            filename={`${t('keuangan.title')} - ${heading.title}`}
+          />
+        )
       }
     />
   );
@@ -321,6 +333,7 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
       title={t('keuangan.title')}
       hero={hero}
       contentReady={!token || !loading || !!data}
+      nav={!isStandalone}
     >
       {renderBody()}
     </ShareReportShell>

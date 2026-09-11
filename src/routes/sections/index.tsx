@@ -5,6 +5,7 @@ import { lazy } from 'react';
 import { authRoutes } from './auth';
 import { adminRoutes } from './admin';
 import { shareRoutes } from './share';
+import { whatsappRoutes } from './whatsapp';
 import { dashboardRoutes } from './dashboard';
 
 // ----------------------------------------------------------------------
@@ -21,6 +22,9 @@ export const routesSection: RouteObject[] = [
   // Public share reports (token-based, no auth). Memiliki root '/' — index
   // route-nya me-render home share langsung, tanpa redirect.
   ...shareRoutes,
+
+  // WhatsApp standalone reports
+  ...whatsappRoutes,
 
   // Dashboard (mounted at '/')
   ...dashboardRoutes,
