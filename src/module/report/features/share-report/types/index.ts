@@ -43,8 +43,8 @@ export type LaporanKeuanganData = {
 
 export type LaporanKeuanganParams = {
   token: string;
-  /** YYYY-MM */
-  startMonth: string;
+  /** YYYY-MM — kosong = ambil bulan paling akhir / periode sheet saat ini. */
+  startMonth?: string;
   isStandalone?: boolean;
 };
 

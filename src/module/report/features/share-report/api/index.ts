@@ -185,8 +185,8 @@ export async function getLaporanKeuangan(
     const months = LOCAL_KEUANGAN_MONTHS;
     const first = months[0];
     const last = months[months.length - 1];
-    const key =
-      params.startMonth < first ? first : params.startMonth > last ? last : params.startMonth;
+    const target = params.startMonth ?? last;
+    const key = target < first ? first : target > last ? last : target;
     const result = structuredClone(localLaporanKeuanganByMonth[key] ?? localLaporanKeuangan);
     result.period = key;
     return result;
@@ -196,9 +196,11 @@ export async function getLaporanKeuangan(
   // (Postgres snapshot / plain sheet read); any other month makes it flip the
   // sheet's period cell, wait for recalc, and flip it back — slower, and it
   // touches the shared sheet, so this is not free (INTEGRASI-FE-BE.md §2.1).
+  // Tanpa start_month, BE mengembalikan SALDO AKHIR BULAN PALING AKHIR.
+  const queryParams = params.startMonth ? { start_month: params.startMonth } : {};
   const res = await axios.get<unknown>(
     endpoints.report.share.laporanKeuangan,
-    shareRequestConfig(params.token, { start_month: params.startMonth })
+    shareRequestConfig(params.token, queryParams)
   );
   const root = unwrapRoot(res.data);
 
