@@ -88,7 +88,7 @@ export function ShareReportRouteSkeleton({ variant }: { variant: ShareReportSkel
         {variant === 'home' ? <HomeRouteSkeleton /> : null}
         {variant === 'financial' ? <FinancialRouteSkeleton /> : null}
         {variant === 'dues' ? <DuesRouteSkeleton /> : null}
-        {variant === 'peraturan' ? <PeraturanRouteSkeleton /> : null}
+        {variant === 'peraturan' ? <PeraturanPageSkeleton /> : null}
         {variant === 'bukti' ? <BuktiRouteSkeleton /> : null}
       </Container>
 
@@ -266,19 +266,33 @@ function FinancialRouteSkeleton() {
   );
 }
 
-// Dipakai juga oleh halaman baca peraturan selagi daftarnya diambil dari BE.
-export function PeraturanRouteSkeleton() {
-  // Bentuk sama dengan halaman baca peraturan: satu kartu yang menimpa banner
+// Skeleton halaman baca peraturan (layout reader baru: bar + area PDF full).
+// Dipakai saat peraturan belum ditemukan di daftar (masih loading / resolving).
+export function PeraturanPageSkeleton() {
   return (
-    <Card sx={{ mt: { xs: -8, sm: -9, md: -11 }, position: 'relative', zIndex: 1 }}>
-      <Stack spacing={2} sx={{ px: SHARE_CARD_PAD, py: { xs: 3, sm: 4 } }}>
-        <Box>
-          <ShareReportSkeleton width="100%" height={18} />
-          <ShareReportSkeleton width="64%" height={18} />
-        </Box>
-        <ShareReportSkeleton variant="rounded" sx={{ height: { xs: '60dvh', sm: '70dvh' } }} />
-      </Stack>
-    </Card>
+    <Box component="main" data-peraturan-root sx={{ minHeight: '100dvh', bgcolor: 'background.neutral' }}>
+      <Box
+        component="header"
+        sx={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 10,
+          bgcolor: 'background.paper',
+          borderBottom: '1px solid',
+          borderColor: 'divider',
+        }}
+      >
+        <Container maxWidth="lg">
+          <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', py: 1, minHeight: 64 }}>
+            <ShareReportSkeleton variant="circular" width={36} height={36} />
+            <ShareReportSkeleton width="42%" height={20} />
+          </Stack>
+        </Container>
+      </Box>
+      <Box sx={{ p: { xs: 2, sm: 3 } }}>
+        <ShareReportSkeleton variant="rounded" sx={{ width: 1, height: { xs: '82dvh', sm: 640 } }} />
+      </Box>
+    </Box>
   );
 }
 

@@ -444,13 +444,22 @@ export async function getPeraturan(
 //   2. Authorization bukan header simple, jadi GET-nya berubah jadi preflight.
 // `fetch` tanpa kredensial menghindari keduanya; berkasnya memang publik.
 //
-// Origin `fileUrl` dikunci ke CONFIG.reportServerUrl: mapPeraturan() tidak
-// memvalidasi scheme/host, jadi tanpa penjaga ini payload BE yang salah (atau
+// Origin `fileUrl` dikunci ke allowlist: origin CONFIG.reportServerUrl (BE
+// yang dikonfigurasi) + `FILE_URL_ALLOWED_ORIGINS` di bawah (host CDN BE
+// production yang menyimpan PDF). mapPeraturan() tidak memvalidasi
+// scheme/host, jadi tanpa penjaga ini payload BE yang salah (atau
 // dikompromikan) bisa mengarahkan permintaan warga ke host mana pun.
+export const FILE_URL_ALLOWED_ORIGINS = [
+  // Production BE — file PDF peraturan di-serve dari host ini (lihat
+  // RTOnline-Express/.env: FILES_HOST / server public URL).
+  'https://api-rtonline.venturo.id',
+];
+
 export async function getPeraturanFile(fileUrl: string): Promise<Blob> {
   const base = CONFIG.reportServerUrl;
   const normalizedUrl = fileUrl.startsWith('http://') ? `https://${fileUrl.slice(7)}` : fileUrl;
-  if (!base || new URL(normalizedUrl, base).origin !== new URL(base).origin) {
+  const allowed = [base && new URL(base).origin, ...FILE_URL_ALLOWED_ORIGINS].filter(Boolean);
+  if (!allowed.length || !allowed.includes(new URL(normalizedUrl, base).origin)) {
     throw new Error(`file_url di luar origin API laporan: ${fileUrl}`);
   }
 
