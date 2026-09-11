@@ -42,8 +42,9 @@
     "back": "Home",
     "notFound": "Rule not found",
     "notFoundDetail": "The rule you are looking for is no longer available. Go back to the home page to see the rules currently in effect.",
-    "viewerHint": "Cannot read the PDF here?",
-    "openFile": "Open in a new tab"
+    "openFile": "Open PDF",
+    "loadFailedTitle": "Failed to load PDF",
+    "loadFailedDetail": "Check your connection and try again, or open the regulation file in a new tab."
   },
   "bukti": {
     "title": "Payment Receipt",
