@@ -270,7 +270,11 @@ function FinancialRouteSkeleton() {
 // Dipakai saat peraturan belum ditemukan di daftar (masih loading / resolving).
 export function PeraturanPageSkeleton() {
   return (
-    <Box component="main" data-peraturan-root sx={{ minHeight: '100dvh', bgcolor: 'background.neutral' }}>
+    <Box
+      component="main"
+      data-peraturan-root
+      sx={{ minHeight: '100dvh', pb: 'calc(76px + env(safe-area-inset-bottom))', bgcolor: 'background.neutral' }}
+    >
       <Box
         component="header"
         sx={{
@@ -283,15 +287,17 @@ export function PeraturanPageSkeleton() {
         }}
       >
         <Container maxWidth="lg">
-          <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', py: 1, minHeight: 64 }}>
+          <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', minHeight: 56 }}>
             <ShareReportSkeleton variant="circular" width={36} height={36} />
-            <ShareReportSkeleton width="42%" height={20} />
+            <ShareReportSkeleton width={92} height={14} sx={{ borderRadius: 1 }} />
+            <ShareReportSkeleton width="42%" height={20} sx={{ ml: 1 }} />
           </Stack>
         </Container>
       </Box>
       <Box sx={{ p: { xs: 2, sm: 3 } }}>
         <ShareReportSkeleton variant="rounded" sx={{ width: 1, height: { xs: '82dvh', sm: 640 } }} />
       </Box>
+      <SkeletonBottomNav />
     </Box>
   );
 }
