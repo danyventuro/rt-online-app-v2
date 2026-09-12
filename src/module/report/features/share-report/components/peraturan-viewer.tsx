@@ -65,16 +65,6 @@ export function PeraturanBar({ backHref, title, fileUrl }: PeraturanBarProps) {
             <ShareReportIcon name="alt-arrow-left" />
           </IconButton>
 
-          <Box
-            component="img"
-            alt="RT Online"
-            src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
-            sx={{
-              flexShrink: 0,
-              height: 24,
-            }}
-          />
-
           {title ? (
             <Typography
               noWrap
