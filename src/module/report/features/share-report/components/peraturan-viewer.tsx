@@ -47,8 +47,7 @@ export function PeraturanBar({ backHref, title, fileUrl }: PeraturanBarProps) {
         position: 'sticky',
         top: 0,
         zIndex: 10,
-        bgcolor: 'primary.main',
-        color: 'primary.contrastText',
+        bgcolor: 'background.paper',
         borderBottom: '1px solid',
         borderColor: 'divider',
         '@media print': { display: 'none' },
@@ -60,9 +59,8 @@ export function PeraturanBar({ backHref, title, fileUrl }: PeraturanBarProps) {
             component={RouterLink}
             href={backHref}
             size="small"
-            color="inherit"
             aria-label={t('peraturan.back')}
-            sx={{ flexShrink: 0, border: '1px solid', borderColor: 'rgba(255,255,255,0.35)' }}
+            sx={{ flexShrink: 0, border: '1px solid', borderColor: 'divider' }}
           >
             <ShareReportIcon name="alt-arrow-left" />
           </IconButton>
@@ -74,7 +72,6 @@ export function PeraturanBar({ backHref, title, fileUrl }: PeraturanBarProps) {
             sx={{
               flexShrink: 0,
               height: 24,
-              filter: 'brightness(0) invert(1)',
             }}
           />
 
@@ -86,6 +83,7 @@ export function PeraturanBar({ backHref, title, fileUrl }: PeraturanBarProps) {
                 flexGrow: 1,
                 typography: { xs: 'subtitle1', sm: 'h6' },
                 fontWeight: 700,
+                color: 'text.primary',
               }}
             >
               {title}
@@ -102,9 +100,8 @@ export function PeraturanBar({ backHref, title, fileUrl }: PeraturanBarProps) {
               rel="noopener noreferrer"
               size="small"
               variant="outlined"
-              color="inherit"
               startIcon={<ShareReportIcon name="download" />}
-              sx={{ flexShrink: 0, borderRadius: 99, px: 1.5, borderColor: 'rgba(255,255,255,0.35)' }}
+              sx={{ flexShrink: 0, borderRadius: 99, px: 1.5 }}
             >
               {t('peraturan.openFile')}
             </Button>

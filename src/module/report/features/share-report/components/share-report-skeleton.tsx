@@ -281,16 +281,16 @@ export function PeraturanPageSkeleton() {
           position: 'sticky',
           top: 0,
           zIndex: 10,
-          bgcolor: 'primary.main',
+          bgcolor: 'background.paper',
           borderBottom: '1px solid',
           borderColor: 'divider',
         }}
       >
         <Container maxWidth="lg">
           <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', minHeight: 56 }}>
-            <ShareReportSkeleton inverse variant="circular" width={36} height={36} />
-            <ShareReportSkeleton inverse width={92} height={14} sx={{ borderRadius: 1 }} />
-            <ShareReportSkeleton inverse width="42%" height={20} sx={{ ml: 1 }} />
+            <ShareReportSkeleton variant="circular" width={36} height={36} />
+            <ShareReportSkeleton width={92} height={14} sx={{ borderRadius: 1 }} />
+            <ShareReportSkeleton width="42%" height={20} sx={{ ml: 1 }} />
           </Stack>
         </Container>
       </Box>
