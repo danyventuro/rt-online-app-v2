@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Peraturan } from '../types';
 
-import dayjs from 'dayjs';
-
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
@@ -29,37 +27,17 @@ import { usePeraturanFile } from '../hooks/use-peraturan-file';
 // usePeraturanFile: proxy API kirim X-Frame-Options SAMEORIGIN, jadi embed
 // langsung diblokir browser). FE tidak pernah merender HTML dari BE.
 
-const BAR_H = 56;
-
-function barTitle(title: string, effectiveFrom?: string | null) {
-  return (
-    <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-      <Typography noWrap variant="subtitle2" sx={{ lineHeight: 1.4 }}>
-        {title}
-      </Typography>
-      {effectiveFrom ? (
-        <Typography
-          noWrap
-          variant="caption"
-          sx={{ color: 'rgba(255,255,255,0.78)', lineHeight: 1.4, display: 'block' }}
-        >
-          {dayjs(effectiveFrom).format('DD MMMM YYYY')}
-        </Typography>
-      ) : null}
-    </Box>
-  );
-}
+const BAR_H = 64;
 
 type PeraturanBarProps = {
   backHref: string;
-  /** Ada → render judul + tanggal berlaku. Tanpa ini bar hanya berisi back. */
+  /** Ada → render judul peraturan (satu baris, tanpa tanggal). */
   title?: string;
-  effectiveFrom?: string | null;
   /** Ada → render tombol "Buka file PDF" (navigasi tab baru, lolos XFO). */
   fileUrl?: string;
 };
 
-export function PeraturanBar({ backHref, title, effectiveFrom, fileUrl }: PeraturanBarProps) {
+export function PeraturanBar({ backHref, title, fileUrl }: PeraturanBarProps) {
   const { t } = useTranslate('share-report');
 
   return (
@@ -76,7 +54,7 @@ export function PeraturanBar({ backHref, title, effectiveFrom, fileUrl }: Peratu
         '@media print': { display: 'none' },
       }}
     >
-      <Container maxWidth="lg">
+      <Container maxWidth="lg" sx={{ height: 1 }}>
         <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', minHeight: BAR_H }}>
           <IconButton
             component={RouterLink}
@@ -95,12 +73,26 @@ export function PeraturanBar({ backHref, title, effectiveFrom, fileUrl }: Peratu
             src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
             sx={{
               flexShrink: 0,
-              height: 18,
+              height: 24,
               filter: 'brightness(0) invert(1)',
             }}
           />
 
-          {title ? barTitle(title, effectiveFrom) : <Box sx={{ flexGrow: 1 }} />}
+          {title ? (
+            <Typography
+              noWrap
+              sx={{
+                minWidth: 0,
+                flexGrow: 1,
+                typography: { xs: 'subtitle1', sm: 'h6' },
+                fontWeight: 700,
+              }}
+            >
+              {title}
+            </Typography>
+          ) : (
+            <Box sx={{ flexGrow: 1 }} />
+          )}
 
           {fileUrl ? (
             <Button
@@ -145,12 +137,11 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
       <PeraturanBar
         backHref={backHref}
         title={peraturan.title}
-        effectiveFrom={peraturan.effectiveFrom}
         fileUrl={peraturan.fileUrl}
       />
       {/* Area PDF setinggi satu layar (di bawah bar) — footer muncul saat scroll,
           sama seperti halaman share lain, nav fixed tidak menutupi konten. */}
-      <Box sx={{ position: 'relative', height: 'calc(100dvh - 56px)', minHeight: 480 }}>
+      <Box sx={{ position: 'relative', height: 'calc(100dvh - 64px)', minHeight: 480 }}>
         <PeraturanContent peraturan={peraturan} url={url} loading={loading} failed={failed} />
       </Box>
 
