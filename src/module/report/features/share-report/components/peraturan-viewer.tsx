@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 import type { Peraturan } from '../types';
 
-import dayjs from 'dayjs';
-
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
+import Divider from '@mui/material/Divider';
 import Container from '@mui/material/Container';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
@@ -13,27 +12,32 @@ import Typography from '@mui/material/Typography';
 import { RouterLink } from 'src/routes/components';
 
 import { useTranslate } from 'src/locales';
+import { CONFIG } from 'src/shared/config';
 
+import { ShareBottomNav } from './share-bottom-nav';
 import { ShareReportIcon } from './share-report-icon';
 import { ShareReportSkeleton } from './share-report-skeleton';
 import { usePeraturanFile } from '../hooks/use-peraturan-file';
 
 // ----------------------------------------------------------------------
-// Halaman baca satu peraturan — READER PDF layar penuh. Judul + tanggal hanya
-// bar tipis di atas; ruang tersisa seluruhnya iframe blob PDF (lihat
+// Halaman baca satu peraturan — READER PDF layar penuh. Bar atas memakai
+// bahasa visual yang sama dengan shell share lain (biru brand + logo
+// invert), supaya halaman ini terasa satu aplikasi — bukan halaman asing.
+// PDF tetap dominan: satu bar ramping, sisanya iframe blob (lihat
 // usePeraturanFile: proxy API kirim X-Frame-Options SAMEORIGIN, jadi embed
 // langsung diblokir browser). FE tidak pernah merender HTML dari BE.
 
+const BAR_H = 64;
+
 type PeraturanBarProps = {
   backHref: string;
-  /** Ada → render judul + tanggal berlaku. Tanpa ini bar hanya berisi back. */
+  /** Ada → render judul peraturan (satu baris, tanpa tanggal). */
   title?: string;
-  effectiveFrom?: string | null;
   /** Ada → render tombol "Buka file PDF" (navigasi tab baru, lolos XFO). */
   fileUrl?: string;
 };
 
-export function PeraturanBar({ backHref, title, effectiveFrom, fileUrl }: PeraturanBarProps) {
+export function PeraturanBar({ backHref, title, fileUrl }: PeraturanBarProps) {
   const { t } = useTranslate('share-report');
 
   return (
@@ -49,32 +53,41 @@ export function PeraturanBar({ backHref, title, effectiveFrom, fileUrl }: Peratu
         '@media print': { display: 'none' },
       }}
     >
-      <Container maxWidth="lg">
-        <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', py: 1, minHeight: 64 }}>
+      <Container maxWidth="lg" sx={{ height: 1 }}>
+        <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', minHeight: BAR_H }}>
           <IconButton
             component={RouterLink}
             href={backHref}
             size="small"
-            color="inherit"
             aria-label={t('peraturan.back')}
             sx={{ flexShrink: 0, border: '1px solid', borderColor: 'divider' }}
           >
             <ShareReportIcon name="alt-arrow-left" />
           </IconButton>
 
+          <Box
+            component="img"
+            alt="RT Online"
+            src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
+            sx={{
+              flexShrink: 0,
+              height: 24,
+            }}
+          />
+
           {title ? (
-            <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-              <Typography noWrap variant="subtitle1">
-                {title}
-              </Typography>
-              {effectiveFrom ? (
-                <Typography noWrap variant="caption" sx={{ color: 'text.secondary' }}>
-                  {t('beranda.peraturan.berlaku', {
-                    date: dayjs(effectiveFrom).format('DD MMMM YYYY'),
-                  })}
-                </Typography>
-              ) : null}
-            </Box>
+            <Typography
+              noWrap
+              sx={{
+                minWidth: 0,
+                flexGrow: 1,
+                typography: { xs: 'subtitle1', sm: 'h6' },
+                fontWeight: 700,
+                color: 'text.primary',
+              }}
+            >
+              {title}
+            </Typography>
           ) : (
             <Box sx={{ flexGrow: 1 }} />
           )}
@@ -113,63 +126,103 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
       sx={{
         display: 'flex',
         flexDirection: 'column',
-        height: { xs: '100dvh', lg: 'calc(100vh - 1px)' },
+        minHeight: '100dvh',
+        pb: 'calc(76px + env(safe-area-inset-bottom))',
         bgcolor: 'background.neutral',
       }}
     >
       <PeraturanBar
         backHref={backHref}
         title={peraturan.title}
-        effectiveFrom={peraturan.effectiveFrom}
         fileUrl={peraturan.fileUrl}
       />
-
-      <Box sx={{ position: 'relative', flexGrow: 1, minHeight: 0 }}>
-        {loading ? (
-          <Box sx={{ p: { xs: 2, sm: 3 } }}>
-            <ShareReportSkeleton variant="rounded" sx={{ width: 1, height: '100%', minHeight: 480 }} />
-          </Box>
-        ) : null}
-
-        {!loading && url ? (
-          <iframe
-            src={`${url}${PDF_VIEWER_HASH}`}
-            title={peraturan.title}
-            style={{ width: '100%', height: '100%', display: 'block', border: 0 }}
-          />
-        ) : null}
-
-        {!loading && failed ? (
-          <Stack
-            sx={{
-              height: '100%',
-              p: 3,
-              gap: 2,
-              alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center',
-            }}
-          >
-            <ShareReportIcon name="danger" width={40} sx={{ color: 'error.main' }} />
-            <Typography variant="subtitle1">{t('peraturan.loadFailedTitle')}</Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 420 }}>
-              {t('peraturan.loadFailedDetail')}
-            </Typography>
-            <Button
-              component="a"
-              href={peraturan.fileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="contained"
-              startIcon={<ShareReportIcon name="download" />}
-            >
-              {t('peraturan.openFile')}
-            </Button>
-          </Stack>
-        ) : null}
+      {/* Area PDF setinggi satu layar (di bawah bar) — footer muncul saat scroll,
+          sama seperti halaman share lain, nav fixed tidak menutupi konten. */}
+      <Box sx={{ position: 'relative', height: 'calc(100dvh - 64px)', minHeight: 480 }}>
+        <PeraturanContent peraturan={peraturan} url={url} loading={loading} failed={failed} />
       </Box>
+
+      <Stack component="footer" sx={{ mt: 3, pb: 2, px: 2, mb: 4, alignItems: 'center' }}>
+        <Divider flexItem sx={{ mb: 2 }} />
+        <Box
+          component="img"
+          alt="RT Online"
+          src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
+          sx={{ height: 28, mb: 1 }}
+        />
+        <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
+          {t('shell.sharedVia')}
+        </Typography>
+      </Stack>
+
+      <ShareBottomNav />
     </Box>
   );
+}
+
+function PeraturanContent({
+  peraturan,
+  url,
+  loading,
+  failed,
+}: {
+  peraturan: Peraturan;
+  url: string | null;
+  loading: boolean;
+  failed: boolean;
+}) {
+  const { t } = useTranslate('share-report');
+
+  if (loading) {
+    return (
+      <Box sx={{ p: { xs: 2, sm: 3 } }}>
+        <ShareReportSkeleton variant="rounded" sx={{ width: 1, height: '100%', minHeight: 480 }} />
+      </Box>
+    );
+  }
+
+  if (url) {
+    return (
+      <iframe
+        src={`${url}${PDF_VIEWER_HASH}`}
+        title={peraturan.title}
+        style={{ width: '100%', height: '100%', display: 'block', border: 0 }}
+      />
+    );
+  }
+
+  if (failed) {
+    return (
+      <Stack
+        sx={{
+          height: '100%',
+          p: 3,
+          gap: 2,
+          alignItems: 'center',
+          justifyContent: 'center',
+          textAlign: 'center',
+        }}
+      >
+        <ShareReportIcon name="danger" width={40} sx={{ color: 'error.main' }} />
+        <Typography variant="subtitle1">{t('peraturan.loadFailedTitle')}</Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 420 }}>
+          {t('peraturan.loadFailedDetail')}
+        </Typography>
+        <Button
+          component="a"
+          href={peraturan.fileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="contained"
+          startIcon={<ShareReportIcon name="download" />}
+        >
+          {t('peraturan.openFile')}
+        </Button>
+      </Stack>
+    );
+  }
+
+  return null;
 }
 
 // ----------------------------------------------------------------------
@@ -177,11 +230,16 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
 
 export function PeraturanPageShell({ backHref, children }: { backHref: string; children: ReactNode }) {
   return (
-    <Box component="main" data-peraturan-root sx={{ minHeight: '100dvh', bgcolor: 'background.neutral' }}>
+    <Box
+      component="main"
+      data-peraturan-root
+      sx={{ minHeight: '100dvh', pb: 'calc(76px + env(safe-area-inset-bottom))', bgcolor: 'background.neutral' }}
+    >
       <PeraturanBar backHref={backHref} />
       <Container maxWidth="lg" sx={{ py: { xs: 3, sm: 5 } }}>
         {children}
       </Container>
+      <ShareBottomNav />
     </Box>
   );
 }
