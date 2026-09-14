@@ -45,6 +45,14 @@ export function InfoWargaDialog({ open, initial, onClose, onSave }: Props) {
       setError('Judul wajib diisi');
       return;
     }
+    if (!deskripsi.trim()) {
+      setError('Deskripsi wajib diisi');
+      return;
+    }
+    if (!tanggalMulai || !tanggalSelesai) {
+      setError('Waktu Kegiatan wajib diisi');
+      return;
+    }
     setError(null);
     setSaving(true);
     try {
@@ -81,14 +89,15 @@ export function InfoWargaDialog({ open, initial, onClose, onSave }: Props) {
             value={deskripsi}
             onChange={(e) => setDeskripsi(e.target.value)}
             fullWidth
+            required
             multiline
             minRows={3}
-            placeholder="Opsional, penjelasan kegiatan"
+            placeholder="Penjelasan kegiatan"
           />
 
           <Box>
             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>
-              Waktu Kegiatan (Opsional). Jika kegiatan 1 hari, klik tanggal yang sama dua kali.
+              Waktu Kegiatan (Wajib). Jika kegiatan 1 hari, klik tanggal yang sama dua kali.
             </Typography>
             <DateRangePicker
               variant="calendar"
