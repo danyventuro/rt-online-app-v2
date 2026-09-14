@@ -1,5 +1,6 @@
 import type { InfoWarga } from '../api';
 
+import dayjs from 'dayjs';
 import { useParams } from 'react-router';
 import { useState, useEffect, useCallback } from 'react';
 
@@ -11,7 +12,7 @@ import Stack from '@mui/material/Stack';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
-import MenuItem from '@mui/material/MenuItem';
+import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -38,7 +39,7 @@ export function AdminInfoWargaView() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<InfoWarga | null>(null);
   const [deleting, setDeleting] = useState<InfoWarga | null>(null);
-  const [menu, setMenu] = useState<{ el: HTMLElement; row: InfoWarga } | null>(null);
+  const [viewingInfo, setViewingInfo] = useState<InfoWarga | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -83,8 +84,10 @@ export function AdminInfoWargaView() {
 
   const formatTanggal = (start?: string, end?: string) => {
     if (!start) return '';
-    if (start === end || !end) return start;
-    return `${start} s/d ${end}`;
+    const startDate = dayjs(start).format('D MMMM YYYY');
+    if (start === end || !end) return startDate;
+    const endDate = dayjs(end).format('D MMMM YYYY');
+    return `${startDate} s/d ${endDate}`;
   };
 
   return (
@@ -118,8 +121,9 @@ export function AdminInfoWargaView() {
               const tgl = formatTanggal(item.tanggal_mulai, item.tanggal_selesai);
               
               return (
-                <Box
+                <ButtonBase
                   key={item.id}
+                  onClick={() => setViewingInfo(item)}
                   sx={{
                     px: 2,
                     py: 1.5,
@@ -127,61 +131,49 @@ export function AdminInfoWargaView() {
                     borderColor: 'divider',
                     '&:last-child': { borderBottom: 'none' },
                     '&:hover': { bgcolor: 'action.hover' },
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 1.5,
+                    width: '100%',
+                    textAlign: 'left'
                   }}
                 >
-                  <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-                    <Box
-                      sx={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: 1.5,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        bgcolor: item.is_expired ? 'action.hover' : 'primary.lighter',
-                        color: item.is_expired ? 'text.disabled' : 'primary.main',
-                        flexShrink: 0
-                      }}
-                    >
-                      <Iconify icon="solar:info-circle-bold" width={24} />
-                    </Box>
-                    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                      <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.5 }}>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }} noWrap>
-                          {item.judul}
-                        </Typography>
-                        {item.is_expired && (
-                          <Label color="default" variant="soft">Selesai</Label>
-                        )}
-                      </Stack>
-                      {tgl && (
-                        <Typography variant="caption" sx={{ color: item.is_expired ? 'text.disabled' : 'primary.main', fontWeight: 600, display: 'block' }}>
-                          {tgl}
-                        </Typography>
-                      )}
-                      {item.deskripsi && (
-                        <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-                          {item.deskripsi}
-                        </Typography>
-                      )}
-                    </Box>
-                    <IconButton
-                      aria-label={`Aksi untuk ${item.judul}`}
-                      size="small"
-                      onClick={(e) => { e.stopPropagation(); setMenu({ el: e.currentTarget, row: item }); }}
-                      sx={{
-                        width: 40,
-                        height: 40,
-                        alignSelf: 'center',
-                        flexShrink: 0,
-                        color: 'text.secondary',
-                        '&:hover': { bgcolor: 'action.hover', color: 'text.primary' },
-                      }}
-                    >
-                      <Iconify icon="eva:more-vertical-fill" width={20} />
-                    </IconButton>
+                  <Box
+                    sx={{
+                      width: 48,
+                      height: 48,
+                      borderRadius: 1.5,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      bgcolor: item.is_expired ? 'action.hover' : 'primary.lighter',
+                      color: item.is_expired ? 'text.disabled' : 'primary.main',
+                      flexShrink: 0
+                    }}
+                  >
+                    <Iconify icon="solar:info-circle-bold" width={24} />
                   </Box>
-                </Box>
+                  <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                    <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.5 }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.primary' }} noWrap>
+                        {item.judul}
+                      </Typography>
+                      {item.is_expired && (
+                        <Label color="default" variant="soft">Selesai</Label>
+                      )}
+                    </Stack>
+                    {tgl && (
+                      <Typography variant="caption" sx={{ color: item.is_expired ? 'text.disabled' : 'primary.main', fontWeight: 600, display: 'block' }}>
+                        {tgl}
+                      </Typography>
+                    )}
+                  </Box>
+                  <Iconify
+                    icon="eva:arrow-ios-forward-fill"
+                    width={18}
+                    sx={{ flexShrink: 0, color: 'text.disabled', alignSelf: 'center' }}
+                  />
+                </ButtonBase>
               );
             })}
           </Stack>
@@ -221,37 +213,97 @@ export function AdminInfoWargaView() {
         </Box>
       </Box>
 
-      {/* Menu Item */}
-      <Menu
-        open={Boolean(menu)}
-        anchorEl={menu?.el}
-        onClose={() => setMenu(null)}
-        slotProps={{ paper: { sx: { minWidth: 140 } } }}
+      {/* Info Warga Detail Dialog */}
+      <Dialog
+        open={!!viewingInfo}
+        onClose={() => setViewingInfo(null)}
+        fullWidth
+        maxWidth="xs"
+        PaperProps={{ sx: { borderRadius: 2 } }}
       >
-        <MenuItem
-          onClick={() => {
-            const row = menu!.row;
-            setMenu(null);
-            setEditing(row);
-            setDialogOpen(true);
-          }}
-        >
-          <Iconify icon="solar:pen-bold" sx={{ mr: 2 }} />
-          Edit
-        </MenuItem>
-        <MenuItem
-          onClick={() => {
-            const row = menu!.row;
-            setMenu(null);
-            setDeleting(row);
-            setActionError(null);
-          }}
-          sx={{ color: 'error.main' }}
-        >
-          <Iconify icon="solar:trash-bin-trash-bold" sx={{ mr: 2 }} />
-          Hapus
-        </MenuItem>
-      </Menu>
+        {viewingInfo && (
+          <>
+            <DialogTitle sx={{ pb: 1, pr: 6, fontWeight: 600 }}>
+              {viewingInfo.judul}
+              <IconButton
+                onClick={() => setViewingInfo(null)}
+                sx={{
+                  position: 'absolute',
+                  right: 8,
+                  top: 8,
+                  color: 'text.secondary',
+                }}
+              >
+                <Iconify icon="mingcute:close-line" width={18} />
+              </IconButton>
+            </DialogTitle>
+            <DialogContent>
+              <Typography variant="caption" sx={{ color: viewingInfo.is_expired ? 'text.disabled' : 'primary.main', fontWeight: 600, display: 'block', mb: 2 }}>
+                {formatTanggal(viewingInfo.tanggal_mulai, viewingInfo.tanggal_selesai)}
+              </Typography>
+              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', color: 'text.secondary' }}>
+                {viewingInfo.deskripsi || 'Tidak ada deskripsi.'}
+              </Typography>
+            </DialogContent>
+            <DialogActions
+              sx={{
+                p: 2.5,
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                gap: 1.5,
+                '& > *': { m: '0 !important' },
+              }}
+            >
+              <Button
+                variant="contained"
+                color="success"
+                onClick={() => {
+                  const tgl = formatTanggal(viewingInfo.tanggal_mulai, viewingInfo.tanggal_selesai);
+                  const text = `*Info Warga: ${viewingInfo.judul}*\n${tgl ? `Tanggal: ${tgl}\n` : ''}\n${viewingInfo.deskripsi || ''}\n\n_Lihat selengkapnya di aplikasi RT Online._`;
+                  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                }}
+                sx={{
+                  bgcolor: '#25D366',
+                  '&:hover': { bgcolor: '#128C7E' },
+                  color: 'common.white',
+                  width: { xs: '100%', sm: 'auto' },
+                  flexGrow: 1,
+                }}
+              >
+                Bagikan ke WA
+              </Button>
+              <Box sx={{ display: 'flex', gap: 1, width: { xs: '100%', sm: 'auto' } }}>
+                <Button 
+                  onClick={() => {
+                    const row = viewingInfo;
+                    setViewingInfo(null);
+                    setEditing(row);
+                    setDialogOpen(true);
+                  }} 
+                  color="primary"
+                  startIcon={<Iconify icon="solar:pen-bold" />}
+                  sx={{ flexGrow: { xs: 1, sm: 0 }, justifyContent: 'center' }}
+                >
+                  Edit
+                </Button>
+                <Button 
+                  onClick={() => {
+                    const row = viewingInfo;
+                    setViewingInfo(null);
+                    setDeleting(row);
+                    setActionError(null);
+                  }} 
+                  color="error"
+                  startIcon={<Iconify icon="solar:trash-bin-trash-bold" />}
+                  sx={{ flexGrow: { xs: 1, sm: 0 }, justifyContent: 'center' }}
+                >
+                  Hapus
+                </Button>
+              </Box>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
 
       {/* Dialog Konfirmasi Hapus */}
       <Dialog open={Boolean(deleting)} onClose={() => setDeleting(null)}>

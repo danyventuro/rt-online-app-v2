@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 
-const SHORT_DATE = 'DD MMM YYYY';
-const SHORT_DAY_MONTH = 'DD MMM';
+const SHORT_DATE = 'DD MMMM YYYY';
+const SHORT_DAY_MONTH = 'DD MMMM';
 
 export function formatDateRangeLabel(start: string, end: string): string | null {
   if (!start || !end) return null;
