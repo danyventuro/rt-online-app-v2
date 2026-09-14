@@ -12,6 +12,7 @@ const AdminPaketPage = lazy(() => import('src/module/admin/features/paket/pages/
 const AdminPaketQrisPage = lazy(() => import('src/module/admin/features/paket/pages/admin-paket-qris-page'));
 const AdminPeraturanPage = lazy(() => import('src/module/admin/features/peraturan/pages/admin-peraturan-page'));
 const AdminPeraturanDetailPage = lazy(() => import('src/module/admin/features/peraturan/pages/admin-peraturan-detail-page'));
+const AdminInfoWargaPage = lazy(() => import('src/module/admin/features/info-warga/pages/admin-info-warga-page'));
 
 export const adminRoutes: RouteObject[] = [
   // Login: public, generic (without slug) - for "Masuk Pengurus" from footer
@@ -44,6 +45,7 @@ export const adminRoutes: RouteObject[] = [
       { path: 'paket/qris', element: <AdminPaketQrisPage /> },
       { path: 'peraturan', element: <AdminPeraturanPage /> },
       { path: 'peraturan/:id', element: <AdminPeraturanDetailPage /> },
+      { path: 'info-warga', element: <AdminInfoWargaPage /> },
     ],
   },
 ];

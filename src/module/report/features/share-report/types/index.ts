@@ -132,6 +132,18 @@ export type Peraturan = {
 };
 
 // ----------------------------------------------------------------------
+// Info Warga — GET /api/info-warga (publik, tanpa share token).
+// ----------------------------------------------------------------------
+
+export type InfoWarga = {
+  id: string;
+  title: string;
+  description: string | null;
+  startDate: string | null;
+  endDate: string | null;
+};
+
+// ----------------------------------------------------------------------
 // Bukti Pembayaran — GET /api/bukti/{kodeRef} (publik, tanpa token). Kode ref
 // dicetak BE ke Google Sheet sebagai hyperlink bukti yang dibagikan ke warga,
 // jadi halaman ini dibuka orang yang belum pernah login gate RT.

@@ -42,6 +42,7 @@ export const paths = {
     paketQris: (slug: string) => `/${slug}/admin/paket/qris`,
     peraturan: (slug: string) => `/${slug}/admin/peraturan`,
     peraturanDetail: (slug: string, id: string) => `/${slug}/admin/peraturan/${id}`,
+    infoWarga: (slug: string) => `/${slug}/admin/info-warga`,
   },
   auth: {
     jwt: {

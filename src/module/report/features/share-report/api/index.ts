@@ -396,6 +396,28 @@ function mapPeraturan(raw: unknown): Peraturan | null {
   };
 }
 
+function baseUrl(): string {
+  return CONFIG.reportServerUrl ?? '';
+}
+
+// ----------------------------------------------------------------------
+// Info Warga — GET /api/info-warga?slug=<slug> (publik, tanpa JWT).
+// ----------------------------------------------------------------------
+
+export async function getInfoWarga(slug?: string | null): Promise<any[]> {
+  const url = `${baseUrl()}/api/info-warga${slug ? `?slug=${slug}` : ''}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Gagal memuat info warga (${res.status})`);
+  const json = (await res.json()) as { data?: any[] };
+  return (json?.data ?? []).map((row) => ({
+    id: String(row.id),
+    title: String(row.judul || ''),
+    description: row.deskripsi ? String(row.deskripsi) : null,
+    startDate: row.tanggal_mulai ? String(row.tanggal_mulai) : null,
+    endDate: row.tanggal_selesai ? String(row.tanggal_selesai) : null,
+  }));
+}
+
 export async function getPeraturan(
   token: string | null,
   slug: string | null
