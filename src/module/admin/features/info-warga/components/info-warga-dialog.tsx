@@ -13,6 +13,8 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogActions from '@mui/material/DialogActions';
 
+import { DateRangePicker } from 'src/shared/ui/date-range-picker';
+
 type Props = {
   open: boolean;
   initial: InfoWarga | null;
@@ -86,26 +88,18 @@ export function InfoWargaDialog({ open, initial, onClose, onSave }: Props) {
 
           <Box>
             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>
-              Waktu Kegiatan (Opsional). Jika kegiatan 1 hari, isi salah satu saja.
+              Waktu Kegiatan (Opsional). Jika kegiatan 1 hari, klik tanggal yang sama dua kali.
             </Typography>
-            <Stack direction="row" spacing={2}>
-              <TextField
-                label="Tanggal Mulai"
-                type="date"
-                value={tanggalMulai}
-                onChange={(e) => setTanggalMulai(e.target.value)}
-                fullWidth
-                InputLabelProps={{ shrink: true }}
-              />
-              <TextField
-                label="Tanggal Selesai"
-                type="date"
-                value={tanggalSelesai}
-                onChange={(e) => setTanggalSelesai(e.target.value)}
-                fullWidth
-                InputLabelProps={{ shrink: true }}
-              />
-            </Stack>
+            <DateRangePicker
+              variant="calendar"
+              startDate={tanggalMulai}
+              endDate={tanggalSelesai}
+              onApply={({ start, end }) => {
+                setTanggalMulai(start);
+                setTanggalSelesai(end);
+              }}
+              fullWidth
+            />
           </Box>
 
           {error && <Alert severity="error">{error}</Alert>}

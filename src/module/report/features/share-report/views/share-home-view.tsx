@@ -9,13 +9,17 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
 import Divider from '@mui/material/Divider';
 import { useTheme } from '@mui/material/styles';
 import ButtonBase from '@mui/material/ButtonBase';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
+import DialogTitle from '@mui/material/DialogTitle';
 import { LineChart } from '@mui/x-charts/LineChart';
 import ToggleButton from '@mui/material/ToggleButton';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { paths } from 'src/routes/paths';
@@ -98,6 +102,9 @@ export function ShareHomeView() {
   const { t } = useTranslate('share-report');
   const theme = useTheme();
   const shouldReduceMotion = useReducedMotion();
+
+  const [selectedInfo, setSelectedInfo] = useState<any>(null);
+
   const searchParams = useSearchParams();
   const pathname = usePathname();
   // Param yang cuma berlaku di halaman asal (`block`) dibuang agar tidak nyantol
@@ -617,9 +624,13 @@ export function ShareHomeView() {
                       width: 1,
                       gap: 2,
                       py: SHARE_ROW_PY,
-                      textAlign: 'left',
+                      display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'flex-start',
+                      textAlign: 'left',
+                      borderRadius: 1,
+                      px: 1,
+                      mx: -1,
                     }}
                   >
                     {p.imageUrl ? (
@@ -748,20 +759,28 @@ export function ShareHomeView() {
                 {infoWargaList.map((info) => {
                   const formatTanggal = (start: string | null, end: string | null) => {
                     if (!start) return null;
-                    if (start === end || !end) return start;
-                    return `${start} s/d ${end}`;
+                    const startDate = dayjs(start).format('D MMMM YYYY');
+                    if (start === end || !end) return startDate;
+                    const endDate = dayjs(end).format('D MMMM YYYY');
+                    return `${startDate} s/d ${endDate}`;
                   };
                   const tgl = formatTanggal(info.startDate, info.endDate);
 
                   return (
-                    <Box
+                    <ButtonBase
                       key={info.id}
+                      onClick={() => setSelectedInfo(info)}
                       sx={{
                         width: 1,
                         gap: 2,
                         py: SHARE_ROW_PY,
                         display: 'flex',
                         alignItems: 'center',
+                        justifyContent: 'flex-start',
+                        textAlign: 'left',
+                        borderRadius: 1,
+                        px: 1,
+                        mx: -1,
                       }}
                     >
                       <Stack
@@ -789,7 +808,12 @@ export function ShareHomeView() {
                           </Typography>
                         )}
                       </Stack>
-                    </Box>
+                      <ShareReportIcon
+                        name="alt-arrow-right"
+                        width={18}
+                        sx={{ flexShrink: 0, color: 'text.disabled', displayPrint: 'none' }}
+                      />
+                    </ButtonBase>
                   );
                 })}
               </Stack>
@@ -797,6 +821,58 @@ export function ShareHomeView() {
           </Card>
         </Stack>
       )}
+
+      {/* Info Warga Detail Dialog */}
+      <Dialog
+        open={!!selectedInfo}
+        onClose={() => setSelectedInfo(null)}
+        fullWidth
+        maxWidth="xs"
+        PaperProps={{ sx: { borderRadius: 2 } }}
+      >
+        {selectedInfo && (
+          <>
+            <DialogTitle sx={{ pb: 1, pr: 6, fontWeight: 600 }}>{selectedInfo.title}</DialogTitle>
+            <DialogContent>
+              <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600, display: 'block', mb: 2 }}>
+                {(() => {
+                  if (!selectedInfo.startDate) return '';
+                  if (selectedInfo.startDate === selectedInfo.endDate || !selectedInfo.endDate) return selectedInfo.startDate;
+                  return `${selectedInfo.startDate} s/d ${selectedInfo.endDate}`;
+                })()}
+              </Typography>
+              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', color: 'text.secondary' }}>
+                {selectedInfo.description || 'Tidak ada deskripsi.'}
+              </Typography>
+            </DialogContent>
+            <DialogActions>
+              <Button
+                variant="contained"
+                color="success"
+                onClick={() => {
+                  const tgl = (() => {
+                    if (!selectedInfo.startDate) return '';
+                    if (selectedInfo.startDate === selectedInfo.endDate || !selectedInfo.endDate) return selectedInfo.startDate;
+                    return `${selectedInfo.startDate} s/d ${selectedInfo.endDate}`;
+                  })();
+                  const text = `*Info Warga: ${selectedInfo.title}*\n${tgl ? `Tanggal: ${tgl}\n` : ''}\n${selectedInfo.description || ''}\n\n_Lihat selengkapnya di aplikasi RT Online._`;
+                  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                }}
+                sx={{
+                  bgcolor: '#25D366',
+                  '&:hover': { bgcolor: '#128C7E' },
+                  color: 'common.white',
+                }}
+              >
+                Bagikan ke WA
+              </Button>
+              <Button onClick={() => setSelectedInfo(null)} color="inherit">
+                Tutup
+              </Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
     </ShareReportShell>
   );
 }

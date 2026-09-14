@@ -1,23 +1,20 @@
 import type { DateRangeValue } from './use-date-range-picker';
 
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
+import Drawer from '@mui/material/Drawer';
 import Popover from '@mui/material/Popover';
 import TextField from '@mui/material/TextField';
 import { useTheme } from '@mui/material/styles';
+import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
-import DialogTitle from '@mui/material/DialogTitle';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
 import InputAdornment from '@mui/material/InputAdornment';
 import FormHelperText from '@mui/material/FormHelperText';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { DateCalendar, dateCalendarClasses } from '@mui/x-date-pickers/DateCalendar';
 
 import { useTranslate } from 'src/locales';
@@ -37,12 +34,7 @@ type Props = {
   onApply: (value: DateRangeValue) => void;
   triggerLabel?: string;
   fullWidth?: boolean;
-  /**
-   * - `'auto'` (default): popover with two `DateCalendar` + presets left at md+, fall back to dialog with two `DatePicker` stacked on mobile
-   * - `'calendar'`: force popover layout
-   * - `'input'`: force dialog with stacked DatePicker
-   */
-  variant?: Variant;
+  variant?: Variant; // Kept for backwards compatibility but not used for layout logic
 };
 
 export function DateRangePicker({
@@ -51,23 +43,21 @@ export function DateRangePicker({
   onApply,
   triggerLabel,
   fullWidth,
-  variant = 'auto',
+  variant,
 }: Props) {
   const theme = useTheme();
   const { t } = useTranslate('common');
-  const mdUp = useMediaQuery(theme.breakpoints.up('md'));
-
-  const isCalendarView = variant === 'calendar' || (variant === 'auto' && mdUp);
+  
+  // Responsive: smUp is >= 600px (Desktop/Tablet), !smUp is Mobile
+  const smUp = useMediaQuery(theme.breakpoints.up('sm'));
 
   const triggerRef = useRef<HTMLDivElement>(null);
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const [navKey, setNavKey] = useState(0);
 
   const picker = useDateRangePicker({ startDate, endDate, onApply });
 
   const handlePresetClick = (preset: Parameters<typeof picker.onApplyPreset>[0]) => {
     picker.onApplyPreset(preset);
-    setNavKey((k) => k + 1);
   };
 
   const formatted = formatDateRangeLabel(startDate, endDate);
@@ -75,7 +65,6 @@ export function DateRangePicker({
 
   const handleOpen = () => {
     if (triggerRef.current) setAnchorEl(triggerRef.current);
-    setNavKey((k) => k + 1);
     picker.onOpen();
   };
 
@@ -84,21 +73,85 @@ export function DateRangePicker({
     setAnchorEl(null);
   };
 
-  // Auto-commit when range complete (popover variant only — dialog has explicit Apply button).
-  useEffect(() => {
-    if (!isCalendarView || !picker.open) return;
-    const { pendingStart, pendingEnd, error } = picker;
-    if (!pendingStart || !pendingEnd || error) return;
+  const renderPresets = () => (
+    <Box
+      sx={{
+        display: 'flex',
+        gap: 1,
+        ...(smUp
+          ? { flexWrap: 'wrap', p: 2, pt: 0, justifyContent: 'center' }
+          : { overflowX: 'auto', whiteSpace: 'nowrap', pb: 1, pt: 1, px: 2, '&::-webkit-scrollbar': { display: 'none' } }),
+      }}
+    >
+      {DATE_RANGE_PRESETS.map((preset) => {
+        const active = picker.activePreset === preset;
+        return (
+          <Chip
+            key={preset}
+            label={t(`dateRange.presets.${preset}`)}
+            size="small"
+            color={active ? 'primary' : 'default'}
+            variant={active ? 'filled' : 'outlined'}
+            onClick={() => handlePresetClick(preset)}
+            sx={{ flexShrink: 0 }}
+          />
+        );
+      })}
+    </Box>
+  );
 
-    const nextStart = pendingStart.format('YYYY-MM-DD');
-    const nextEnd = pendingEnd.format('YYYY-MM-DD');
-    if (nextStart === startDate && nextEnd === endDate) return;
+  const renderCalendar = () => (
+    <Box 
+      sx={{ 
+        px: 1, 
+        pb: 1,
+        display: 'flex', 
+        justifyContent: 'center', 
+        [`& .${dateCalendarClasses.root}`]: { 
+          width: '100%', 
+          maxWidth: smUp ? 340 : '100%', 
+          maxHeight: 'auto' 
+        } 
+      }}
+    >
+      <DateCalendar
+        defaultValue={picker.pendingStart || undefined}
+        onChange={picker.onDayClick}
+        slots={{ day: RangePickerDay }}
+        slotProps={{
+          day: {
+            start: picker.pendingStart,
+            end: picker.pendingEnd,
+            hovered: picker.hoveredDay,
+            onDayHover: picker.onDayHover,
+          } as Record<string, unknown>,
+        }}
+      />
+    </Box>
+  );
 
-    onApply({ start: nextStart, end: nextEnd });
-    setAnchorEl(null);
-    picker.onClose();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [picker.pendingStart, picker.pendingEnd, isCalendarView]);
+  const renderActions = () => (
+    <Stack direction="row" alignItems="center" spacing={1} sx={{ p: 2, pt: smUp ? 0 : 2 }}>
+      <Button color="inherit" onClick={picker.onReset}>
+        {t('dateRange.actions.reset')}
+      </Button>
+      <Box sx={{ flex: 1 }} />
+      <Button color="inherit" onClick={handleClose}>
+        {t('actions.cancel')}
+      </Button>
+      <Button
+        variant="contained"
+        color="primary"
+        onClick={() => {
+          picker.onApply();
+          setAnchorEl(null);
+        }}
+        disabled={picker.error || !picker.pendingStart || !picker.pendingEnd}
+      >
+        {t('dateRange.actions.apply')}
+      </Button>
+    </Stack>
+  );
 
   return (
     <>
@@ -126,11 +179,12 @@ export function DateRangePicker({
         }}
       />
 
-      {isCalendarView ? (
+      {smUp ? (
         <Popover
           open={picker.open}
           anchorEl={anchorEl}
           onClose={handleClose}
+          sx={{ zIndex: theme.zIndex.modal + 100 }}
           anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
           transformOrigin={{ vertical: 'top', horizontal: 'left' }}
           transitionDuration={{
@@ -143,168 +197,56 @@ export function DateRangePicker({
                 mt: 0.75,
                 borderRadius: 1.5,
                 boxShadow: theme.vars.customShadows.dropdown,
+                width: 360,
                 overflow: 'hidden',
               },
             },
           }}
         >
-          <Box sx={{ display: 'flex' }}>
-            <Stack
-              spacing={0.5}
-              sx={{
-                p: 1.5,
-                minWidth: 140,
-                flexShrink: 0,
-                borderRight: `1px dashed ${theme.vars.palette.divider}`,
-              }}
-            >
-              {DATE_RANGE_PRESETS.map((preset) => {
-                const active = picker.activePreset === preset;
-                return (
-                  <Button
-                    key={preset}
-                    size="small"
-                    variant="soft"
-                    color={active ? 'primary' : 'inherit'}
-                    onClick={() => handlePresetClick(preset)}
-                    sx={{
-                      justifyContent: 'flex-start',
-                      fontWeight: active ? 600 : 400,
-                    }}
-                  >
-                    {t(`dateRange.presets.${preset}`)}
-                  </Button>
-                );
-              })}
-            </Stack>
-
-            <Box sx={{ p: 1, flex: 1 }}>
-              <Box
-                onPointerLeave={() => picker.onDayHover(null)}
-                sx={{
-                  display: 'flex',
-                  gap: 1.5,
-                  [`& .${dateCalendarClasses.root}`]: { flex: 1 },
-                }}
-              >
-                <DateCalendar
-                  key={`left-${navKey}`}
-                  defaultValue={picker.pendingStart}
-                  onChange={picker.onDayClick}
-                  slots={{ day: RangePickerDay }}
-                  slotProps={{
-                    day: {
-                      start: picker.pendingStart,
-                      end: picker.pendingEnd,
-                      hovered: picker.hoveredDay,
-                      onDayHover: picker.onDayHover,
-                    } as Record<string, unknown>,
-                  }}
-                />
-                <DateCalendar
-                  key={`right-${navKey}`}
-                  defaultValue={picker.pendingEnd ?? picker.pendingStart?.add(1, 'month') ?? null}
-                  onChange={picker.onDayClick}
-                  slots={{ day: RangePickerDay }}
-                  slotProps={{
-                    day: {
-                      start: picker.pendingStart,
-                      end: picker.pendingEnd,
-                      hovered: picker.hoveredDay,
-                      onDayHover: picker.onDayHover,
-                    } as Record<string, unknown>,
-                  }}
-                />
-              </Box>
-              {picker.error && (
-                <FormHelperText error sx={{ px: 1, pt: 0.5 }}>
-                  {t('dateRange.errors.endBeforeStart')}
-                </FormHelperText>
-              )}
-            </Box>
-          </Box>
+          {renderCalendar()}
+          {picker.error && (
+            <FormHelperText error sx={{ px: 2, pb: 1, textAlign: 'center' }}>
+              {t('dateRange.errors.endBeforeStart')}
+            </FormHelperText>
+          )}
+          {renderPresets()}
+          {renderActions()}
         </Popover>
       ) : (
-        <Dialog
+        <Drawer
+          anchor="bottom"
           open={picker.open}
           onClose={handleClose}
-          fullWidth
-          maxWidth="xs"
-          transitionDuration={{
-            enter: theme.transitions.duration.shortest,
-            exit: theme.transitions.duration.shortest - 80,
+          sx={{ zIndex: theme.zIndex.modal + 100 }}
+          PaperProps={{
+            sx: {
+              borderTopLeftRadius: 16,
+              borderTopRightRadius: 16,
+              maxHeight: '90dvh',
+              pb: 'env(safe-area-inset-bottom)',
+            },
           }}
         >
-          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 2, pr: 2.5 }}>
-            <Box sx={{ flex: 1 }}>{t('dateRange.title')}</Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, pb: 1 }}>
+            <Typography variant="h6">{t('dateRange.title')}</Typography>
             <IconButton size="small" onClick={handleClose}>
               <Iconify icon="mingcute:close-line" width={18} />
             </IconButton>
-          </DialogTitle>
+          </Box>
+          
+          {renderPresets()}
+          
+          <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+            {renderCalendar()}
+            {picker.error && (
+              <FormHelperText error sx={{ px: 2, pb: 1, textAlign: 'center' }}>
+                {t('dateRange.errors.endBeforeStart')}
+              </FormHelperText>
+            )}
+          </Box>
 
-          <DialogContent dividers sx={{ p: 2 }}>
-            <Stack spacing={2.5}>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                {DATE_RANGE_PRESETS.map((preset) => {
-                  const active = picker.activePreset === preset;
-                  return (
-                    <Chip
-                      key={preset}
-                      label={t(`dateRange.presets.${preset}`)}
-                      size="small"
-                      color={active ? 'primary' : 'default'}
-                      variant={active ? 'filled' : 'outlined'}
-                      onClick={() => picker.onApplyPreset(preset)}
-                    />
-                  );
-                })}
-              </Box>
-
-              <Stack spacing={2}>
-                <DatePicker
-                  label={t('dateRange.startDate')}
-                  value={picker.pendingStart}
-                  onChange={picker.onChangeStart}
-                  maxDate={picker.pendingEnd ?? undefined}
-                  format="DD MMM YYYY"
-                  slotProps={{ field: { clearable: true } }}
-                />
-                <DatePicker
-                  label={t('dateRange.endDate')}
-                  value={picker.pendingEnd}
-                  onChange={picker.onChangeEnd}
-                  minDate={picker.pendingStart ?? undefined}
-                  format="DD MMM YYYY"
-                  slotProps={{ field: { clearable: true } }}
-                />
-              </Stack>
-
-              {picker.error && (
-                <FormHelperText error>{t('dateRange.errors.endBeforeStart')}</FormHelperText>
-              )}
-            </Stack>
-          </DialogContent>
-
-          <DialogActions>
-            <Button color="inherit" onClick={picker.onReset}>
-              {t('dateRange.actions.reset')}
-            </Button>
-            <Box sx={{ flex: 1 }} />
-            <Button color="inherit" onClick={handleClose}>
-              {t('actions.cancel')}
-            </Button>
-            <Button
-              variant="contained"
-              onClick={() => {
-                picker.onApply();
-                setAnchorEl(null);
-              }}
-              disabled={picker.error || !picker.pendingStart || !picker.pendingEnd}
-            >
-              {t('dateRange.actions.apply')}
-            </Button>
-          </DialogActions>
-        </Dialog>
+          {renderActions()}
+        </Drawer>
       )}
     </>
   );
