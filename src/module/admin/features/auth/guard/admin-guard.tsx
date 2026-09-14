@@ -16,6 +16,7 @@ export function AdminGuard() {
   if (!isLoggedIn) return <Navigate to={paths.admin.login(slug)} replace />;
 
   const isPeraturan = location.pathname.includes('/peraturan');
+  const isInfoWarga = location.pathname.includes('/info-warga');
   const isProfil = location.pathname.endsWith('/profil');
   const isWhatsapp = location.pathname.endsWith('/whatsapp');
   const isPaket = location.pathname.includes('/paket');
@@ -30,7 +31,7 @@ export function AdminGuard() {
 
   return (
     <AdminLayout
-      showBackButton={isPeraturan || isProfil || isWhatsapp || isPaket}
+      showBackButton={isPeraturan || isProfil || isWhatsapp || isPaket || isInfoWarga}
       backTo={getBackTo()}
     >
       <Outlet />
