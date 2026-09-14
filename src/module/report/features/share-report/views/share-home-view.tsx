@@ -701,7 +701,7 @@ export function ShareHomeView() {
         </Stack>
       )}
 
-      {/* 5. INFO WARGA */}
+      {/* 5. INFO WARGA (Disembunyikan sementara)
       {isAppView && (
         <Stack
           component={m.div}
@@ -821,6 +821,8 @@ export function ShareHomeView() {
           </Card>
         </Stack>
       )}
+      */
+      }
 
       {/* Info Warga Detail Dialog */}
       <Dialog

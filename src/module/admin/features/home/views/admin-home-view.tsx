@@ -59,12 +59,13 @@ export function AdminHomeView() {
       description: 'Kelola peraturan & tata tertib warga',
       href: slug ? paths.admin.peraturan(slug) : '#',
     },
-    {
-      icon: 'solar:info-circle-bold',
-      title: 'Info Warga',
-      description: 'Kelola informasi & kegiatan RT',
-      href: slug ? paths.admin.infoWarga(slug) : '#',
-    },
+    // HIDE SEMENTARA: Info Warga
+    // {
+    //   icon: 'solar:info-circle-bold',
+    //   title: 'Info Warga',
+    //   description: 'Kelola informasi & kegiatan RT',
+    //   href: slug ? paths.admin.infoWarga(slug) : '#',
+    // },
   ];
 
   return (
