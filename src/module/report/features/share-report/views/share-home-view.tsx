@@ -9,13 +9,17 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
 import Divider from '@mui/material/Divider';
 import { useTheme } from '@mui/material/styles';
 import ButtonBase from '@mui/material/ButtonBase';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
+import DialogTitle from '@mui/material/DialogTitle';
 import { LineChart } from '@mui/x-charts/LineChart';
 import ToggleButton from '@mui/material/ToggleButton';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 import { paths } from 'src/routes/paths';
@@ -34,6 +38,7 @@ import { useShareTunggakan } from '../hooks/use-share-tunggakan';
 import { useSharePeraturan } from '../hooks/use-share-peraturan';
 import { useShareRtProfile } from '../hooks/use-share-rt-profile';
 import { ShareReportIcon } from '../components/share-report-icon';
+import { useShareInfoWarga } from '../hooks/use-share-info-warga';
 import { useShareRtIdentity } from '../hooks/use-share-rt-identity';
 import { useShareLaporanKeuangan } from '../hooks/use-share-laporan-keuangan';
 import { shareReportMotionItemVariants } from '../components/share-report-motion';
@@ -97,6 +102,9 @@ export function ShareHomeView() {
   const { t } = useTranslate('share-report');
   const theme = useTheme();
   const shouldReduceMotion = useReducedMotion();
+
+  const [selectedInfo, setSelectedInfo] = useState<any>(null);
+
   const searchParams = useSearchParams();
   const pathname = usePathname();
   // Param yang cuma berlaku di halaman asal (`block`) dibuang agar tidak nyantol
@@ -193,6 +201,13 @@ export function ShareHomeView() {
     // tetap punya RT dari sesi login, dan tanpa scope BE jatuh ke RT#1.
     activeSlug
   );
+
+  const { data: infoWargaList, loading: infoWargaLoading, error: infoWargaError } = useShareInfoWarga(
+    slugResolved && rtHasSheet ? token : null,
+    activeSlug
+  );
+
+  const isAppView = activeSlug !== null;
 
   const [range, setRange] = useState<TrendRange>('3m');
 
@@ -609,9 +624,13 @@ export function ShareHomeView() {
                       width: 1,
                       gap: 2,
                       py: SHARE_ROW_PY,
-                      textAlign: 'left',
+                      display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'flex-start',
+                      textAlign: 'left',
+                      borderRadius: 1,
+                      px: 1,
+                      mx: -1,
                     }}
                   >
                     {p.imageUrl ? (
@@ -681,6 +700,181 @@ export function ShareHomeView() {
           </Card>
         </Stack>
       )}
+
+      {/* 5. INFO WARGA (Disembunyikan sementara)
+      {isAppView && (
+        <Stack
+          component={m.div}
+          variants={shareReportMotionItemVariants}
+          sx={{ display: 'block', mt: SHARE_CARD_SPACING }}
+        >
+          <Card
+            sx={{
+              bgcolor: 'background.paper',
+              borderRadius: 2,
+              overflow: 'hidden',
+              boxShadow: theme.customShadows.card,
+            }}
+          >
+            <CardHeader
+              title="Info & Kegiatan Warga"
+              sx={{ px: SHARE_CARD_PAD, pt: SHARE_CARD_PAD, pb: 0 }}
+            />
+            {infoWargaLoading ? (
+              <Stack divider={<Divider flexItem />} sx={{ px: SHARE_CARD_PAD, py: 0.5 }}>
+                {[0, 1, 2].map((row) => (
+                  <Stack
+                    key={row}
+                    direction="row"
+                    sx={{ py: SHARE_ROW_PY, gap: 2, alignItems: 'center' }}
+                  >
+                    <Skeleton variant="rounded" width={72} height={72} sx={{ flexShrink: 0 }} />
+                    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                      <Skeleton width="78%" height={22} />
+                      <Skeleton width="100%" height={16} />
+                    </Box>
+                  </Stack>
+                ))}
+              </Stack>
+            ) : infoWargaError ? (
+              <Box sx={{ p: SHARE_CARD_PAD, pt: 0 }}>
+                <ShareReportMessage
+                  bare
+                  icon="danger"
+                  color="error"
+                  title="Gagal Memuat"
+                  detail={infoWargaError}
+                />
+              </Box>
+            ) : infoWargaList.length === 0 ? (
+              <ShareReportMessage
+                bare
+                icon="info-circle"
+                color="info"
+                title="Belum ada Info Warga"
+                detail="Belum ada informasi atau pengumuman kegiatan warga saat ini."
+              />
+            ) : (
+              <Stack divider={<Divider flexItem />} sx={{ px: SHARE_CARD_PAD, py: 0.5 }}>
+                {infoWargaList.map((info) => {
+                  const formatTanggal = (start: string | null, end: string | null) => {
+                    if (!start) return null;
+                    const startDate = dayjs(start).format('D MMMM YYYY');
+                    if (start === end || !end) return startDate;
+                    const endDate = dayjs(end).format('D MMMM YYYY');
+                    return `${startDate} s/d ${endDate}`;
+                  };
+                  const tgl = formatTanggal(info.startDate, info.endDate);
+
+                  return (
+                    <ButtonBase
+                      key={info.id}
+                      onClick={() => setSelectedInfo(info)}
+                      sx={{
+                        width: 1,
+                        gap: 2,
+                        py: SHARE_ROW_PY,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'flex-start',
+                        textAlign: 'left',
+                        borderRadius: 1,
+                        px: 1,
+                        mx: -1,
+                      }}
+                    >
+                      <Stack
+                        aria-hidden
+                        sx={{
+                          width: 72,
+                          height: 72,
+                          flexShrink: 0,
+                          borderRadius: 1.5,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: 'primary.main',
+                          bgcolor: varAlpha(theme.vars.palette.primary.mainChannel, 0.08),
+                        }}
+                      >
+                        <ShareReportIcon name="info-circle" width={28} />
+                      </Stack>
+                      <Stack spacing={0.25} sx={{ minWidth: 0, flexGrow: 1 }}>
+                        <Typography variant="subtitle2" noWrap>
+                          {info.title}
+                        </Typography>
+                        {tgl && (
+                          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                            {tgl}
+                          </Typography>
+                        )}
+                      </Stack>
+                      <ShareReportIcon
+                        name="alt-arrow-right"
+                        width={18}
+                        sx={{ flexShrink: 0, color: 'text.disabled', displayPrint: 'none' }}
+                      />
+                    </ButtonBase>
+                  );
+                })}
+              </Stack>
+            )}
+          </Card>
+        </Stack>
+      )}
+      */
+      }
+
+      {/* Info Warga Detail Dialog */}
+      <Dialog
+        open={!!selectedInfo}
+        onClose={() => setSelectedInfo(null)}
+        fullWidth
+        maxWidth="xs"
+        PaperProps={{ sx: { borderRadius: 2 } }}
+      >
+        {selectedInfo && (
+          <>
+            <DialogTitle sx={{ pb: 1, pr: 6, fontWeight: 600 }}>{selectedInfo.title}</DialogTitle>
+            <DialogContent>
+              <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 600, display: 'block', mb: 2 }}>
+                {(() => {
+                  if (!selectedInfo.startDate) return '';
+                  if (selectedInfo.startDate === selectedInfo.endDate || !selectedInfo.endDate) return selectedInfo.startDate;
+                  return `${selectedInfo.startDate} s/d ${selectedInfo.endDate}`;
+                })()}
+              </Typography>
+              <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', color: 'text.secondary' }}>
+                {selectedInfo.description || 'Tidak ada deskripsi.'}
+              </Typography>
+            </DialogContent>
+            <DialogActions>
+              <Button
+                variant="contained"
+                color="success"
+                onClick={() => {
+                  const tgl = (() => {
+                    if (!selectedInfo.startDate) return '';
+                    if (selectedInfo.startDate === selectedInfo.endDate || !selectedInfo.endDate) return selectedInfo.startDate;
+                    return `${selectedInfo.startDate} s/d ${selectedInfo.endDate}`;
+                  })();
+                  const text = `*Info Warga: ${selectedInfo.title}*\n${tgl ? `Tanggal: ${tgl}\n` : ''}\n${selectedInfo.description || ''}\n\n_Lihat selengkapnya di aplikasi RT Online._`;
+                  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                }}
+                sx={{
+                  bgcolor: '#25D366',
+                  '&:hover': { bgcolor: '#128C7E' },
+                  color: 'common.white',
+                }}
+              >
+                Bagikan ke WA
+              </Button>
+              <Button onClick={() => setSelectedInfo(null)} color="inherit">
+                Tutup
+              </Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
     </ShareReportShell>
   );
 }
