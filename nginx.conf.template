@@ -83,6 +83,17 @@ server {
         try_files $uri =404;
     }
 
+    # PDF.js memakai worker ES module berekstensi .mjs. Alpine nginx tidak
+    # mengenali ekstensi ini secara bawaan dan mengirim application/octet-stream;
+    # browser lalu menolak worker module dan seluruh PDF gagal dirender.
+    location ~* \.mjs$ {
+        types { application/javascript mjs; }
+        expires 1y;
+        add_header Cache-Control "public, immutable" always;
+        access_log off;
+        try_files $uri =404;
+    }
+
     location ~* \.(?:css|js|jpg|jpeg|png|gif|ico|svg|webp|avif|woff2?|ttf|eot)$ {
         expires 1y;
         add_header Cache-Control "public, immutable" always;
