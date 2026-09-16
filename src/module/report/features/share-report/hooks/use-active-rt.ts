@@ -139,12 +139,17 @@ export function useActiveShareSlug(): string | null {
 // no_hubung kosong, jatuh ke nomor default bawaan supaya tombol kontak TIDAK
 // PERNAH hilang. ?text= mengisi pesan pembuka supaya chatbot langsung punya
 // konteks dan warga tidak menghadapi kolom chat kosong.
-export function useNoHubungUrl(): string | null {
+export function useNoHubungUrl(houseCode?: string | null): string | null {
   const activeRt = useActiveRt();
   const wa = normalizeWaMeNumber(activeRt?.noHubung) || berandaSummary.waPakRt;
-  const text = i18n.t('share-report:navigation.contactRtMessage', {
-    rt: activeRt?.nama || 'RT',
-  });
+  const text = houseCode
+    ? i18n.t('share-report:navigation.contactRtMessageWithBlock', {
+        rt: activeRt?.nama || 'RT',
+        block: houseCode,
+      })
+    : i18n.t('share-report:navigation.contactRtMessage', {
+        rt: activeRt?.nama || 'RT',
+      });
   return `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
 }
 

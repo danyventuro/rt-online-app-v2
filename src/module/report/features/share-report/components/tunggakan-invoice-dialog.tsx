@@ -163,7 +163,6 @@ type Props = {
 
 export function TunggakanInvoiceDialog({ warga, rt, period, onClose }: Props) {
   const { t } = useTranslate('share-report');
-  const waUrl = useNoHubungUrl();
   const theme = useTheme();
   const shouldReduceMotion = false;
   const titleId = useId();
@@ -178,6 +177,7 @@ export function TunggakanInvoiceDialog({ warga, rt, period, onClose }: Props) {
   }, [warga]);
 
   const dialogWarga = warga ?? lastWarga;
+  const waUrl = useNoHubungUrl(dialogWarga?.houseCode);
 
   const detailRows = useMemo(() => {
     if (!dialogWarga) return [];
