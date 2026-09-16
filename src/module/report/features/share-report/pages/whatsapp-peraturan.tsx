@@ -12,11 +12,11 @@ import { PeraturanViewer, PeraturanPageShell } from '../components/peraturan-vie
 // slug untuk mengambil dokumen RT yang benar tanpa melewati gate PIN warga.
 export default function WhatsAppPeraturanPage() {
   const { t } = useTranslate('share-report');
-  const { id } = useParams();
+  const { id: peraturanRef } = useParams();
   const searchParams = useSearchParams();
   const slug = searchParams.get('slug');
   const { data, loading, error, refresh } = useSharePeraturan(slug ? 'whatsapp' : null, slug);
-  const peraturan = data.find((item) => item.id === id) ?? null;
+  const peraturan = data.find((item) => item.slug === peraturanRef || item.id === peraturanRef) ?? null;
 
   return (
     <>

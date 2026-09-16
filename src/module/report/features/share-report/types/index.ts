@@ -118,8 +118,10 @@ export type LaporanTunggakanParams = {
 // dokumen PDF milik RT; FE cuma menampilkannya, tidak pernah merender HTML BE.
 
 export type Peraturan = {
-  /** Dipakai apa adanya sebagai segmen URL halaman detail. */
+  /** ID internal, hanya dipakai untuk kompatibilitas URL lama. */
   id: string;
+  /** Segmen URL publik yang dibuat dari judul peraturan. */
+  slug: string;
   title: string;
   /** Ringkasan singkat — teks biasa, bukan HTML. */
   summary: string | null;
