@@ -107,7 +107,11 @@ export function PeraturanBar({ backHref, title, fileUrl }: PeraturanBarProps) {
 
 // ----------------------------------------------------------------------
 
-GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+// Worker sebelumnya pernah tersimpan browser dengan MIME lama
+// `application/octet-stream` dan cache immutable satu tahun. Versi query ini
+// membuat browser mengambil ulang worker setelah Nginx diperbaiki.
+const PDF_WORKER_URL = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
+GlobalWorkerOptions.workerSrc = `${PDF_WORKER_URL}?v=2`;
 
 export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan; backHref: string }) {
   const { t } = useTranslate('share-report');
