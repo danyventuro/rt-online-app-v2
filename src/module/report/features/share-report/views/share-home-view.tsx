@@ -521,8 +521,8 @@ export function ShareHomeView() {
                             valueFormatter: (month: string) => dayjs(`${month}-01`).format('MMM'),
                             disableLine: true,
                             disableTicks: true,
-                            // Geser hanya label bulan dari garis Rp0; jangan mengubah posisi plot/legenda.
-                            slotProps: { axisTickLabel: { dy: 8 } },
+                            // Jauhkan label bulan pertama dari label Rp0 tanpa mengubah posisi plot/legenda.
+                            slotProps: { axisTickLabel: { dy: 16 } },
                           },
                         ]}
                         // Dua seri sama-sama nominal rupiah, jadi satu sumbu rupiah cukup.
@@ -535,6 +535,8 @@ export function ShareHomeView() {
                             valueFormatter: fRupiahCompact,
                             disableLine: true,
                             disableTicks: true,
+                            // Sisakan ruang di sudut sumbu agar Rp0 tidak bertabrakan dengan bulan pertama.
+                            slotProps: { axisTickLabel: { dx: -8 } },
                           },
                         ]}
                         series={CHART_SERIES.map((s) => ({
@@ -551,7 +553,7 @@ export function ShareHomeView() {
                         }))}
                         grid={{ horizontal: true }}
                         slots={{ legend: () => null }}
-                        margin={{ right: 28, top: 16, bottom: 56 }}
+                        margin={{ right: 28, top: 16, bottom: 40 }}
                         sx={{
                           '& .MuiChartsGrid-horizontalLine': {
                             stroke: varAlpha(theme.vars.palette.grey['500Channel'], 0.16),
