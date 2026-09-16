@@ -20,6 +20,14 @@ export const whatsappRoutes: RouteObject[] = [
           </Suspense>
         ),
       },
+      {
+        path: ':slug/:code',
+        element: (
+          <Suspense fallback={<ShareReportRouteSkeleton variant="financial" />}>
+            <ShortUrlRedirectPage />
+          </Suspense>
+        ),
+      },
     ],
   },
   {
