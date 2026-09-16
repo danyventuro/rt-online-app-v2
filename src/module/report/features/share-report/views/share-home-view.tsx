@@ -549,7 +549,7 @@ export function ShareHomeView() {
                         }))}
                         grid={{ horizontal: true }}
                         slots={{ legend: () => null }}
-                        margin={{ right: 28, top: 16, bottom: 24 }}
+                        margin={{ right: 28, top: 16, bottom: 40 }}
                         sx={{
                           '& .MuiChartsGrid-horizontalLine': {
                             stroke: varAlpha(theme.vars.palette.grey['500Channel'], 0.16),
