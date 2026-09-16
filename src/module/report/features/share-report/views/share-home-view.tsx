@@ -521,6 +521,8 @@ export function ShareHomeView() {
                             valueFormatter: (month: string) => dayjs(`${month}-01`).format('MMM'),
                             disableLine: true,
                             disableTicks: true,
+                            // Geser hanya label bulan dari garis Rp0; jangan mengubah posisi plot/legenda.
+                            slotProps: { axisTickLabel: { dy: 8 } },
                           },
                         ]}
                         // Dua seri sama-sama nominal rupiah, jadi satu sumbu rupiah cukup.

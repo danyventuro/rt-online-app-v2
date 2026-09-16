@@ -6,8 +6,8 @@ Membuat label bulan memiliki jarak visual yang jelas dari garis Rp0 pada grafik 
 
 ## Perubahan
 
-Naikkan `margin.bottom` grafik dari `40` menjadi `56`. Data, seri, tooltip, tinggi grafik, dan perilaku lain tetap tidak berubah.
+Pertahankan `margin.bottom` pada `40`, lalu geser label tick sumbu-X sebanyak `8px` ke bawah. Dengan demikian hanya label bulan yang menjauh dari garis Rp0; posisi plot dan indikator Pemasukan/Pengeluaran tetap.
 
 ## Verifikasi
 
-Build frontend harus lulus dan bundel hasilnya harus memuat `bottom:56` pada konfigurasi grafik.
+Build frontend harus lulus dan bundel hasilnya harus memuat `dy:8` pada konfigurasi label tick sumbu-X.
