@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
+import type { PDFPageProxy, PDFDocumentProxy } from 'pdfjs-dist';
 import type { Peraturan } from '../types';
+
+import { useRef, useState, useEffect } from 'react';
+import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
@@ -23,9 +27,8 @@ import { usePeraturanFile } from '../hooks/use-peraturan-file';
 // Halaman baca satu peraturan — READER PDF layar penuh. Bar atas memakai
 // bahasa visual yang sama dengan shell share lain (biru brand + logo
 // invert), supaya halaman ini terasa satu aplikasi — bukan halaman asing.
-// PDF tetap dominan: satu bar ramping, sisanya iframe blob (lihat
-// usePeraturanFile: proxy API kirim X-Frame-Options SAMEORIGIN, jadi embed
-// langsung diblokir browser). FE tidak pernah merender HTML dari BE.
+// PDF tetap dominan: satu bar ramping lalu halaman kanvas penuh. Blob tetap
+// dipakai agar X-Frame-Options API tidak menghalangi unduhan lintas origin.
 
 const BAR_H = 64;
 
@@ -104,7 +107,7 @@ export function PeraturanBar({ backHref, title, fileUrl }: PeraturanBarProps) {
 
 // ----------------------------------------------------------------------
 
-const PDF_VIEWER_HASH = '#toolbar=0&navpanes=0&view=FitH';
+GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
 export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan; backHref: string }) {
   const { t } = useTranslate('share-report');
@@ -126,9 +129,9 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
         title={peraturan.title}
         fileUrl={peraturan.fileUrl}
       />
-      {/* Area PDF setinggi satu layar (di bawah bar) — footer muncul saat scroll,
-          sama seperti halaman share lain, nav fixed tidak menutupi konten. */}
-      <Box sx={{ position: 'relative', height: 'calc(100dvh - 64px)', minHeight: 480 }}>
+      {/* Halaman PDF tersusun vertikal. Berbeda dari iframe viewer Chrome,
+          renderer ini tidak pernah meminta scroll horizontal di mobile. */}
+      <Box sx={{ position: 'relative', minHeight: 'calc(100dvh - 64px)', overflowX: 'hidden' }}>
         <PeraturanContent peraturan={peraturan} url={url} loading={loading} failed={failed} />
       </Box>
 
@@ -172,13 +175,7 @@ function PeraturanContent({
   }
 
   if (url) {
-    return (
-      <iframe
-        src={`${url}${PDF_VIEWER_HASH}`}
-        title={peraturan.title}
-        style={{ width: '100%', height: '100%', display: 'block', border: 0 }}
-      />
-    );
+    return <PdfCanvasViewer url={url} title={peraturan.title} fileUrl={peraturan.fileUrl} />;
   }
 
   if (failed) {
@@ -213,6 +210,94 @@ function PeraturanContent({
   }
 
   return null;
+}
+
+function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; fileUrl: string }) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [width, setWidth] = useState(0);
+  const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
+  const [renderFailed, setRenderFailed] = useState(false);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return undefined;
+    const update = () => setWidth(Math.floor(host.getBoundingClientRect().width));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const loadingTask = getDocument(url);
+    setPdf(null);
+    setRenderFailed(false);
+    loadingTask.promise
+      .then((document) => active && setPdf(document))
+      .catch(() => active && setRenderFailed(true));
+    return () => {
+      active = false;
+      void loadingTask.destroy();
+    };
+  }, [url]);
+
+  if (renderFailed) {
+    return (
+      <Stack sx={{ minHeight: 480, p: 3, gap: 2, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        <ShareReportIcon name="danger" width={40} sx={{ color: 'error.main' }} />
+        <Typography variant="subtitle1">PDF tidak dapat ditampilkan</Typography>
+        <Button component="a" href={fileUrl} target="_blank" rel="noopener noreferrer" variant="contained" startIcon={<ShareReportIcon name="download" />}>
+          Buka file PDF
+        </Button>
+      </Stack>
+    );
+  }
+
+  return (
+    <Box ref={hostRef} aria-label={title} sx={{ width: 1, minHeight: 480, overflowX: 'hidden', bgcolor: 'common.white' }}>
+      {pdf ? Array.from({ length: pdf.numPages }, (_, index) => (
+        <PdfCanvasPage key={index} pdf={pdf} pageNumber={index + 1} width={width} onError={() => setRenderFailed(true)} />
+      )) : <ShareReportSkeleton variant="rounded" sx={{ width: 1, height: '100%', minHeight: 480 }} />}
+    </Box>
+  );
+}
+
+function PdfCanvasPage({ pdf, pageNumber, width, onError }: { pdf: PDFDocumentProxy; pageNumber: number; width: number; onError: () => void }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    if (!width || !canvasRef.current) return undefined;
+    let cancelled = false;
+    let renderTask: ReturnType<PDFPageProxy['render']> | null = null;
+    pdf.getPage(pageNumber)
+      .then((page: PDFPageProxy) => {
+        if (cancelled || !canvasRef.current) return Promise.resolve();
+        const base = page.getViewport({ scale: 1 });
+        const scale = width / base.width;
+        const viewport = page.getViewport({ scale });
+        const density = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = canvasRef.current;
+        canvas.width = Math.floor(viewport.width * density);
+        canvas.height = Math.floor(viewport.height * density);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Canvas tidak tersedia');
+        renderTask = page.render({ canvas, canvasContext: context, viewport, transform: [density, 0, 0, density, 0, 0] });
+        return renderTask.promise;
+      })
+      .catch((error) => {
+        if (!cancelled && error?.name !== 'RenderingCancelledException') onError();
+      });
+
+    return () => {
+      cancelled = true;
+      renderTask?.cancel();
+    };
+  }, [onError, pageNumber, pdf, width]);
+
+  return <canvas ref={canvasRef} aria-label={`Halaman ${pageNumber}`} style={{ display: 'block', maxWidth: '100%', margin: '0 auto 8px' }} />;
 }
 
 // ----------------------------------------------------------------------

@@ -57,6 +57,7 @@
     "lightweight-charts": "^5.2.0",
     "minimal-shared": "^1.1.5",
     "nprogress": "^0.2.0",
+    "pdfjs-dist": "^5.4.394",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "react-hook-form": "^7.68.0",

@@ -1,6 +1,6 @@
-import { paths } from 'src/routes/paths';
 import { useEffect } from 'react';
 
+import { paths } from 'src/routes/paths';
 import { useParams, useRouter, useSearchParams } from 'src/routes/hooks';
 
 import { CONFIG } from 'src/shared/config';
