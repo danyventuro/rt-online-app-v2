@@ -5,11 +5,11 @@ import { CONFIG } from 'src/shared/config';
 
 import { ShareReportRouteSkeleton } from '../components/share-report-skeleton';
 
-// Resolve short URL dari link WA (domain FE: /s/<code>). Link panjang (dengan
-// #access_token=JWT) disimpan di Redis BE — FE minta ke BE lewat ?json=1,
-// lalu redirect ke halaman laporan tanpa user pernah lihat host API.
+// Resolve short URL dari link WA (domain FE: /s/<code> atau /s/<slug>/<code>).
+// Kode laporan tersimpan di Redis, sedangkan pasangan slug dapat menunjuk ke
+// peraturan; keduanya di-resolve BE lewat ?json=1 sebelum redirect.
 export default function ShortUrlRedirectPage() {
-  const { code } = useParams();
+  const { slug, code } = useParams();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -22,17 +22,19 @@ export default function ShortUrlRedirectPage() {
             setError('Laporan tidak tersedia.');
             return;
           }
-          const res = await fetch(
-            `${CONFIG.reportServerUrl}/s/${encodeURIComponent(code)}?json=1`,
-            { credentials: 'omit' }
-          );
+          const shortPath = slug
+            ? `/s/${encodeURIComponent(slug)}/${encodeURIComponent(code)}`
+            : `/s/${encodeURIComponent(code)}`;
+          const res = await fetch(`${CONFIG.reportServerUrl}${shortPath}?json=1`, {
+            credentials: 'omit',
+          });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           const url = data && typeof data.url === 'string' ? data.url : null;
           if (!url) throw new Error('URL kosong');
           if (!cancelled) window.location.replace(url);
         } catch {
-          if (!cancelled) setError('Tautan laporan keuangan tidak ditemukan atau tidak valid.');
+          if (!cancelled) setError('Tautan tidak ditemukan atau tidak valid.');
         }
       })();
     } else {
@@ -42,7 +44,7 @@ export default function ShortUrlRedirectPage() {
     return () => {
       cancelled = true;
     };
-  }, [code]);
+  }, [code, slug]);
 
   if (error) {
     return (
