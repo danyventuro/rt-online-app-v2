@@ -135,11 +135,20 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
       />
       {/* Halaman PDF tersusun vertikal. Berbeda dari iframe viewer Chrome,
           renderer ini tidak pernah meminta scroll horizontal di mobile. */}
-      <Box sx={{ position: 'relative', minHeight: 'calc(100dvh - 64px)', overflowX: 'hidden' }}>
+      <Box
+        sx={{
+          position: 'relative',
+          minHeight: url ? { xs: 0, sm: 'calc(100dvh - 64px)' } : 'calc(100dvh - 64px)',
+          overflowX: 'hidden',
+        }}
+      >
         <PeraturanContent peraturan={peraturan} url={url} loading={loading} failed={failed} />
       </Box>
 
-      <Stack component="footer" sx={{ mt: 3, pb: 2, px: 2, mb: 4, alignItems: 'center' }}>
+      <Stack
+        component="footer"
+        sx={{ mt: url ? { xs: 0, sm: 3 } : 3, pb: 2, px: 2, mb: 4, alignItems: 'center' }}
+      >
         <Divider flexItem sx={{ mb: 2 }} />
         <Box
           component="img"
