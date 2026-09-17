@@ -231,13 +231,34 @@ function PeraturanContent({
   return null;
 }
 
+type Point = { x: number; y: number };
+
+type Pinch = {
+  distance: number;
+  baseScale: number;
+  scale: number;
+  startMidpoint: Point;
+  latestMidpoint: Point;
+  origin: Point;
+};
+
+type PendingFocus = {
+  scale: number;
+  previousScale: number;
+  origin: Point;
+  midpoint: Point;
+};
+
 function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; fileUrl: string }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
-  const pinchRef = useRef<{ distance: number; scale: number } | null>(null);
+  const pinchRef = useRef<Pinch | null>(null);
+  const pendingFocusRef = useRef<PendingFocus | null>(null);
+  const renderedPagesRef = useRef(new Set<number>());
   const [width, setWidth] = useState(0);
   const [renderScale, setRenderScale] = useState(1);
   const [previewScale, setPreviewScale] = useState(1);
+  const [preview, setPreview] = useState<{ origin: Point; translation: Point } | null>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [renderFailed, setRenderFailed] = useState(false);
 
@@ -248,20 +269,65 @@ function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; 
     return first && second ? Math.hypot(second.x - first.x, second.y - first.y) : 0;
   };
 
+  const midpoint = (): Point | null => {
+    const [first, second] = Array.from(pointersRef.current.values());
+    return first && second ? { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 } : null;
+  };
+
+  const restorePendingFocus = useCallback(() => {
+    const host = hostRef.current;
+    const pending = pendingFocusRef.current;
+    if (!host || !pending) return;
+    const ratio = pending.scale / pending.previousScale;
+    const rect = host.getBoundingClientRect();
+    const localX = pending.midpoint.x - rect.left;
+    const nextLeft = pending.origin.x * ratio - localX;
+    host.scrollLeft = Math.max(0, Math.min(nextLeft, host.scrollWidth - host.clientWidth));
+
+    const hostTop = window.scrollY + rect.top;
+    const nextTop = hostTop + pending.origin.y * ratio - pending.midpoint.y;
+    const maxTop = document.documentElement.scrollHeight - window.innerHeight;
+    window.scrollTo({ top: Math.max(0, Math.min(nextTop, maxTop)) });
+    pendingFocusRef.current = null;
+  }, []);
+
   const finishPinch = () => {
     const pinch = pinchRef.current;
     if (!pinch) return;
-    const scale = Math.max(1, Math.min(3, pinch.scale));
+    const scale = pinch.scale;
+    pendingFocusRef.current = {
+      scale,
+      previousScale: pinch.baseScale,
+      origin: pinch.origin,
+      midpoint: pinch.latestMidpoint,
+    };
+    renderedPagesRef.current.clear();
     setRenderScale(scale);
     setPreviewScale(scale);
+    setPreview(null);
     pinchRef.current = null;
+    if (scale === pinch.baseScale) requestAnimationFrame(restorePendingFocus);
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'touch') return;
+    event.currentTarget.setPointerCapture(event.pointerId);
     pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (pointersRef.current.size === 2)
-      pinchRef.current = { distance: distance(), scale: renderScale };
+    if (pointersRef.current.size !== 2 || !hostRef.current) return;
+    const center = midpoint();
+    if (!center) return;
+    const rect = hostRef.current.getBoundingClientRect();
+    const local = { x: center.x - rect.left, y: center.y - rect.top };
+    const origin = { x: hostRef.current.scrollLeft + local.x, y: local.y };
+    pinchRef.current = {
+      distance: distance(),
+      baseScale: renderScale,
+      scale: renderScale,
+      startMidpoint: center,
+      latestMidpoint: center,
+      origin,
+    };
+    setPreview({ origin, translation: { x: 0, y: 0 } });
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -270,8 +336,15 @@ function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; 
     const pinch = pinchRef.current;
     if (!pinch || pointersRef.current.size < 2 || !pinch.distance) return;
     event.preventDefault();
-    pinch.scale = Math.max(1, Math.min(3, renderScale * (distance() / pinch.distance)));
+    const center = midpoint();
+    if (!center) return;
+    pinch.latestMidpoint = center;
+    pinch.scale = Math.max(1, Math.min(3, pinch.baseScale * (distance() / pinch.distance)));
     setPreviewScale(pinch.scale);
+    setPreview({
+      origin: pinch.origin,
+      translation: { x: center.x - pinch.startMidpoint.x, y: center.y - pinch.startMidpoint.y },
+    });
   };
 
   const handlePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
@@ -297,6 +370,9 @@ function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; 
     setRenderFailed(false);
     setRenderScale(1);
     setPreviewScale(1);
+    setPreview(null);
+    pendingFocusRef.current = null;
+    renderedPagesRef.current.clear();
     loadingTask.promise
       .then((document) => active && setPdf(document))
       .catch(() => active && setRenderFailed(true));
@@ -305,6 +381,13 @@ function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; 
       void loadingTask.destroy();
     };
   }, [url]);
+
+  const handlePageRendered = useCallback((pageNumber: number, renderedWidth: number) => {
+    const pending = pendingFocusRef.current;
+    if (!pending || Math.abs(renderedWidth - width * pending.scale) > 0.5) return;
+    renderedPagesRef.current.add(pageNumber);
+    if (renderedPagesRef.current.size === pdf?.numPages) restorePendingFocus();
+  }, [pdf?.numPages, restorePendingFocus, width]);
 
   if (renderFailed) {
     return (
@@ -337,8 +420,8 @@ function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; 
       <Box
         sx={{
           width: `${renderScale * 100}%`,
-          transform: `scale(${previewScale / renderScale})`,
-          transformOrigin: 'top left',
+          transform: `translate3d(${preview?.translation.x ?? 0}px, ${preview?.translation.y ?? 0}px, 0) scale(${previewScale / renderScale})`,
+          transformOrigin: preview ? `${preview.origin.x}px ${preview.origin.y}px` : 'top left',
         }}
       >
         {pdf ? (
@@ -349,6 +432,7 @@ function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; 
               pageNumber={index + 1}
               width={width * renderScale}
               onError={handleRenderError}
+              onRendered={handlePageRendered}
             />
           ))
         ) : (
@@ -362,7 +446,7 @@ function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; 
   );
 }
 
-function PdfCanvasPage({ pdf, pageNumber, width, onError }: { pdf: PDFDocumentProxy; pageNumber: number; width: number; onError: () => void }) {
+function PdfCanvasPage({ pdf, pageNumber, width, onError, onRendered }: { pdf: PDFDocumentProxy; pageNumber: number; width: number; onError: () => void; onRendered: (pageNumber: number, width: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -384,7 +468,7 @@ function PdfCanvasPage({ pdf, pageNumber, width, onError }: { pdf: PDFDocumentPr
         const context = canvas.getContext('2d');
         if (!context) throw new Error('Canvas tidak tersedia');
         renderTask = page.render({ canvas, canvasContext: context, viewport, transform: [density, 0, 0, density, 0, 0] });
-        return renderTask.promise;
+        return renderTask.promise.then(() => onRendered(pageNumber, width));
       })
       .catch((error) => {
         if (!cancelled && error?.name !== 'RenderingCancelledException') onError();
@@ -394,7 +478,7 @@ function PdfCanvasPage({ pdf, pageNumber, width, onError }: { pdf: PDFDocumentPr
       cancelled = true;
       renderTask?.cancel();
     };
-  }, [onError, pageNumber, pdf, width]);
+  }, [onError, onRendered, pageNumber, pdf, width]);
 
   return <canvas ref={canvasRef} aria-label={`Halaman ${pageNumber}`} style={{ display: 'block', margin: '0 auto 8px' }} />;
 }
