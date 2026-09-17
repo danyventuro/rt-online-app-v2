@@ -477,6 +477,8 @@ export const FILE_URL_ALLOWED_ORIGINS = [
   // Production BE — file PDF peraturan di-serve dari host ini (lihat
   // RTOnline-Express/.env: FILES_HOST / server public URL).
   'https://api-rtonline.venturo.id',
+  // API production saat ini masih mengembalikan URL file dari host v2.
+  'https://rtonline-api-v2.venturo.pro',
 ];
 
 export async function getPeraturanFile(fileUrl: string): Promise<Blob> {
