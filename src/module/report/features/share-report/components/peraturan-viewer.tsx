@@ -147,7 +147,13 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
 
       <Stack
         component="footer"
-        sx={{ mt: url ? { xs: 0, sm: 3 } : 3, pb: 2, px: 2, mb: 4, alignItems: 'center' }}
+        sx={{
+          mt: url ? { xs: 0, sm: 3 } : 3,
+          pb: 2,
+          px: 2,
+          mb: { xs: 1, sm: 4 },
+          alignItems: 'center',
+        }}
       >
         <Divider flexItem sx={{ mb: 2 }} />
         <Box
