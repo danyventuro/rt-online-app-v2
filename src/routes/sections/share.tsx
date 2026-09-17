@@ -200,8 +200,8 @@ export const shareRoutes: RouteObject[] = [
       { path: ':slug/laporan-tunggakan-iuran', element: <ShareLaporanTunggakanPage /> },
       { path: 'warga', element: <ShareWargaPage /> },
       { path: ':slug/warga', element: <ShareWargaPage /> },
-      { path: 'peraturan/:id', element: <SharePeraturanPage /> },
-      { path: ':slug/peraturan/:id', element: <SharePeraturanPage /> },
+      { path: 'peraturan/:peraturanRef', element: <SharePeraturanPage /> },
+      { path: ':slug/peraturan/:peraturanRef', element: <SharePeraturanPage /> },
       // Bukti pembayaran iuran. Kode ref-nya ("PI/rt-02-rw-01/004/09/2026")
       // memang mengandung garis miring, jadi ia menempati beberapa segmen dan
       // HARUS splat — ':slug/bukti/:kodeRef' cuma pernah cocok dengan satu

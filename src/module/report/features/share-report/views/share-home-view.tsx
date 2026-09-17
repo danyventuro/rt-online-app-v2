@@ -623,7 +623,7 @@ export function ShareHomeView() {
                   <ButtonBase
                     key={p.id}
                     component={RouterLink}
-                    href={`${activeSlug ? paths.share.bySlug.peraturanDetail(activeSlug, p.id) : paths.share.peraturanDetail(p.id)}${query ? `?${query}` : ''}`}
+                    href={`${activeSlug ? paths.share.bySlug.peraturanDetail(activeSlug, p.slug) : paths.share.peraturanDetail(p.slug)}${query ? `?${query}` : ''}`}
                     sx={{
                       width: 1,
                       gap: 2,

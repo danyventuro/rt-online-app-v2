@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
+
 import { paths } from 'src/routes/paths';
-import { useParams, useSearchParams } from 'src/routes/hooks';
+import { useParams, useRouter, useSearchParams } from 'src/routes/hooks';
 
 import { CONFIG } from 'src/shared/config';
 import { useTranslate } from 'src/locales';
@@ -24,15 +26,28 @@ import { PeraturanViewer, PeraturanPageShell } from '../components/peraturan-vie
 
 export default function Page() {
   const { t } = useTranslate('share-report');
-  const { id } = useParams();
+  const { peraturanRef } = useParams();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { token, slug, resolving } = useShareSessionToken();
   const { data, loading, error, refresh } = useSharePeraturan(token, slug);
-  const peraturan = data.find((item) => item.id === id) ?? null;
+  const peraturanDariSlug = data.find((item) => item.slug === peraturanRef) ?? null;
+  const peraturanDariId = data.find((item) => item.id === peraturanRef) ?? null;
+  const peraturan = peraturanDariSlug ?? peraturanDariId;
 
   const query = shareQueryString(searchParams);
   const activeSlug = useActiveShareSlug();
   const berandaHref = `${activeSlug ? paths.share.bySlug.beranda(activeSlug) : paths.share.root}${query ? `?${query}` : ''}`;
+
+  // Bookmark URL lama memakai ID. Setelah dokumen ditemukan, ganti riwayat
+  // browser ke URL slug agar salinan tautan berikutnya selalu kanonis.
+  useEffect(() => {
+    if (!peraturan || peraturanDariSlug || !peraturanRef) return;
+    const href = activeSlug
+      ? paths.share.bySlug.peraturanDetail(activeSlug, peraturan.slug)
+      : paths.share.peraturanDetail(peraturan.slug);
+    router.replace(`${href}${query ? `?${query}` : ''}`);
+  }, [activeSlug, peraturan, peraturanDariSlug, peraturanRef, query, router]);
 
   return (
     <>

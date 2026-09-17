@@ -381,13 +381,15 @@ function normalizeFileUrl(url: string): string {
 function mapPeraturan(raw: unknown): Peraturan | null {
   if (!isObj(raw)) return null;
   const id = typeof raw.id === 'number' ? String(raw.id) : toStr(raw.id);
+  const slug = toStr(raw.slug) ?? id;
   const title = toStr(raw.judul) ?? toStr(raw.title);
   const rawFileUrl = toStr(raw.file_url) ?? toStr(raw.fileUrl);
-  if (!id || !title || !rawFileUrl) return null;
+  if (!id || !slug || !title || !rawFileUrl) return null;
   const fileUrl = normalizeFileUrl(rawFileUrl);
 
   return {
     id,
+    slug,
     title,
     summary: toStr(raw.ringkasan) ?? toStr(raw.summary),
     fileUrl,
