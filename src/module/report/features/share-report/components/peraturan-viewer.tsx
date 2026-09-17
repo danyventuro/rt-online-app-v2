@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, PointerEvent } from 'react';
 import type { PDFPageProxy, PDFDocumentProxy } from 'pdfjs-dist';
 import type { Peraturan } from '../types';
 
-import { useRef, useState, useEffect } from 'react';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
+import { useRef, useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
@@ -227,9 +227,52 @@ function PeraturanContent({
 
 function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; fileUrl: string }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = useRef<{ distance: number; scale: number } | null>(null);
   const [width, setWidth] = useState(0);
+  const [renderScale, setRenderScale] = useState(1);
+  const [previewScale, setPreviewScale] = useState(1);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [renderFailed, setRenderFailed] = useState(false);
+
+  const handleRenderError = useCallback(() => setRenderFailed(true), []);
+
+  const distance = () => {
+    const [first, second] = Array.from(pointersRef.current.values());
+    return first && second ? Math.hypot(second.x - first.x, second.y - first.y) : 0;
+  };
+
+  const finishPinch = () => {
+    const pinch = pinchRef.current;
+    if (!pinch) return;
+    const scale = Math.max(1, Math.min(3, pinch.scale));
+    setRenderScale(scale);
+    setPreviewScale(scale);
+    pinchRef.current = null;
+  };
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'touch') return;
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointersRef.current.size === 2)
+      pinchRef.current = { distance: distance(), scale: renderScale };
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'touch' || !pointersRef.current.has(event.pointerId)) return;
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const pinch = pinchRef.current;
+    if (!pinch || pointersRef.current.size < 2 || !pinch.distance) return;
+    event.preventDefault();
+    pinch.scale = Math.max(1, Math.min(3, renderScale * (distance() / pinch.distance)));
+    setPreviewScale(pinch.scale);
+  };
+
+  const handlePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'touch') return;
+    pointersRef.current.delete(event.pointerId);
+    if (pointersRef.current.size < 2) finishPinch();
+  };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -246,6 +289,8 @@ function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; 
     const loadingTask = getDocument(url);
     setPdf(null);
     setRenderFailed(false);
+    setRenderScale(1);
+    setPreviewScale(1);
     loadingTask.promise
       .then((document) => active && setPdf(document))
       .catch(() => active && setRenderFailed(true));
@@ -268,10 +313,45 @@ function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; 
   }
 
   return (
-    <Box ref={hostRef} aria-label={title} sx={{ width: 1, minHeight: 480, overflowX: 'hidden', bgcolor: 'common.white' }}>
-      {pdf ? Array.from({ length: pdf.numPages }, (_, index) => (
-        <PdfCanvasPage key={index} pdf={pdf} pageNumber={index + 1} width={width} onError={() => setRenderFailed(true)} />
-      )) : <ShareReportSkeleton variant="rounded" sx={{ width: 1, height: '100%', minHeight: 480 }} />}
+    <Box
+      ref={hostRef}
+      aria-label={title}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerEnd}
+      onPointerCancel={handlePointerEnd}
+      sx={{
+        width: 1,
+        minHeight: 480,
+        overflowX: renderScale > 1 ? 'auto' : 'hidden',
+        bgcolor: 'common.white',
+        touchAction: renderScale > 1 ? 'pan-x pan-y' : 'pan-y',
+      }}
+    >
+      <Box
+        sx={{
+          width: `${renderScale * 100}%`,
+          transform: `scale(${previewScale / renderScale})`,
+          transformOrigin: 'top left',
+        }}
+      >
+        {pdf ? (
+          Array.from({ length: pdf.numPages }, (_, index) => (
+            <PdfCanvasPage
+              key={index}
+              pdf={pdf}
+              pageNumber={index + 1}
+              width={width * renderScale}
+              onError={handleRenderError}
+            />
+          ))
+        ) : (
+          <ShareReportSkeleton
+            variant="rounded"
+            sx={{ width: 1, height: '100%', minHeight: 480 }}
+          />
+        )}
+      </Box>
     </Box>
   );
 }
@@ -310,7 +390,7 @@ function PdfCanvasPage({ pdf, pageNumber, width, onError }: { pdf: PDFDocumentPr
     };
   }, [onError, pageNumber, pdf, width]);
 
-  return <canvas ref={canvasRef} aria-label={`Halaman ${pageNumber}`} style={{ display: 'block', maxWidth: '100%', margin: '0 auto 8px' }} />;
+  return <canvas ref={canvasRef} aria-label={`Halaman ${pageNumber}`} style={{ display: 'block', margin: '0 auto 8px' }} />;
 }
 
 // ----------------------------------------------------------------------
