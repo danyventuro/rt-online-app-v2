@@ -5,7 +5,6 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import Divider from '@mui/material/Divider';
 import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
 import GlobalStyles from '@mui/material/GlobalStyles';
@@ -16,7 +15,7 @@ import { CONFIG } from 'src/shared/config';
 import { downloadAsPdf } from '../utils';
 import { ShareBottomNav } from './share-bottom-nav';
 import { ShareReportIcon } from './share-report-icon';
-import { ShareFooterCaption } from './share-footer-caption';
+import { ShareReportFooter } from './share-report-footer';
 import { ShareReportFirstLoad, ShareReportMotionItem } from './share-report-motion';
 
 // ----------------------------------------------------------------------
@@ -78,7 +77,7 @@ export function ShareReportShell({
       data-share-report-root
       sx={{
         minHeight: '100dvh',
-        pb: nav ? { xs: 'calc(76px + env(safe-area-inset-bottom))', sm: 9 } : 0,
+        pb: nav ? { xs: 'calc(74px + env(safe-area-inset-bottom))', sm: 9 } : 0,
         bgcolor: 'background.neutral',
         printColorAdjust: 'exact',
         '@media print': { pb: 0 },
@@ -259,16 +258,7 @@ export function ShareReportShell({
       <Container maxWidth="lg" sx={{ py: { xs: 3, sm: 5 } }}>
         <ShareReportFirstLoad ready={contentReady}>{children}</ShareReportFirstLoad>
 
-        <Stack component="footer" sx={{ mt: { xs: 4, sm: 4 }, alignItems: 'center' }}>
-          <Divider flexItem sx={{ mb: { xs: 4, sm: 3 } }} />
-          <Box
-            component="img"
-            alt="RT Online"
-            src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
-            sx={{ height: 28, mb: 1.5 }}
-          />
-          <ShareFooterCaption />
-        </Stack>
+        <ShareReportFooter />
       </Container>
 
       {nav ? <ShareBottomNav /> : null}
