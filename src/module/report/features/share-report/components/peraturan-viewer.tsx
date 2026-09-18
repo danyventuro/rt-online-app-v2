@@ -168,7 +168,7 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
             color: 'text.secondary',
             textAlign: 'center',
             '@media (max-width: 599.95px)': {
-              fontSize: 'clamp(9px, 2.7vw, 11px)',
+              fontSize: 'clamp(8px, 2.3vw, 10px)',
               lineHeight: 1.2,
               whiteSpace: 'nowrap',
             },
