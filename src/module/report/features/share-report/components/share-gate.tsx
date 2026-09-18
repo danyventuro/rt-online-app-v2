@@ -9,8 +9,9 @@ import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
-import { useTranslate } from 'src/locales';
 import { useSearchParams } from 'src/routes/hooks';
+
+import { useTranslate } from 'src/locales';
 import { Iconify } from 'src/shared/ui/iconify';
 
 import { loginRtProfile } from '../api';
