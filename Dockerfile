@@ -7,8 +7,9 @@ WORKDIR /app
 # Manifest first — lets Docker reuse the install layer when only source changes
 COPY package.json yarn.lock ./
 
-# BuildKit cache mount keeps the yarn cache across builds
-RUN --mount=type=cache,target=/usr/local/share/.cache/yarn \
+# Cache baru terpisah dari cache lama yang korup; sharing=locked mencegah build
+# Jenkins paralel mengekstrak paket yang sama secara bersamaan.
+RUN --mount=type=cache,id=rtonline-app-yarn-v2,target=/usr/local/share/.cache/yarn,sharing=locked \
     yarn install --frozen-lockfile --network-timeout 300000
 
 COPY . .
