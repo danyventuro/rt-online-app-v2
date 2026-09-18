@@ -266,26 +266,7 @@ export function ShareReportShell({
             src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
             sx={{ height: 28, mb: 1.5 }}
           />
-          <Typography
-            variant="caption"
-            sx={{
-              color: 'text.secondary',
-              textAlign: 'center',
-              '@media (max-width: 599.95px)': {
-                fontSize: 'clamp(8px, 2.3vw, 10px)',
-                lineHeight: 1.2,
-                whiteSpace: 'nowrap',
-              },
-              '@media (min-width: 345px) and (max-width: 362.95px)': {
-                fontSize: '7px',
-                letterSpacing: '-0.015em',
-              },
-              '@media (max-width: 344.95px)': {
-                fontSize: '8px',
-                whiteSpace: 'normal',
-              },
-            }}
-          >
+          <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
             {t('shell.sharedVia')}
           </Typography>
         </Stack>
