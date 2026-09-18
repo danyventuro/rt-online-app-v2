@@ -52,10 +52,11 @@ export function PeraturanBar({ backHref, title, fileUrl, visible = true }: Perat
         zIndex: 10,
         height: visible ? BAR_H : 0,
         overflow: 'hidden',
-        transition: 'height 180ms ease, border-color 180ms ease',
+        transition: 'height 220ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms ease',
         bgcolor: 'background.paper',
         borderBottom: '1px solid',
         borderColor: visible ? 'divider' : 'transparent',
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
         '@media print': { display: 'none' },
       }}
     >
@@ -67,7 +68,8 @@ export function PeraturanBar({ backHref, title, fileUrl, visible = true }: Perat
             alignItems: 'center',
             minHeight: BAR_H,
             transform: visible ? 'translateY(0)' : 'translateY(-100%)',
-            transition: 'transform 180ms ease',
+            transition: 'transform 220ms cubic-bezier(0.2, 0, 0, 1)',
+            '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
           }}
         >
           <IconButton
@@ -128,14 +130,30 @@ GlobalWorkerOptions.workerSrc = `${PDF_WORKER_URL}?v=2`;
 export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan; backHref: string }) {
   const { url, loading, failed } = usePeraturanFile(peraturan.fileUrl);
   const [barVisible, setBarVisible] = useState(true);
-  const handleScaleChange = useCallback((scale: number) => setBarVisible(scale <= 1), []);
+  const leftTopRef = useRef(false);
+  const updateBarVisibility = useCallback(
+    (visible: boolean) => setBarVisible((current) => (current === visible ? current : visible)),
+    []
+  );
+  const handleScaleChange = useCallback(
+    (scale: number) => updateBarVisibility(scale <= 1),
+    [updateBarVisibility]
+  );
 
   useEffect(() => {
-    const updateBar = () => setBarVisible(window.scrollY <= 0);
+    const updateBar = () => {
+      if (window.scrollY > 0) {
+        leftTopRef.current = true;
+        updateBarVisibility(false);
+      } else if (leftTopRef.current) {
+        leftTopRef.current = false;
+        updateBarVisibility(true);
+      }
+    };
     updateBar();
     window.addEventListener('scroll', updateBar, { passive: true });
     return () => window.removeEventListener('scroll', updateBar);
-  }, []);
+  }, [updateBarVisibility]);
 
   return (
     <Box
