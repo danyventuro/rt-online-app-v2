@@ -8,7 +8,6 @@ import { useRef, useState, useEffect, useCallback } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
-import Divider from '@mui/material/Divider';
 import Container from '@mui/material/Container';
 import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
@@ -16,11 +15,10 @@ import Typography from '@mui/material/Typography';
 import { RouterLink } from 'src/routes/components';
 
 import { useTranslate } from 'src/locales';
-import { CONFIG } from 'src/shared/config';
 
 import { ShareBottomNav } from './share-bottom-nav';
 import { ShareReportIcon } from './share-report-icon';
-import { ShareFooterCaption } from './share-footer-caption';
+import { ShareReportFooter } from './share-report-footer';
 import { ShareReportSkeleton } from './share-report-skeleton';
 import { usePeraturanFile } from '../hooks/use-peraturan-file';
 
@@ -124,7 +122,7 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
         display: 'flex',
         flexDirection: 'column',
         minHeight: '100dvh',
-        pb: 'calc(76px + env(safe-area-inset-bottom))',
+        pb: 'calc(74px + env(safe-area-inset-bottom))',
         bgcolor: 'background.neutral',
       }}
     >
@@ -145,25 +143,7 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
         <PeraturanContent peraturan={peraturan} url={url} loading={loading} failed={failed} />
       </Box>
 
-      <Stack
-        component="footer"
-        sx={{
-          mt: url ? { xs: 0, sm: 3 } : 3,
-          pb: 2,
-          px: 2,
-          mb: { xs: 1, sm: 4 },
-          alignItems: 'center',
-        }}
-      >
-        <Divider flexItem sx={{ mb: 2 }} />
-        <Box
-          component="img"
-          alt="RT Online"
-          src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
-          sx={{ height: 28, mb: 1 }}
-        />
-        <ShareFooterCaption />
-      </Stack>
+      <ShareReportFooter sx={{ px: 2, pb: { xs: 3, sm: 5 } }} />
 
       <ShareBottomNav />
     </Box>
