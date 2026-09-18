@@ -16,7 +16,6 @@ import { CONFIG } from 'src/shared/config';
 import { downloadAsPdf } from '../utils';
 import { ShareBottomNav } from './share-bottom-nav';
 import { ShareReportIcon } from './share-report-icon';
-import { ShareFooterCaption } from './share-footer-caption';
 import { ShareReportFirstLoad, ShareReportMotionItem } from './share-report-motion';
 
 // ----------------------------------------------------------------------
@@ -267,7 +266,9 @@ export function ShareReportShell({
             src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
             sx={{ height: 28, mb: 1.5 }}
           />
-          <ShareFooterCaption />
+          <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
+            {t('shell.sharedVia')}
+          </Typography>
         </Stack>
       </Container>
 
