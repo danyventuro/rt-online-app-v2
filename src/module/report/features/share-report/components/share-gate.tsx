@@ -10,8 +10,8 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
 import { useTranslate } from 'src/locales';
-import { Iconify } from 'src/shared/ui/iconify';
 import { useSearchParams } from 'src/routes/hooks';
+import { Iconify } from 'src/shared/ui/iconify';
 
 import { loginRtProfile } from '../api';
 import { shareRtFallback } from '../data/beranda';
