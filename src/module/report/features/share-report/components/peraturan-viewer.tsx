@@ -143,7 +143,7 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
         <PeraturanContent peraturan={peraturan} url={url} loading={loading} failed={failed} />
       </Box>
 
-      <ShareReportFooter sx={{ px: 2, pb: { xs: 3, sm: 5 } }} />
+      <ShareReportFooter sx={{ px: 2, pb: { xs: 4, sm: 5 } }} />
 
       <ShareBottomNav />
     </Box>
