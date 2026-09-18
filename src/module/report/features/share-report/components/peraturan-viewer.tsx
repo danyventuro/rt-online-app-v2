@@ -162,7 +162,18 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
           src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
           sx={{ height: 28, mb: 1 }}
         />
-        <Typography variant="caption" sx={{ color: 'text.secondary', textAlign: 'center' }}>
+        <Typography
+          variant="caption"
+          sx={{
+            color: 'text.secondary',
+            textAlign: 'center',
+            '@media (max-width: 599.95px)': {
+              fontSize: 'clamp(9px, 2.7vw, 11px)',
+              lineHeight: 1.2,
+              whiteSpace: 'nowrap',
+            },
+          }}
+        >
           {t('shell.sharedVia')}
         </Typography>
       </Stack>
