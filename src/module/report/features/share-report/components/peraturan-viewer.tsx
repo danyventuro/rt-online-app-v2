@@ -20,7 +20,6 @@ import { CONFIG } from 'src/shared/config';
 
 import { ShareBottomNav } from './share-bottom-nav';
 import { ShareReportIcon } from './share-report-icon';
-import { ShareFooterCaption } from './share-footer-caption';
 import { ShareReportSkeleton } from './share-report-skeleton';
 import { usePeraturanFile } from '../hooks/use-peraturan-file';
 
@@ -115,6 +114,7 @@ const PDF_WORKER_URL = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.met
 GlobalWorkerOptions.workerSrc = `${PDF_WORKER_URL}?v=2`;
 
 export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan; backHref: string }) {
+  const { t } = useTranslate('share-report');
   const { url, loading, failed } = usePeraturanFile(peraturan.fileUrl);
 
   return (
@@ -162,7 +162,28 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
           src={`${CONFIG.assetsDir}/logo/rtonline-logo.png`}
           sx={{ height: 28, mb: 1 }}
         />
-        <ShareFooterCaption />
+        <Typography
+          variant="caption"
+          sx={{
+            color: 'text.secondary',
+            textAlign: 'center',
+            '@media (max-width: 599.95px)': {
+              fontSize: 'clamp(8px, 2.3vw, 10px)',
+              lineHeight: 1.2,
+              whiteSpace: 'nowrap',
+            },
+            '@media (min-width: 345px) and (max-width: 362.95px)': {
+              fontSize: '7px',
+              letterSpacing: '-0.015em',
+            },
+            '@media (max-width: 344.95px)': {
+              fontSize: '8px',
+              whiteSpace: 'normal',
+            },
+          }}
+        >
+          {t('shell.sharedVia')}
+        </Typography>
       </Stack>
 
       <ShareBottomNav />
