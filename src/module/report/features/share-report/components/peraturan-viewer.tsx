@@ -172,6 +172,14 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
               lineHeight: 1.2,
               whiteSpace: 'nowrap',
             },
+            '@media (min-width: 345px) and (max-width: 362.95px)': {
+              fontSize: '7px',
+              letterSpacing: '-0.015em',
+            },
+            '@media (max-width: 344.95px)': {
+              fontSize: '8px',
+              whiteSpace: 'normal',
+            },
           }}
         >
           {t('shell.sharedVia')}
