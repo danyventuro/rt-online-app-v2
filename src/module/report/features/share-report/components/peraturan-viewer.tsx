@@ -172,7 +172,7 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
         />
       </Box>
 
-      <ShareReportFooter sx={{ px: 2, pb: { xs: 4, sm: 5 } }} />
+      <ShareReportFooter sx={{ mt: 0, px: 2, pb: { xs: 4, sm: 5 } }} />
 
       <ShareBottomNav />
     </Box>
