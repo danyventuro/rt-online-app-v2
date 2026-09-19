@@ -33,13 +33,14 @@ const BAR_H = 64;
 
 type PeraturanBarProps = {
   backHref: string;
+  visible?: boolean;
   /** Ada → render judul peraturan (satu baris, tanpa tanggal). */
   title?: string;
   /** Ada → render tombol "Buka file PDF" (navigasi tab baru, lolos XFO). */
   fileUrl?: string;
 };
 
-export function PeraturanBar({ backHref, title, fileUrl }: PeraturanBarProps) {
+export function PeraturanBar({ backHref, title, fileUrl, visible = true }: PeraturanBarProps) {
   const { t } = useTranslate('share-report');
 
   return (
@@ -49,14 +50,28 @@ export function PeraturanBar({ backHref, title, fileUrl }: PeraturanBarProps) {
         position: 'sticky',
         top: 0,
         zIndex: 10,
+        height: visible ? BAR_H : 0,
+        overflow: 'hidden',
+        transition: 'height 220ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms ease',
         bgcolor: 'background.paper',
         borderBottom: '1px solid',
-        borderColor: 'divider',
+        borderColor: visible ? 'divider' : 'transparent',
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
         '@media print': { display: 'none' },
       }}
     >
       <Container maxWidth="lg" sx={{ height: 1 }}>
-        <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center', minHeight: BAR_H }}>
+        <Stack
+          direction="row"
+          sx={{
+            gap: 1.5,
+            alignItems: 'center',
+            minHeight: BAR_H,
+            transform: visible ? 'translateY(0)' : 'translateY(-100%)',
+            transition: 'transform 220ms cubic-bezier(0.2, 0, 0, 1)',
+            '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+          }}
+        >
           <IconButton
             component={RouterLink}
             href={backHref}
@@ -114,6 +129,31 @@ GlobalWorkerOptions.workerSrc = `${PDF_WORKER_URL}?v=2`;
 
 export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan; backHref: string }) {
   const { url, loading, failed } = usePeraturanFile(peraturan.fileUrl);
+  const [barVisible, setBarVisible] = useState(true);
+  const leftTopRef = useRef(false);
+  const updateBarVisibility = useCallback(
+    (visible: boolean) => setBarVisible((current) => (current === visible ? current : visible)),
+    []
+  );
+  const handleScaleChange = useCallback(
+    (scale: number) => updateBarVisibility(scale <= 1),
+    [updateBarVisibility]
+  );
+
+  useEffect(() => {
+    const updateBar = () => {
+      if (window.scrollY > 0) {
+        leftTopRef.current = true;
+        updateBarVisibility(false);
+      } else if (leftTopRef.current) {
+        leftTopRef.current = false;
+        updateBarVisibility(true);
+      }
+    };
+    updateBar();
+    window.addEventListener('scroll', updateBar, { passive: true });
+    return () => window.removeEventListener('scroll', updateBar);
+  }, [updateBarVisibility]);
 
   return (
     <Box
@@ -130,6 +170,7 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
         backHref={backHref}
         title={peraturan.title}
         fileUrl={peraturan.fileUrl}
+        visible={barVisible}
       />
       {/* Halaman PDF tersusun vertikal. Berbeda dari iframe viewer Chrome,
           renderer ini tidak pernah meminta scroll horizontal di mobile. */}
@@ -140,10 +181,16 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
           overflowX: 'hidden',
         }}
       >
-        <PeraturanContent peraturan={peraturan} url={url} loading={loading} failed={failed} />
+        <PeraturanContent
+          peraturan={peraturan}
+          url={url}
+          loading={loading}
+          failed={failed}
+          onScaleChange={handleScaleChange}
+        />
       </Box>
 
-      <ShareReportFooter sx={{ px: 2, pb: { xs: 4, sm: 5 } }} />
+      <ShareReportFooter sx={{ mt: 0, px: 2, pb: { xs: 4, sm: 5 } }} />
 
       <ShareBottomNav />
     </Box>
@@ -155,11 +202,13 @@ function PeraturanContent({
   url,
   loading,
   failed,
+  onScaleChange,
 }: {
   peraturan: Peraturan;
   url: string | null;
   loading: boolean;
   failed: boolean;
+  onScaleChange: (scale: number) => void;
 }) {
   const { t } = useTranslate('share-report');
 
@@ -172,7 +221,7 @@ function PeraturanContent({
   }
 
   if (url) {
-    return <PdfCanvasViewer url={url} title={peraturan.title} fileUrl={peraturan.fileUrl} />;
+    return <PdfCanvasViewer url={url} title={peraturan.title} fileUrl={peraturan.fileUrl} onScaleChange={onScaleChange} />;
   }
 
   if (failed) {
@@ -227,7 +276,7 @@ type PendingFocus = {
   midpoint: Point;
 };
 
-function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; fileUrl: string }) {
+function PdfCanvasViewer({ url, title, fileUrl, onScaleChange }: { url: string; title: string; fileUrl: string; onScaleChange: (scale: number) => void }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<Pinch | null>(null);
@@ -282,6 +331,7 @@ function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; 
     renderedPagesRef.current.clear();
     setRenderScale(scale);
     setPreviewScale(scale);
+    onScaleChange(scale);
     setPreview(null);
     pinchRef.current = null;
     if (scale === pinch.baseScale) requestAnimationFrame(restorePendingFocus);
@@ -319,6 +369,7 @@ function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; 
     pinch.latestMidpoint = center;
     pinch.scale = Math.max(1, Math.min(3, pinch.baseScale * (distance() / pinch.distance)));
     setPreviewScale(pinch.scale);
+    onScaleChange(pinch.scale);
     setPreview({
       origin: pinch.origin,
       translation: { x: center.x - pinch.startMidpoint.x, y: center.y - pinch.startMidpoint.y },
@@ -349,6 +400,7 @@ function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; 
     setRenderScale(1);
     setPreviewScale(1);
     setPreview(null);
+    onScaleChange(1);
     pendingFocusRef.current = null;
     renderedPagesRef.current.clear();
     loadingTask.promise
@@ -358,7 +410,7 @@ function PdfCanvasViewer({ url, title, fileUrl }: { url: string; title: string; 
       active = false;
       void loadingTask.destroy();
     };
-  }, [url]);
+  }, [onScaleChange, url]);
 
   const handlePageRendered = useCallback((pageNumber: number, renderedWidth: number) => {
     const pending = pendingFocusRef.current;

@@ -1,6 +1,6 @@
 import type { RtProfile } from '../types';
 
-import { useRef, useState } from 'react';
+import { useRef, useMemo, useState } from 'react';
 
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
@@ -9,12 +9,15 @@ import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
+import { useSearchParams } from 'src/routes/hooks';
+
 import { useTranslate } from 'src/locales';
 import { Iconify } from 'src/shared/ui/iconify';
 
 import { loginRtProfile } from '../api';
 import { shareRtFallback } from '../data/beranda';
 import { SharePhotoHeader } from './share-photo-header';
+import { useShareRtProfile } from '../hooks/use-share-rt-profile';
 import { setActiveRt, markShareUnlocked } from '../hooks/use-active-rt';
 import { ShareReportShell, ShareReportMessage, SHARE_HERO_OVERLAP_MT } from './share-report-shell';
 
@@ -35,6 +38,24 @@ import { ShareReportShell, ShareReportMessage, SHARE_HERO_OVERLAP_MT } from './s
 
 export function ShareAuthGate({ onEnter }: { onEnter: (profile: RtProfile) => void }) {
   const { t } = useTranslate('share-report');
+  const searchParams = useSearchParams();
+
+  // Slug RT diambil dari query param `next` (misalnya `/perum-bumi-palapa/beranda`
+  // → slug `perum-bumi-palapa`). Segmen statis (`login`, `warga`, dll.) bukan slug.
+  const slug = useMemo(() => {
+    const next = searchParams.get('next') || '';
+    const segment = /^\/([^/]+)/.exec(next)?.[1];
+    if (!segment) return null;
+    const STATIC = new Set([
+      'login', 'beranda', 'home', 'warga', 'peraturan',
+      'laporan-keuangan', 'laporan-tunggakan-iuran', 'auth', 'faqs',
+    ]);
+    return STATIC.has(segment) ? null : segment;
+  }, [searchParams]);
+
+  // Fetch profil RT berdasarkan slug — nama, banner, alamat.
+  // Tanpa slug (akses langsung /login) → data null, tampilan default.
+  const { data: rtProfile, loading: rtLoading } = useShareRtProfile(slug);
 
   const [pin, setPin] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -58,10 +79,20 @@ export function ShareAuthGate({ onEnter }: { onEnter: (profile: RtProfile) => vo
     }
   };
 
-  const hero = <SharePhotoHeader title="" />;
+  // Jika slug ada dan profil berhasil di-load → tampilkan banner RT.
+  // Selama loading → shimmer (loading=true). Tanpa slug → default.
+  const hero = (
+    <SharePhotoHeader
+      title=""
+      image={rtProfile?.bannerUrl}
+      loading={!!slug && rtLoading}
+    />
+  );
+
+  const shellTitle = rtProfile?.nama || shareRtFallback.housingName;
 
   return (
-    <ShareReportShell title={shareRtFallback.housingName} hero={hero} nav={false}>
+    <ShareReportShell title={shellTitle} hero={hero} nav={false}>
       <Box sx={{ mt: SHARE_HERO_OVERLAP_MT, position: 'relative', zIndex: 1 }}>
         <ShareReportMessage
           icon="lock"
