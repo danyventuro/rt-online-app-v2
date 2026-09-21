@@ -93,7 +93,8 @@
       "lihatDetail": "Lihat detail {{label}}"
     },
     "saldo": {
-      "now": "Saldo Kas RT Saat Ini"
+      "now": "Saldo Kas RT Saat Ini",
+      "month": "Saldo Kas RT {{month}}"
     },
     "arusKas": {
       "title": "Arus Kas",
