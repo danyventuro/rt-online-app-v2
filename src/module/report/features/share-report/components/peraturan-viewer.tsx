@@ -177,7 +177,11 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
       <Box
         sx={{
           position: 'relative',
-          minHeight: url ? { xs: 0, sm: 'calc(100dvh - 64px)' } : 'calc(100dvh - 64px)',
+          // Saat PDF sudah ada, area-nya menyusut mengikuti tinggi isi (0),
+          // bukan memaksa setinggi viewport — tanpa itu ruang kosong tersisa
+          // di antara ujung PDF dan footer. Loading/error memakai kondisi
+          // non-url yang tetap mengisi layar.
+          minHeight: url ? 0 : 'calc(100dvh - 64px)',
           overflowX: 'hidden',
         }}
       >
@@ -441,10 +445,10 @@ function PdfCanvasViewer({ url, title, fileUrl, onScaleChange }: { url: string; 
       onPointerCancel={handlePointerEnd}
       sx={{
         width: 1,
-        // Saat PDF pendek, min-height menyisakan strip putih di bawah halaman
-        // terakhir — di mobile di-nol-kan supaya ujung bawah PDF benar-benar
-        // menempel ke footer (tidak ada ruang buntu).
-        minHeight: { xs: 'auto', sm: 480 },
+        // Tanpa batas tinggi maupun strip putih: tinggi host = isi PDF semata,
+        // jadi ujung bawah halaman terakhir menempel langsung ke garis footer
+        // di semua ukuran layar (tidak ada ruang buntu).
+        minHeight: 0,
         pb: 0,
         mb: 0,
         overflowX: renderScale > 1 ? 'auto' : 'hidden',
@@ -466,6 +470,7 @@ function PdfCanvasViewer({ url, title, fileUrl, onScaleChange }: { url: string; 
               pdf={pdf}
               pageNumber={index + 1}
               width={width * renderScale}
+              isLast={index === pdf.numPages - 1}
               onError={handleRenderError}
               onRendered={handlePageRendered}
             />
@@ -481,7 +486,7 @@ function PdfCanvasViewer({ url, title, fileUrl, onScaleChange }: { url: string; 
   );
 }
 
-function PdfCanvasPage({ pdf, pageNumber, width, onError, onRendered }: { pdf: PDFDocumentProxy; pageNumber: number; width: number; onError: () => void; onRendered: (pageNumber: number, width: number) => void }) {
+function PdfCanvasPage({ pdf, pageNumber, width, isLast, onError, onRendered }: { pdf: PDFDocumentProxy; pageNumber: number; width: number; isLast: boolean; onError: () => void; onRendered: (pageNumber: number, width: number) => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -520,10 +525,9 @@ function PdfCanvasPage({ pdf, pageNumber, width, onError, onRendered }: { pdf: P
       component="canvas"
       ref={canvasRef}
       aria-label={`Halaman ${pageNumber}`}
-      // Jarak antar-halaman 8px; di MOBILE di-nol-kan (halaman terakhir pun)
-      // supaya ujung bawah PDF nenempel langsung ke batas footer. Desktop
-      // (sm+) mempertahankan 8px seperti sebelumnya.
-      sx={{ display: 'block', m: '0 auto', mb: { xs: 0, sm: 1 } }}
+      // Jarak antar-halaman 8px di sm+; halaman TERAKHIR selalu 0 di semua
+      // ukuran layar supaya ujung bawah PDF menempel langsung ke garis footer.
+      sx={{ display: 'block', m: '0 auto', mb: isLast ? 0 : { xs: 0, sm: 1 } }}
     />
   );
 }
