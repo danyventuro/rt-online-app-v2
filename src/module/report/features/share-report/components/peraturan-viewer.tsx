@@ -177,6 +177,10 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
       <Box
         sx={{
           position: 'relative',
+          // MOBILE: area menyusut mengikuti tinggi isi PDF (0) supaya ujung
+          // bawahnya menempel ke garis footer — tanpa ruang buntu. DESKTOP
+          // (sm+): tetap mengisi sisa viewport seperti sebelumnya. Loading/error
+          // yang non-url tetap mengisi layar di semua ukuran.
           minHeight: url ? { xs: 0, sm: 'calc(100dvh - 64px)' } : 'calc(100dvh - 64px)',
           overflowX: 'hidden',
         }}

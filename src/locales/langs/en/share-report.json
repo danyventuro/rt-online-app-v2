@@ -93,7 +93,8 @@
       "lihatDetail": "View {{label}} details"
     },
     "saldo": {
-      "now": "Current RT Cash Balance"
+      "now": "Current RT Cash Balance",
+      "month": "RT Cash Balance for {{month}}"
     },
     "arusKas": {
       "title": "Cash Flow",
