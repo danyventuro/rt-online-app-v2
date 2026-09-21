@@ -192,11 +192,11 @@ export async function getLaporanKeuangan(
     return result;
   }
 
-  // `start_month` matching the BE's current period hits its fast path
-  // (Postgres snapshot / plain sheet read); any other month makes it flip the
-  // sheet's period cell, wait for recalc, and flip it back — slower, and it
-  // touches the shared sheet, so this is not free (INTEGRASI-FE-BE.md §2.1).
-  // Tanpa start_month, BE mengembalikan SALDO AKHIR BULAN PALING AKHIR.
+  // `start_month` dihormati BE untuk SEMUA bulan, tak terkecuali bulan berjalan —
+  // sejak RO-2005 respons tidak lagi mengikuti sel aktif `Laporan Keuangan!B4:C4`
+  // di sheet (INTEGRASI-FE-BE.md §2.1). Bulan berjalan disajikan dari snapshot
+  // Postgres bulan itu, bulan lain lewat flip sel periode yang deterministik.
+  // Tanpa start_month, BE mengembalikan SALDO AKHIR BULAN PALING AKHIR (beranda).
   const queryParams = params.startMonth ? { start_month: params.startMonth } : {};
   const res = await axios.get<unknown>(
     endpoints.report.share.laporanKeuangan,
