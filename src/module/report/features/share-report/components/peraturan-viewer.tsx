@@ -162,7 +162,7 @@ export function PeraturanViewer({ peraturan, backHref }: { peraturan: Peraturan;
         display: 'flex',
         flexDirection: 'column',
         minHeight: '100dvh',
-        pb: 'calc(74px + env(safe-area-inset-bottom))',
+        pb: { xs: 0, sm: 'calc(74px + env(safe-area-inset-bottom))' },
         bgcolor: 'background.neutral',
       }}
     >
@@ -445,12 +445,10 @@ function PdfCanvasViewer({ url, title, fileUrl, onScaleChange }: { url: string; 
       onPointerCancel={handlePointerEnd}
       sx={{
         width: 1,
-        // MOBILE: tanpa batas tinggi maupun strip putih — tinggi host = isi
-        // PDF semata, jadi ujung bawah halaman terakhir menempel langsung ke
-        // garis footer. DESKTOP (sm+): min-height 480px dipertahankan.
         minHeight: { xs: 0, sm: 480 },
         pb: 0,
         mb: 0,
+        '& canvas': { display: 'block', mx: 'auto', mb: { xs: 0, sm: 1 } },
         overflowX: renderScale > 1 ? 'auto' : 'hidden',
         bgcolor: 'common.white',
         touchAction: renderScale > 1 ? 'pan-x pan-y' : 'pan-y',
@@ -519,16 +517,7 @@ function PdfCanvasPage({ pdf, pageNumber, width, onError, onRendered }: { pdf: P
     };
   }, [onError, onRendered, pageNumber, pdf, width]);
 
-  return (
-    <Box
-      component="canvas"
-      ref={canvasRef}
-      aria-label={`Halaman ${pageNumber}`}
-      // Jarak antar-halaman 8px di DESKTOP (sm+). Di MOBILE di-nol-kan supaya
-      // ujung bawah PDF menempel langsung ke batas footer.
-      sx={{ display: 'block', m: '0 auto', mb: { xs: 0, sm: 1 } }}
-    />
-  );
+  return <canvas ref={canvasRef} aria-label={`Halaman ${pageNumber}`} />;
 }
 
 // ----------------------------------------------------------------------
