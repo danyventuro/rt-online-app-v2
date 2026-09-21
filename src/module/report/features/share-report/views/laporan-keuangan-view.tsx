@@ -164,15 +164,6 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
   const params = token ? { token, startMonth: month, isStandalone } : null;
   const { data, loading, error, refresh } = useShareLaporanKeuangan(params);
 
-  // Hero memajang saldo kas RT saat ini — tidak ikut bulan yang dibuka. Kalau
-  // yang dibuka memang bulan berjalan, pakai response yang sama supaya kasus
-  // paling umum tidak jadi dua request kembar. Pada standalone mode, JWT
-  // hanya valid untuk `startMonth`, jadi kita TIDAK BOLEH fetch bulan berjalan.
-  const viewingCurrentMonth = month === thisMonth;
-  const useCurrentMonth = !isStandalone && !viewingCurrentMonth;
-  const currentParams = token && useCurrentMonth ? { token, startMonth: thisMonth } : null;
-  const { data: currentData, loading: currentLoading } = useShareLaporanKeuangan(currentParams);
-
   const scrollToDetail = (targetId: DetailTarget) => {
     const target = document.getElementById(targetId);
     if (!target) return;
@@ -224,11 +215,11 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
     };
   }, [ready, program]);
 
-  // Hook dengan params null tidak pernah fetch dan `loading`-nya tetap true,
-  // jadi flag-nya harus bercabang di viewingCurrentMonth — bukan currentLoading.
-  const saldoNowSource = isStandalone ? data : (viewingCurrentMonth ? data : currentData);
-  const saldoNow = saldoNowSource?.saldoAkhir.total;
-  const saldoNowLoading = isStandalone ? busy : (viewingCurrentMonth ? busy : currentLoading || !currentData);
+  // Hero "Saldo Kas RT" mengikuti bulan yang dipilih di filter (default-nya
+  // bulan berjalan): ganti bulan di web, nilainya ikut berubah. Tidak ada lagi
+  // fetch terpisah untuk bulan berjalan — response `data` sudah per-bulan.
+  const saldoNow = data?.saldoAkhir.total;
+  const saldoNowLoading = busy;
 
   const renderBody = () => {
     if (!token) {
@@ -252,7 +243,13 @@ export function LaporanKeuanganView({ token, startMonth, earliestMonth, availabl
     return (
       <Stack spacing={SHARE_CARD_SPACING} aria-busy={busy}>
         <SaldoDigest
-          label={isStandalone ? t('keuangan.saldoKas.akhir') : t('keuangan.saldo.now')}
+          label={
+            isStandalone
+              ? t('keuangan.saldoKas.akhir')
+              : month === thisMonth
+                ? t('keuangan.saldo.now')
+                : t('keuangan.saldo.month', { month: monthLabel })
+          }
           amount={saldoNow ?? 0}
           loading={saldoNowLoading}
         />
