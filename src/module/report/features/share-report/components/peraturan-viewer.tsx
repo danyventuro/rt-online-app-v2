@@ -441,7 +441,12 @@ function PdfCanvasViewer({ url, title, fileUrl, onScaleChange }: { url: string; 
       onPointerCancel={handlePointerEnd}
       sx={{
         width: 1,
-        minHeight: 480,
+        // Saat PDF pendek, min-height menyisakan strip putih di bawah halaman
+        // terakhir — di mobile di-nol-kan supaya ujung bawah PDF benar-benar
+        // menempel ke footer (tidak ada ruang buntu).
+        minHeight: { xs: 'auto', sm: 480 },
+        pb: 0,
+        mb: 0,
         overflowX: renderScale > 1 ? 'auto' : 'hidden',
         bgcolor: 'common.white',
         touchAction: renderScale > 1 ? 'pan-x pan-y' : 'pan-y',
