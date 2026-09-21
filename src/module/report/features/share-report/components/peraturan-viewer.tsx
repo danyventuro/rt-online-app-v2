@@ -510,7 +510,17 @@ function PdfCanvasPage({ pdf, pageNumber, width, onError, onRendered }: { pdf: P
     };
   }, [onError, onRendered, pageNumber, pdf, width]);
 
-  return <canvas ref={canvasRef} aria-label={`Halaman ${pageNumber}`} style={{ display: 'block', margin: '0 auto 8px' }} />;
+  return (
+    <Box
+      component="canvas"
+      ref={canvasRef}
+      aria-label={`Halaman ${pageNumber}`}
+      // Jarak antar-halaman 8px; di MOBILE di-nol-kan (halaman terakhir pun)
+      // supaya ujung bawah PDF nenempel langsung ke batas footer. Desktop
+      // (sm+) mempertahankan 8px seperti sebelumnya.
+      sx={{ display: 'block', m: '0 auto', mb: { xs: 0, sm: 1 } }}
+    />
+  );
 }
 
 // ----------------------------------------------------------------------
