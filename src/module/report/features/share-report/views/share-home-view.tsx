@@ -232,7 +232,7 @@ export function ShareHomeView() {
 
   useEffect(() => {
     if (!financialsReady || !token) {
-      setTrendByRange({});
+      if (Object.keys(trendByRange).length > 0) setTrendByRange({});
       return undefined;
     }
     // Cache per rentang: toggle 3m <-> 12m langsung tampil tanpa request lagi.
