@@ -15,6 +15,7 @@ import { GuestGuard } from 'src/module/core/features/auth/guard';
 const Jwt = {
   SignInPage: lazy(() => import('src/module/core/features/auth/pages/jwt/sign-in')),
   SignUpPage: lazy(() => import('src/module/core/features/auth/pages/jwt/sign-up')),
+  RtRegisterPage: lazy(() => import('src/module/admin/features/rt-register/RtRegisterPage')),
 };
 
 const authJwt = {
@@ -44,6 +45,7 @@ const authJwt = {
         </GuestGuard>
       ),
     },
+    { path: 'rt-register', element: <Jwt.RtRegisterPage /> },
   ],
 };
 
